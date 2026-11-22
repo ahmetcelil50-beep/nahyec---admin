@@ -8,7 +8,6 @@
         @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap');
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         
-        /* KAYDIRMA SORUNU ÇÖZÜMÜ */
         html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
         body { background-color: #f4f6f9; color: #333; display: flex; flex-direction: column; }
         
@@ -18,7 +17,6 @@
         .balance-box { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; line-height: 1.2; }
         .logout-btn { background: #121212; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; }
 
-        /* KAYDIRMA SORUNU ÇÖZÜMÜ */
         .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 150px; min-height: 0; }
         
         .page-section { display: none; }
@@ -36,7 +34,6 @@
         .nav-item.active { color: #ffcc00; font-weight: bold; }
         .nav-item i { display: block; font-size: 18px; margin-bottom: 4px; font-style: normal; }
 
-        /* Liderlik Tablosu */
         .lb-timer { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; text-align: center; font-weight: bold; margin-bottom: 15px; border: 1px solid #ffeeba; }
         .lb-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 4px solid #ccc;}
         .lb-item.top-1 { border-left: 4px solid #ffd700; background: #fffdf5; }
@@ -50,7 +47,6 @@
         .lb-item.top-2 .lb-rank { color: #c0c0c0; }
         .lb-item.top-3 .lb-rank { color: #cd7f32; }
 
-        /* Görev Detay Sayfası */
         #task-detail-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f6f9; z-index: 2000; flex-direction: column; overflow-y: auto; }
         .detail-header { background: #121212; color: white; padding: 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 10;}
         .back-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
@@ -66,7 +62,6 @@
         #detail-image-preview { width: 100%; max-height: 250px; object-fit: contain; border-radius: 8px; display: none; margin-bottom: 15px; border: 1px solid #ddd; }
         .submit-proof-btn { background: #00ff88; color: #121212; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
 
-        /* Profil */
         .profile-info { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
         .profile-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
         .profile-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
@@ -80,17 +75,33 @@
         .status-onaylandi { color: #00b359; font-weight: bold; }
         .status-reddedildi { color: #ff4444; font-weight: bold; }
 
-        /* Son Satın Alımlar */
         .recent-purchase-item { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px 15px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #00b359; font-size: 13px;}
         .rp-user { font-weight: bold; color: #333; }
         .rp-product { color: #666; }
         .rp-time { color: #999; font-size: 11px; }
 
-        /* Envanter Kopyalama */
         .inventory-code-box { background: #eee; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; cursor: pointer; border: 1px dashed #bbb; transition: 0.2s; }
         .inventory-code-box:active { background: #ddd; }
         .code-text { font-family: monospace; font-size: 16px; font-weight: bold; color: #333; }
         .copy-icon { font-size: 18px; color: #666; }
+
+        /* SOHBET BUTONU VE EKRANI */
+        .chat-fab { position: fixed; bottom: 80px; right: 20px; width: 60px; height: 60px; background-color: #4da6ff; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 28px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 1000; border: none; transition: 0.3s; }
+        .chat-fab:active { transform: scale(0.9); }
+        
+        #chat-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f6f9; z-index: 3000; flex-direction: column; }
+        .chat-header { background: #4da6ff; color: white; padding: 15px 20px; display: flex; align-items: center; gap: 15px; }
+        .chat-header h2 { font-size: 18px; }
+        
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { max-width: 80%; padding: 10px 15px; border-radius: 15px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
+        .chat-msg.mine { background: #4da6ff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .chat-msg.other { background: white; color: #333; align-self: flex-start; border-bottom-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .chat-sender { font-size: 11px; font-weight: bold; margin-bottom: 3px; opacity: 0.8; }
+        
+        .chat-input-area { background: white; padding: 15px; display: flex; gap: 10px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        .chat-input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; outline: none; font-size: 15px; }
+        .chat-send-btn { background: #4da6ff; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
     </style>
 </head>
 <body>
@@ -219,10 +230,7 @@
                 <p id="detail-task-instruction">Talimatlar burada görünecek.</p>
             </div>
             <a href="#" target="_blank" class="task-link-btn" id="detail-task-link">🔗 Göreve Git</a>
-            
-            <!-- SORUN BİLDİR BUTONU -->
             <button class="report-btn" onclick="sorunBildir()">⚠️ Link Çalışmıyor mu? Sorun Bildir</button>
-
             <div class="upload-area">
                 <h3 style="margin-bottom: 15px; font-size: 16px;">📸 Kanıt Yükle</h3>
                 <label for="detail-file-input" class="upload-label" id="upload-label">Resim Seçmek İçin Tıkla</label>
@@ -230,6 +238,23 @@
                 <img id="detail-image-preview">
                 <button class="submit-proof-btn" id="btn-submit-proof" onclick="kanitiGonder()">Kanıtı Gönder</button>
             </div>
+        </div>
+    </div>
+
+    <!-- SOHBET BUTONU VE EKRANI -->
+    <button class="chat-fab" onclick="sohbetAc()">💬</button>
+
+    <div id="chat-page">
+        <div class="chat-header">
+            <button class="back-btn" style="color:white;" onclick="sohbetKapat()">←</button>
+            <h2>💬 Genel Sohbet Odası</h2>
+        </div>
+        <div class="chat-messages" id="chat-messages-container">
+            <!-- Mesajlar buraya gelecek -->
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" class="chat-input" placeholder="Bir mesaj yazın..." onkeypress="mesajGonderEnter(event)">
+            <button class="chat-send-btn" onclick="mesajGonder()">➤</button>
         </div>
     </div>
     <!-- Firebase Kütüphaneleri -->
@@ -253,6 +278,7 @@
     var db = firebase.firestore();
     var currentUser = null;
     var countdownInterval = null;
+    var chatUnsubscribe = null; // Sohbet dinlemeyi durdurmak için
 
     var seciliGorev = "";
     var seciliOdul = 0;
@@ -272,7 +298,6 @@
             document.getElementById('login-area').style.display = 'none';
             document.getElementById('app-area').style.display = 'flex';
             
-            // Kullanıcının anlık verilerini dinle (Bakiye ve Görev Sayısı)
             db.collection("users").doc(user.uid).onSnapshot(function(doc) {
                 if (doc.exists) { 
                     var data = doc.data();
@@ -374,6 +399,74 @@
                 sira++;
             });
         });
+    }
+
+    // --- SOHBET SİSTEMİ MANTIĞI ---
+    function sohbetAc() {
+        document.getElementById('chat-page').style.display = 'flex';
+        sohbetiDinle();
+    }
+
+    function sohbetKapat() {
+        document.getElementById('chat-page').style.display = 'none';
+        if (chatUnsubscribe) {
+            chatUnsubscribe(); // Ekran kapandığında dinlemeyi bırak (kotayı korumak için)
+            chatUnsubscribe = null;
+        }
+    }
+
+    function sohbetiDinle() {
+        var container = document.getElementById('chat-messages-container');
+        container.innerHTML = '<p style="text-align:center; color:#666;">Mesajlar yükleniyor...</p>';
+        
+        // Son 50 mesajı tarihe göre sırala ve dinle
+        chatUnsubscribe = db.collection("chats").orderBy("timestamp", "asc").limitToLast(50).onSnapshot(function(querySnapshot) {
+            container.innerHTML = ''; // Temizle
+            
+            if(querySnapshot.empty) {
+                container.innerHTML = '<p style="text-align:center; color:#666;">Henüz mesaj yok. İlk mesajı sen yaz!</p>';
+                return;
+            }
+
+            querySnapshot.forEach(function(doc) {
+                var msg = doc.data();
+                var isMine = (msg.senderEmail === currentUser.email);
+                
+                var msgDiv = document.createElement('div');
+                msgDiv.className = 'chat-msg ' + (isMine ? 'mine' : 'other');
+                
+                var senderHtml = !isMine ? `<div class="chat-sender">${msg.senderEmail.split('@')[0]}</div>` : '';
+                
+                msgDiv.innerHTML = senderHtml + msg.message;
+                container.appendChild(msgDiv);
+            });
+            
+            // En son mesaja kaydır
+            container.scrollTop = container.scrollHeight;
+        });
+    }
+
+    function mesajGonder() {
+        var input = document.getElementById('chat-input');
+        var text = input.value.trim();
+        
+        if (text === "") return;
+        
+        db.collection("chats").add({
+            senderEmail: currentUser.email,
+            message: text,
+            timestamp: new Date()
+        }).then(function() {
+            input.value = ''; // Kutuyu temizle
+        }).catch(function(error) {
+            alert("Mesaj gönderilemedi: " + error.message);
+        });
+    }
+
+    function mesajGonderEnter(e) {
+        if (e.key === 'Enter') {
+            mesajGonder();
+        }
     }
     // --- GÖREVLERİ LİSTELE (Rastgele Sıralamalı) ---
 function gorevleriYukleUser() {
@@ -492,111 +585,95 @@ function koduKopyala(text, element) {
     element.innerHTML = '<span class="code-text" style="color:#00b359;">Kopyalandı! ✅</span>';
     setTimeout(function() { element.innerHTML = originalHTML; }, 1500);
 }
-            // --- SON SATIN ALIMLARI LİSTELE ---
-        function sonSatinAlimlariYukle() {
-            var list = document.getElementById('recent-purchases-list');
-            list.innerHTML = 'Yükleniyor...';
-            db.collection("orders").where("status", "==", "completed").get().then(function(querySnapshot) {
-                if (querySnapshot.empty) {
-                    list.innerHTML = '<p style="color:#666; text-align:center;">Henüz bir satın alma yok.</p>';
-                    return;
-                }
 
-                var siparisler = [];
-                querySnapshot.forEach(function(doc) { siparisler.push(doc.data()); });
-
-                siparisler.sort(function(a, b) {
-                    var timeA = a.createdAt ? a.createdAt.toDate().getTime() : 0;
-                    var timeB = b.createdAt ? b.createdAt.toDate().getTime() : 0;
-                    return timeB - timeA;
-                });
-
-                list.innerHTML = '';
-                siparisler.slice(0, 10).forEach(function(order) {
-                    var email = order.userEmail || "Gizli";
-                    var maskedEmail = email.substring(0, 3) + "***" + email.substring(email.indexOf('@'));
-                    var timeAgo = zamanFarkiHesapla(order.createdAt);
-                    
-                    list.innerHTML += `
-                    <div class="recent-purchase-item">
-                        <div><span class="rp-user">${maskedEmail}</span><span class="rp-product"> - ${order.productName}</span></div>
-                        <span class="rp-time">${timeAgo}</span>
-                    </div>`;
-                });
-            }).catch(function(error) {
-                list.innerHTML = '<p style="color:#666; text-align:center;">Son alımlar görüntülenemiyor.</p>';
-            });
+// --- SON SATIN ALIMLARI LİSTELE ---
+function sonSatinAlimlariYukle() {
+    var list = document.getElementById('recent-purchases-list');
+    list.innerHTML = 'Yükleniyor...';
+    db.collection("orders").where("status", "==", "completed").get().then(function(querySnapshot) {
+        if (querySnapshot.empty) {
+            list.innerHTML = '<p style="color:#666; text-align:center;">Henüz bir satın alma yok.</p>';
+            return;
         }
 
-        function zamanFarkiHesapla(timestamp) {
-            if (!timestamp) return "Bilinmiyor";
-            var now = new Date();
-            var date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-            var diffInSeconds = Math.floor((now - date) / 1000);
+        var siparisler = [];
+        querySnapshot.forEach(function(doc) { siparisler.push(doc.data()); });
+
+        siparisler.sort(function(a, b) {
+            var timeA = a.createdAt ? a.createdAt.toDate().getTime() : 0;
+            var timeB = b.createdAt ? b.createdAt.toDate().getTime() : 0;
+            return timeB - timeA;
+        });
+
+        list.innerHTML = '';
+        siparisler.slice(0, 10).forEach(function(order) {
+            var email = order.userEmail || "Gizli";
+            var maskedEmail = email.substring(0, 3) + "***" + email.substring(email.indexOf('@'));
+            var timeAgo = zamanFarkiHesapla(order.createdAt);
             
-            if (diffInSeconds < 60) return "Az önce";
-            var diffInMinutes = Math.floor(diffInSeconds / 60);
-            if (diffInMinutes < 60) return diffInMinutes + " dakika önce";
-            var diffInHours = Math.floor(diffInMinutes / 60);
-            if (diffInHours < 24) return diffInHours + " saat önce";
-            return Math.floor(diffInHours / 24) + " gün önce";
-        }
+            list.innerHTML += `
+            <div class="recent-purchase-item">
+                <div><span class="rp-user">${maskedEmail}</span><span class="rp-product"> - ${order.productName}</span></div>
+                <span class="rp-time">${timeAgo}</span>
+            </div>`;
+        });
+    }).catch(function(error) {
+        list.innerHTML = '<p style="color:#666; text-align:center;">Son alımlar görüntülenemiyor.</p>';
+    });
+}
 
-        // --- PROFİL SAYFASI İŞLEMLERİ ---
-        function profilYukle() {
-            document.getElementById('profile-email').innerText = currentUser.email;
-            var baseUrl = window.location.href.split('?')[0]; 
-            document.getElementById('invite-link').value = baseUrl + "?ref=" + currentUser.uid;
-            gecmisiYukle('bekleyen');
-        }
+function zamanFarkiHesapla(timestamp) {
+    if (!timestamp) return "Bilinmiyor";
+    var now = new Date();
+    var date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    var diffInSeconds = Math.floor((now - date) / 1000);
+    
+    if (diffInSeconds < 60) return "Az önce";
+    var diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) return diffInMinutes + " dakika önce";
+    var diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) return diffInHours + " saat önce";
+    return Math.floor(diffInHours / 24) + " gün önce";
+}
 
-        function linkKopyala() {
-            var copyText = document.getElementById("invite-link");
-            copyText.select();
-            document.execCommand("copy");
-            alert("Davet linki kopyalandı!");
-        }
+// --- PROFİL SAYFASI İŞLEMLERİ ---
+function profilYukle() {
+    document.getElementById('profile-email').innerText = currentUser.email;
+    var baseUrl = window.location.href.split('?')[0]; 
+    document.getElementById('invite-link').value = baseUrl + "?ref=" + currentUser.uid;
+    gecmisiYukle('bekleyen');
+}
 
-        function gecmisSekmesi(durum, btn) {
-            var tabs = document.querySelectorAll('.history-tab');
-            for(var i=0; i<tabs.length; i++){ tabs[i].classList.remove('active'); }
-            btn.classList.add('active');
-            gecmisiYukle(durum);
-        }
+function linkKopyala() {
+    var copyText = document.getElementById("invite-link");
+    copyText.select();
+    document.execCommand("copy");
+    alert("Davet linki kopyalandı!");
+}
 
-        function gecmisiYukle(durum) {
-            var list = document.getElementById('history-list');
-            list.innerHTML = 'Yükleniyor...';
-            var dbDurum = (durum === 'onaylanan') ? "approved" : (durum === 'reddedilen' ? "rejected" : "pending");
+function gecmisSekmesi(durum, btn) {
+    var tabs = document.querySelectorAll('.history-tab');
+    for(var i=0; i<tabs.length; i++){ tabs[i].classList.remove('active'); }
+    btn.classList.add('active');
+    gecmisiYukle(durum);
+}
 
-            db.collection("proofs").where("userEmail", "==", currentUser.email).where("status", "==", dbDurum).get().then(function(querySnapshot) {
-                list.innerHTML = querySnapshot.empty ? '<p style="color:#666; text-align:center;">Kayıt bulunmuyor.</p>' : '';
-                querySnapshot.forEach(function(doc) {
-                    var data = doc.data();
-                    var durumText = (durum === 'bekleyen') ? '<span class="status-bekliyor">⏳ Onay Bekliyor</span>' : (durum === 'onaylanan' ? '<span class="status-onaylandi">✅ Onaylandı</span>' : '<span class="status-reddedildi">❌ Reddedildi</span>');
-                    var tip = data.giveawayId ? "🎁 Çekiliş" : "📝 Görev";
-                    list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; margin-bottom:5px;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
-                });
-            });
-        }
+function gecmisiYukle(durum) {
+    var list = document.getElementById('history-list');
+    list.innerHTML = 'Yükleniyor...';
+    var dbDurum = (durum === 'onaylanan') ? "approved" : (durum === 'reddedilen' ? "rejected" : "pending");
 
-        function destekTalebiAc() {
-            var mesaj = prompt("Lütfen sorununuzu yazın:");
-            if (mesaj && mesaj.trim() !== "") {
-                db.collection("tickets").add({ userEmail: currentUser.email, message: "DESTEK: " + mesaj, status: "open", createdAt: new Date() })
-                .then(function() { alert("Talebiniz iletildi."); });
-            }
-        }
-
-        function hesabiSil() {
-            if (confirm("Hesabınızı silmek istediğinize emin misiniz?")) {
-                db.collection("users").doc(currentUser.uid).delete().then(function() {
-                    currentUser.delete().then(function() { window.location.reload(); });
-                });
-            }
-        }
-
-        // --- DETAY SAYFASI VE KANIT İŞLEMLERİ ---
+    db.collection("proofs").where("userEmail", "==", currentUser.email).where("status", "==", dbDurum).get().then(function(querySnapshot) {
+        list.innerHTML = querySnapshot.empty ? '<p style="color:#666; text-align:center;">Kayıt bulunmuyor.</p>' : '';
+        querySnapshot.forEach(function(doc) {
+            var data = doc.data();
+            var durumText = (durum === 'bekleyen') ? '<span class="status-bekliyor">⏳ Onay Bekliyor</span>' : (durum === 'onaylanan' ? '<span class="status-onaylandi">✅ Onaylandı</span>' : '<span class="status-reddedildi">❌ Reddedildi</span>');
+            var tip = data.giveawayId ? "🎁 Çekiliş" : "📝 Görev";
+            list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; margin-bottom:5px;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
+        });
+    });
+    }
+            // --- DETAY SAYFASI VE KANIT İŞLEMLERİ ---
         function detayAc(taskTitle, amount, giveawayId, url, instruction) {
             seciliGorev = taskTitle; seciliOdul = amount; seciliCekilisId = giveawayId; seciliResimBase64 = "";
             document.getElementById('detail-task-title').innerText = taskTitle;
