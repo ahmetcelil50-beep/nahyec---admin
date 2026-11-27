@@ -79,7 +79,6 @@
         .rank-2 { border-left: 4px solid #c0c0c0; background: #222222; }
         .rank-3 { border-left: 4px solid #cd7f32; background: #251810; }
 
-        /* --- YENİ: TOPLU ONAY SİSTEMİ CSS'LERİ --- */
         .bulk-action-bar { position: sticky; top: 0; background: #1a1a1a; z-index: 100; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ffcc00; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
         .bulk-select-all { display: flex; align-items: center; gap: 10px; font-weight: bold; color: #ffcc00; cursor: pointer; }
         .bulk-select-all input { width: 20px; height: 20px; cursor: pointer; accent-color: #ffcc00; }
@@ -131,12 +130,16 @@
             </header>
             <div class="content-area">
                 
-                <!-- GENEL BAKIŞ -->
+                <!-- GENEL BAKIŞ (YENİ İSTATİSTİKLER EKLENDİ) -->
                 <div id="overview" class="page-section active">
                     <div class="stats-grid">
                         <div class="stat-card"><span class="stat-title">Toplam Kullanıcı</span><span class="stat-value" id="stat-total-users">0</span></div>
                         <div class="stat-card"><span class="stat-title">Bekleyen Kanıt</span><span class="stat-value" id="stat-pending-proofs" style="color: #ffaa00;">0</span></div>
                         <div class="stat-card"><span class="stat-title">Dağıtılan NC</span><span class="stat-value" id="stat-distributed-nc" style="color: #00ff88;">0</span></div>
+                        
+                        <!-- YENİ EKLENEN İSTATİSTİKLER -->
+                        <div class="stat-card" style="border-color: #4da6ff;"><span class="stat-title">Yayınlanan Görev Sayısı</span><span class="stat-value" id="stat-total-tasks" style="color: #4da6ff;">0</span></div>
+                        <div class="stat-card" style="border-color: #ff00ff;"><span class="stat-title">Görevlerin Toplam NC Değeri</span><span class="stat-value" id="stat-total-task-nc" style="color: #ff00ff;">0 NC</span></div>
                     </div>
                 </div>
                 
@@ -151,7 +154,7 @@
                         <button class="btn-primary" onclick="gorevEkle()">Görevi Ekle</button>
                     </div>
                     <div class="content-box">
-                        <h2>Sistemdeki Görevler</h2>
+                        <h2>Sistemdeki Görevler (Düzenle / Sil)</h2>
                         <div id="task-list"></div>
                     </div>
                 </div>
@@ -187,12 +190,11 @@
                     </div>
                 </div>
 
-                <!-- KANIT ONAYLARI (TOPLU SİSTEM BURADA) -->
+                <!-- KANIT ONAYLARI (TOPLU SİSTEM) -->
                 <div id="proofs" class="page-section">
                     <div class="content-box">
                         <h2>Bekleyen Görev ve Çekiliş Kanıtları</h2>
                         
-                        <!-- TOPLU ONAY ÇUBUĞU -->
                         <div class="bulk-action-bar">
                             <label class="bulk-select-all">
                                 <input type="checkbox" id="select-all-proofs" onclick="tumunuSec(this)"> 
@@ -247,6 +249,37 @@
 
             </div>
         </main>
+    </div>
+
+    <!-- YENİ: GÖREV DÜZENLEME MODALI (Gizli Başlar) -->
+    <div id="edit-task-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 5000; justify-content: center; align-items: center;">
+        <div class="content-box" style="width: 90%; max-width: 500px; background: #1e1e1e; border: 1px solid #ffcc00;">
+            <h2 style="color: #ffcc00;">📝 Görevi Düzenle</h2>
+            
+            <input type="hidden" id="edit-task-id">
+            
+            <div class="form-group">
+                <label>Görev Adı</label>
+                <input type="text" id="edit-task-title">
+            </div>
+            <div class="form-group">
+                <label>Görev Linki</label>
+                <input type="url" id="edit-task-url">
+            </div>
+            <div class="form-group">
+                <label>Ödül (NC)</label>
+                <input type="number" id="edit-task-reward">
+            </div>
+            <div class="form-group">
+                <label>Görev Talimatı</label>
+                <textarea id="edit-task-instruction" rows="3"></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-primary" style="background: #00ff88; color: #121212;" onclick="goreviKaydet()">Değişiklikleri Kaydet</button>
+                <button class="btn-primary" style="background: #ff4444; color: white;" onclick="modalKapat()">İptal</button>
+            </div>
+        </div>
     </div>
     <!-- FIREBASE KÜTÜPHANELERİ -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -327,45 +360,31 @@
         else if (targetId === 'leaderboard') liderlikTablosunuYukle();
     }
 
-    // --- OTOMATİK AY SIFIRLAMA KONTROLÜ ---
-    function otomatikAyKontrolu() {
-        db.collection("settings").doc("config").get().then(function(doc) {
-            var now = new Date();
-            var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1); 
-            
-            if (!doc.exists) {
-                db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
-            } else {
-                var lastResetMonth = doc.data().lastResetMonth;
-                if (lastResetMonth !== currentMonthStr) {
-                    if(confirm("Yeni ay başladı! Liderlik tablosunu otomatik olarak sıfırlamak istiyor musunuz?")) {
-                        var batch = db.batch();
-                        db.collection("users").get().then(function(querySnapshot) {
-                            querySnapshot.forEach(function(userDoc) {
-                                batch.update(userDoc.ref, { taskCount: 0 });
-                            });
-                            return batch.commit();
-                        }).then(function() {
-                            db.collection("settings").doc("config").update({ lastResetMonth: currentMonthStr });
-                            alert("Yeni ay başladı ve görev sayıları sıfırlandı!");
-                            liderlikTablosunuYukle();
-                        });
-                    }
-                }
-            }
-        });
-    }
-
-    // --- İSTATİSTİKLER ---
+    // --- İSTATİSTİKLERİ YÜKLE (YENİ ÖZELLİKLER DAHİL) ---
     function istatistikleriYukle() {
+        // Kullanıcı İstatistikleri
         db.collection("users").get().then(function(snapshot) {
             document.getElementById('stat-total-users').innerText = snapshot.size;
             var totalNC = 0;
             snapshot.forEach(function(doc) { if(doc.data().balance) totalNC += doc.data().balance; });
             document.getElementById('stat-distributed-nc').innerText = totalNC + " NC";
         });
+        
+        // Bekleyen Kanıtlar
         db.collection("proofs").where("status", "==", "pending").get().then(function(snapshot) {
             document.getElementById('stat-pending-proofs').innerText = snapshot.size;
+        });
+
+        // YENİ: Görev İstatistikleri (Toplam Görev Sayısı ve Toplam NC Değeri)
+        db.collection("tasks").get().then(function(snapshot) {
+            document.getElementById('stat-total-tasks').innerText = snapshot.size;
+            
+            var totalTaskNC = 0;
+            snapshot.forEach(function(doc) {
+                var reward = doc.data().reward;
+                if(reward) totalTaskNC += parseInt(reward);
+            });
+            document.getElementById('stat-total-task-nc').innerText = totalTaskNC + " NC";
         });
     }
 
@@ -433,6 +452,35 @@
         if (confirm("Talebi kapatmak istiyor musunuz?")) {
             db.collection("tickets").doc(ticketId).update({ status: "closed" }).then(function() { destekTalepleriniYukle(); });
         }
+    }
+
+    // --- OTOMATİK AY SIFIRLAMA KONTROLÜ ---
+    function otomatikAyKontrolu() {
+        db.collection("settings").doc("config").get().then(function(doc) {
+            var now = new Date();
+            var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1); 
+            
+            if (!doc.exists) {
+                db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
+            } else {
+                var lastResetMonth = doc.data().lastResetMonth;
+                if (lastResetMonth !== currentMonthStr) {
+                    if(confirm("Yeni ay başladı! Liderlik tablosunu otomatik olarak sıfırlamak istiyor musunuz?")) {
+                        var batch = db.batch();
+                        db.collection("users").get().then(function(querySnapshot) {
+                            querySnapshot.forEach(function(userDoc) {
+                                batch.update(userDoc.ref, { taskCount: 0 });
+                            });
+                            return batch.commit();
+                        }).then(function() {
+                            db.collection("settings").doc("config").update({ lastResetMonth: currentMonthStr });
+                            alert("Yeni ay başladı ve görev sayıları sıfırlandı!");
+                            liderlikTablosunuYukle();
+                        });
+                    }
+                }
+            }
+        });
     }
 
     // --- LİDERLİK TABLOSU (Admin Görünümü) ---
@@ -503,6 +551,7 @@
                 alert("Görev Eklendi");
                 document.getElementById('task-title').value = ''; document.getElementById('task-url').value = ''; document.getElementById('task-reward').value = ''; document.getElementById('task-instruction').value = '';
                 gorevleriYukle();
+                istatistikleriYukle();
             }).catch(function(error) { alert("Hata: " + error.message); });
         }
 
@@ -513,8 +562,56 @@
                 list.innerHTML = querySnapshot.empty ? 'Görev yok.' : '';
                 querySnapshot.forEach(function(doc) {
                     var data = doc.data();
-                    list.innerHTML += `<div class="list-item"><div class="item-info"><h4>${data.title}</h4><span>${data.reward} NC</span></div><button class="btn-delete" onclick="sil('tasks', '${doc.id}')">Sil</button></div>`;
+                    list.innerHTML += `
+                    <div class="list-item">
+                        <div class="item-info">
+                            <h4>${data.title}</h4>
+                            <p>${data.reward} NC</p>
+                        </div>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-add-nc" onclick="openEditModal('${doc.id}', '${data.title.replace(/'/g, "\\'")}', '${data.url.replace(/'/g, "\\'")}', ${data.reward}, '${(data.instruction || '').replace(/'/g, "\\'")}')">✏️ Düzenle</button>
+                            <button class="btn-delete" onclick="sil('tasks', '${doc.id}')">Sil</button>
+                        </div>
+                    </div>`;
                 });
+            });
+        }
+
+        // --- GÖREV DÜZENLEME MODAL FONKSİYONLARI ---
+        function openEditModal(id, title, url, reward, instruction) {
+            document.getElementById('edit-task-id').value = id;
+            document.getElementById('edit-task-title').value = title;
+            document.getElementById('edit-task-url').value = url;
+            document.getElementById('edit-task-reward').value = reward;
+            document.getElementById('edit-task-instruction').value = instruction;
+            document.getElementById('edit-task-modal').style.display = 'flex';
+        }
+
+        function modalKapat() {
+            document.getElementById('edit-task-modal').style.display = 'none';
+        }
+
+        function goreviKaydet() {
+            var id = document.getElementById('edit-task-id').value;
+            var title = document.getElementById('edit-task-title').value;
+            var url = document.getElementById('edit-task-url').value;
+            var reward = parseInt(document.getElementById('edit-task-reward').value);
+            var instruction = document.getElementById('edit-task-instruction').value;
+
+            if(!title || !url || !reward) { alert("Lütfen tüm alanları doldurun."); return; }
+
+            db.collection("tasks").doc(id).update({
+                title: title,
+                url: url,
+                reward: reward,
+                instruction: instruction
+            }).then(function() {
+                alert("Görev başarıyla güncellendi!");
+                modalKapat();
+                gorevleriYukle();
+                istatistikleriYukle();
+            }).catch(function(error) {
+                alert("Hata: " + error.message);
             });
         }
 
@@ -603,7 +700,6 @@
             });
         }
 
-        // Tik kutularını kontrol etme
         function tumunuSec(source) {
             var checkboxes = document.querySelectorAll('.proof-checkbox');
             for (var i = 0; i < checkboxes.length; i++) {
@@ -611,7 +707,6 @@
             }
         }
 
-        // Toplu Onayla Butonu
         function topluOnayla() {
             var selectedIds = [];
             var checkboxes = document.querySelectorAll('.proof-checkbox:checked');
@@ -639,7 +734,6 @@
             }
         }
 
-        // Toplu Reddet Butonu
         function topluReddet() {
             var selectedIds = [];
             var checkboxes = document.querySelectorAll('.proof-checkbox:checked');
@@ -668,7 +762,6 @@
             }
         }
 
-        // Tekli Onaylama Mantığı (Toplu sistem için arka plan)
         function tekliOnayMantigi(proofId) {
             return new Promise(function(resolve, reject) {
                 db.collection("proofs").doc(proofId).get().then(function(doc) {
@@ -708,7 +801,6 @@
             });
         }
 
-        // Tekli Onay / Red (Eski sistem, tek tıkla yapmak isteyenler için)
         function kanitOnayla(proofId) {
             if (confirm("Onaylıyor musunuz?")) {
                 tekliOnayMantigi(proofId).then(function() {
@@ -781,7 +873,7 @@
         function sil(collectionName, id) {
             if(confirm("Silmek istediğinize emin misiniz?")) {
                 db.collection(collectionName).doc(id).delete().then(function() {
-                    if(collectionName === 'tasks') gorevleriYukle();
+                    if(collectionName === 'tasks') { gorevleriYukle(); istatistikleriYukle(); }
                     else if(collectionName === 'store') magazayiYukle();
                     else if(collectionName === 'giveaways') cekilisleriYukle();
                 });
