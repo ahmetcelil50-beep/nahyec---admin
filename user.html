@@ -17,6 +17,7 @@
             --success: #00C853;
             --danger: #FF3B30;
             --blue: #4DA6FF;
+            --purple: #9C27B0;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -50,17 +51,23 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.02);
             position: relative; overflow: hidden; transition: 0.3s;
         }
-        .card::before {
-            content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--primary);
-        }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--primary); }
+        .card.cekilis-card::before { background: var(--purple); }
+        .card.magaza-card::before { background: var(--success); }
+        
         .task-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); }
         .task-reward { display: inline-flex; align-items: center; background: rgba(0, 200, 83, 0.1); color: var(--success); padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; margin-bottom: 15px; }
+        .task-reward.purple { background: rgba(156, 39, 176, 0.1); color: var(--purple); }
+        .task-reward.orange { background: #FFF0E6; color: #FF6600; }
+        
         .task-btn { 
             background: #121212; color: white; border: none; padding: 14px; width: 100%; 
             border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; 
             transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;
         }
         .task-btn:active { transform: scale(0.98); background: #333; }
+        .task-btn.purple-btn { background: var(--purple); }
+        .task-btn.green-btn { background: var(--success); color: #121212;}
         
         /* --- ALT MENÜ --- */
         .bottom-nav { 
@@ -76,6 +83,16 @@
 
         /* --- LİDERLİK TABLOSU --- */
         .lb-timer { background: linear-gradient(135deg, #FFF3CD 0%, #FFE69C 100%); color: #856404; padding: 15px; border-radius: 16px; text-align: center; font-weight: 800; margin-bottom: 20px; border: 1px solid #FFEEBA; box-shadow: 0 4px 10px rgba(255,230,156,0.3);}
+        
+        /* YENİ: ÖDÜL LİSTESİ TASARIMI */
+        .reward-showcase { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 2px solid #FFD700; }
+        .reward-showcase h3 { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 15px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px;}
+        .reward-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .reward-badge { background: #F8FAFC; border: 1px solid #E2E8F0; padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);}
+        .reward-badge.gold { border-color: #FFD700; background: #FFFDF5; color: #B8860B; }
+        .reward-badge.silver { border-color: #C0C0C0; background: #FAFAFA; color: #708090; }
+        .reward-badge.bronze { border-color: #CD7F32; background: #FFFAF5; color: #8B4513; }
+
         .lb-item { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 18px; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid #eee;}
         .lb-item.top-1 { border: 2px solid #FFD700; background: linear-gradient(to right, #FFFDF5, #FFFFFF); }
         .lb-item.top-2 { border: 2px solid #C0C0C0; background: linear-gradient(to right, #FAFAFA, #FFFFFF); }
@@ -227,11 +244,21 @@
                 </div>
             </div>
 
-            <!-- LİDERLİK TABLOSU -->
+            <!-- LİDERLİK TABLOSU (ÖDÜL GÖSTERİMLİ) -->
             <div id="leaderboard-tab" class="page-section">
                 <div class="section-title">🏆 Aylık Liderlik Tablosu</div>
                 <div class="lb-timer" id="countdown-timer">Sıfırlanmaya Kalan Süre: Hesaplanıyor...</div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; font-weight: 600; text-align: center;">En çok görev yapanlar burada. Ay sonunda ilk 3'e ödül var!</p>
+                
+                <!-- YENİ: AY SONU ÖDÜLLERİ GÖSTERİM ALANI -->
+                <div class="reward-showcase">
+                    <h3>🎁 Ay Sonu Ödülleri</h3>
+                    <div class="reward-badges" id="rewards-display">
+                        <!-- JavaScript ile buraya ödüller gelecek -->
+                        <span style="color: var(--text-muted); font-size: 13px; font-weight: 600;">Yükleniyor...</span>
+                    </div>
+                </div>
+
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; font-weight: 600; text-align: center;">En çok görev yapanlar burada. İlk 10'daki yerini al!</p>
                 <div id="user-leaderboard-list"></div>
             </div>
 
@@ -324,7 +351,7 @@
             <button class="chat-send-btn" onclick="mesajGonder()">➤</button>
         </div>
     </div>
-    <!-- Firebase Kütüphaneleri -->
+<!-- Firebase Kütüphaneleri -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
@@ -431,10 +458,39 @@
         }, 1000);
     }
 
-    // --- LİDERLİK TABLOSU ---
+    // --- LİDERLİK TABLOSU VE ÖDÜLLER ---
     function liderlikTablosunuYukleUser() {
+        // 1. Ödülleri Çek ve Ekrana Yaz
+        db.collection("settings").doc("rewards").get().then(function(rewardDoc) {
+            var rewardsContainer = document.getElementById('rewards-display');
+            var html = '';
+            
+            if (rewardDoc.exists) {
+                var data = rewardDoc.data();
+                for (var i = 1; i <= 10; i++) {
+                    var amount = data['pos' + i] || 0;
+                    if (amount > 0) {
+                        var badgeClass = "";
+                        var medal = "";
+                        if (i === 1) { badgeClass = "gold"; medal = "🥇"; }
+                        else if (i === 2) { badgeClass = "silver"; medal = "🥈"; }
+                        else if (i === 3) { badgeClass = "bronze"; medal = "🥉"; }
+                        else { medal = i + "."; }
+
+                        html += `<div class="reward-badge ${badgeClass}">${medal} ${amount} NC</div>`;
+                    }
+                }
+            }
+            
+            if (html === '') {
+                html = '<span style="color: var(--text-muted); font-size: 13px; font-weight: 600;">Henüz bir ödül belirlenmedi.</span>';
+            }
+            rewardsContainer.innerHTML = html;
+        });
+
+        // 2. Sıralamayı Çek ve Ekrana Yaz
         var list = document.getElementById('user-leaderboard-list');
-        list.innerHTML = 'Yükleniyor...';
+        list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
         
         db.collection("users").orderBy("taskCount", "desc").limit(100).get().then(function(querySnapshot) {
             list.innerHTML = '';
@@ -529,218 +585,218 @@
     function mesajGonderEnter(e) {
         if (e.key === 'Enter') { mesajGonder(); }
     }
-    // --- GÖREVLERİ LİSTELE (Rastgele Sıralamalı) ---
-function gorevleriYukleUser() {
-    var list = document.getElementById('user-task-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
-        var yapilanGorevler = [];
-        proofSnapshot.forEach(function(doc) {
-            var proof = doc.data();
-            if(!proof.giveawayId) { yapilanGorevler.push(proof.taskTitle); }
-        });
+            // --- GÖREVLERİ LİSTELE (Rastgele Sıralamalı) ---
+        function gorevleriYukleUser() {
+            var list = document.getElementById('user-task-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
+                var yapilanGorevler = [];
+                proofSnapshot.forEach(function(doc) {
+                    var proof = doc.data();
+                    if(!proof.giveawayId) { yapilanGorevler.push(proof.taskTitle); }
+                });
 
-        db.collection("tasks").get().then(function(querySnapshot) {
-            list.innerHTML = '';
-            var gosterilecekGorevVarMi = false;
-            
-            var gorevler = [];
-            querySnapshot.forEach(function(doc) { gorevler.push(doc.data()); });
-            
-            // GÖREVLERİ RASTGELE KARIŞTIR
-            gorevler.sort(function() { return 0.5 - Math.random() });
+                db.collection("tasks").get().then(function(querySnapshot) {
+                    list.innerHTML = '';
+                    var gosterilecekGorevVarMi = false;
+                    
+                    var gorevler = [];
+                    querySnapshot.forEach(function(doc) { gorevler.push(doc.data()); });
+                    
+                    gorevler.sort(function() { return 0.5 - Math.random() });
 
-            gorevler.forEach(function(task) {
-                if (!yapilanGorevler.includes(task.title)) {
-                    gosterilecekGorevVarMi = true;
-                    list.innerHTML += `
-                    <div class="card">
-                        <div class="task-title">${task.title}</div>
-                        <div class="task-reward">🪙 +${task.reward} NC</div>
-                        <button class="task-btn" onclick="detayAc('${task.title}', ${task.reward}, null, '${task.url}', '${task.instruction || 'Talimat yok.'}')">Göreve Git →</button>
-                    </div>`;
-                }
+                    gorevler.forEach(function(task) {
+                        if (!yapilanGorevler.includes(task.title)) {
+                            gosterilecekGorevVarMi = true;
+                            list.innerHTML += `
+                            <div class="card">
+                                <div class="task-title">${task.title}</div>
+                                <div class="task-reward">🪙 +${task.reward} NC</div>
+                                <button class="task-btn" onclick="detayAc('${task.title}', ${task.reward}, null, '${task.url}', '${task.instruction || 'Talimat yok.'}')">Göreve Git →</button>
+                            </div>`;
+                        }
+                    });
+                    if(!gosterilecekGorevVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an yapılacak yeni bir görev yok. Harikasın!</p>';
+                });
             });
-            if(!gosterilecekGorevVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an yapılacak yeni bir görev yok. Harikasın!</p>';
-        });
-    });
-}
-
-// --- ÇEKİLİŞLERİ LİSTELE ---
-function cekilisleriYukleUser() {
-    var list = document.getElementById('user-giveaway-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
-        var katilinanCekilisler = [];
-        proofSnapshot.forEach(function(doc) {
-            var proof = doc.data();
-            if(proof.giveawayId) { katilinanCekilisler.push(proof.giveawayId); }
-        });
-
-        db.collection("giveaways").where("status", "==", "active").get().then(function(querySnapshot) {
-            list.innerHTML = '';
-            var gosterilecekVarMi = false;
-
-            querySnapshot.forEach(function(doc) {
-                var data = doc.data();
-                if (!katilinanCekilisler.includes(doc.id)) {
-                    gosterilecekVarMi = true;
-                    var pCount = data.participants ? data.participants.length : 0;
-                    list.innerHTML += `
-                    <div class="card" style="border-left-color: #ff00ff;">
-                        <div class="task-title">🎁 ${data.prize}</div>
-                        <div class="task-reward" style="background: rgba(255,0,255,0.1); color: #cc00cc;">Katılım: ${data.cost} NC</div>
-                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600;">Şart: ${data.taskTitle}</p>
-                        <p style="font-size: 12px; color: #999; margin-bottom: 15px; font-weight: 600;">Katılımcı: ${pCount} Kişi</p>
-                        <button class="task-btn" style="background: #ff00ff; box-shadow: 0 4px 15px rgba(255,0,255,0.3);" onclick="detayAc('${data.taskTitle}', ${data.cost}, '${doc.id}', '${data.taskUrl}', 'Çekilişe katılmak için linke git ve görevi yap.')">Görevi Yap ve Katıl</button>
-                    </div>`;
-                }
-            });
-            if(!gosterilecekVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an katılabileceğiniz yeni bir çekiliş yok.</p>';
-        });
-    });
-}
-
-// --- MAĞAZAYI LİSTELE ---
-function magazayiYukleUser() {
-    var list = document.getElementById('user-store-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    db.collection("store").get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p style="text-align:center; font-weight:600;">Şu an ürün yok.</p>' : '';
-        querySnapshot.forEach(function(doc) {
-            var item = doc.data();
-            list.innerHTML += `
-            <div class="card" style="border-left-color: var(--success);">
-                <div class="task-title">${item.title}</div>
-                <div class="task-reward" style="background: #FFF0E6; color: #FF6600;">Fiyat: ${item.price} NC</div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px; font-weight: 600;">Kalan Stok: ${item.stock}</p>
-                <button class="task-btn" onclick="satinAl('${item.title}', ${item.price})">Satın Al</button>
-            </div>`;
-        });
-    });
-}
-
-// --- ENVANTERİ LİSTELE (Kopyalama Özellikli) ---
-function envanteriYukle() {
-    var list = document.getElementById('user-inventory-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    db.collection("orders").where("userEmail", "==", currentUser.email).where("status", "==", "completed").get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Henüz bir kodun yok.</p>' : '';
-        querySnapshot.forEach(function(doc) {
-            var order = doc.data();
-            list.innerHTML += `
-            <div class="card">
-                <div class="task-title">${order.productName}</div>
-                <div class="inventory-code-box" onclick="koduKopyala('${order.deliveredCode}', this)">
-                    <span class="code-text">${order.deliveredCode}</span>
-                    <span class="copy-icon">📋</span>
-                </div>
-            </div>`;
-        });
-    });
-}
-
-function koduKopyala(text, element) {
-    var tempInput = document.createElement("input");
-    tempInput.value = text;
-    document.body.appendChild(tempInput);
-    tempInput.select();
-    document.execCommand("copy");
-    document.body.removeChild(tempInput);
-    
-    var originalHTML = element.innerHTML;
-    element.innerHTML = '<span class="code-text" style="color:var(--success);">Kopyalandı! ✅</span>';
-    setTimeout(function() { element.innerHTML = originalHTML; }, 1500);
-}
-
-// --- SON SATIN ALIMLARI LİSTELE ---
-function sonSatinAlimlariYukle() {
-    var list = document.getElementById('recent-purchases-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    db.collection("orders").where("status", "==", "completed").get().then(function(querySnapshot) {
-        if (querySnapshot.empty) {
-            list.innerHTML = '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Henüz bir satın alma yok.</p>';
-            return;
         }
 
-        var siparisler = [];
-        querySnapshot.forEach(function(doc) { siparisler.push(doc.data()); });
+        // --- ÇEKİLİŞLERİ LİSTELE ---
+        function cekilisleriYukleUser() {
+            var list = document.getElementById('user-giveaway-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
+                var katilinanCekilisler = [];
+                proofSnapshot.forEach(function(doc) {
+                    var proof = doc.data();
+                    if(proof.giveawayId) { katilinanCekilisler.push(proof.giveawayId); }
+                });
 
-        siparisler.sort(function(a, b) {
-            var timeA = a.createdAt ? a.createdAt.toDate().getTime() : 0;
-            var timeB = b.createdAt ? b.createdAt.toDate().getTime() : 0;
-            return timeB - timeA;
-        });
+                db.collection("giveaways").where("status", "==", "active").get().then(function(querySnapshot) {
+                    list.innerHTML = '';
+                    var gosterilecekVarMi = false;
 
-        list.innerHTML = '';
-        siparisler.slice(0, 10).forEach(function(order) {
-            var email = order.userEmail || "Gizli";
-            var maskedEmail = email.substring(0, 3) + "***" + email.substring(email.indexOf('@'));
-            var timeAgo = zamanFarkiHesapla(order.createdAt);
+                    querySnapshot.forEach(function(doc) {
+                        var data = doc.data();
+                        if (!katilinanCekilisler.includes(doc.id)) {
+                            gosterilecekVarMi = true;
+                            var pCount = data.participants ? data.participants.length : 0;
+                            list.innerHTML += `
+                            <div class="card cekilis-card">
+                                <div class="task-title">🎁 ${data.prize}</div>
+                                <div class="task-reward purple">Katılım: ${data.cost} NC</div>
+                                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600;">Şart: ${data.taskTitle}</p>
+                                <p style="font-size: 12px; color: #999; margin-bottom: 15px; font-weight: 600;">Katılımcı: ${pCount} Kişi</p>
+                                <button class="task-btn purple-btn" onclick="detayAc('${data.taskTitle}', ${data.cost}, '${doc.id}', '${data.taskUrl}', 'Çekilişe katılmak için linke git ve görevi yap.')">Görevi Yap ve Katıl</button>
+                            </div>`;
+                        }
+                    });
+                    if(!gosterilecekVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an katılabileceğiniz yeni bir çekiliş yok.</p>';
+                });
+            });
+        }
+
+        // --- MAĞAZAYI LİSTELE ---
+        function magazayiYukleUser() {
+            var list = document.getElementById('user-store-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            db.collection("store").get().then(function(querySnapshot) {
+                list.innerHTML = querySnapshot.empty ? '<p style="text-align:center; font-weight:600;">Şu an ürün yok.</p>' : '';
+                querySnapshot.forEach(function(doc) {
+                    var item = doc.data();
+                    list.innerHTML += `
+                    <div class="card magaza-card">
+                        <div class="task-title">${item.title}</div>
+                        <div class="task-reward orange">Fiyat: ${item.price} NC</div>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px; font-weight: 600;">Kalan Stok: ${item.stock}</p>
+                        <button class="task-btn green-btn" onclick="satinAl('${item.title}', ${item.price})">Satın Al</button>
+                    </div>`;
+                });
+            });
+        }
+
+        // --- ENVANTERİ LİSTELE (Kopyalama Özellikli) ---
+        function envanteriYukle() {
+            var list = document.getElementById('user-inventory-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            db.collection("orders").where("userEmail", "==", currentUser.email).where("status", "==", "completed").get().then(function(querySnapshot) {
+                list.innerHTML = querySnapshot.empty ? '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Henüz bir kodun yok.</p>' : '';
+                querySnapshot.forEach(function(doc) {
+                    var order = doc.data();
+                    list.innerHTML += `
+                    <div class="card">
+                        <div class="task-title">${order.productName}</div>
+                        <div class="inventory-code-box" onclick="koduKopyala('${order.deliveredCode}', this)">
+                            <span class="code-text">${order.deliveredCode}</span>
+                            <span class="copy-icon">📋</span>
+                        </div>
+                    </div>`;
+                });
+            });
+        }
+
+        function koduKopyala(text, element) {
+            var tempInput = document.createElement("input");
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
             
-            list.innerHTML += `
-            <div class="recent-purchase-item">
-                <div><span class="rp-user">${maskedEmail}</span><br><span class="rp-product">${order.productName}</span></div>
-                <span class="rp-time">${timeAgo}</span>
-            </div>`;
-        });
-    }).catch(function(error) {
-        list.innerHTML = '<p style="color:#666; text-align:center; font-weight:600;">Son alımlar görüntülenemiyor.</p>';
-    });
-}
+            var originalHTML = element.innerHTML;
+            element.innerHTML = '<span class="code-text" style="color:var(--success);">Kopyalandı! ✅</span>';
+            setTimeout(function() { element.innerHTML = originalHTML; }, 1500);
+        }
 
-function zamanFarkiHesapla(timestamp) {
-    if (!timestamp) return "Bilinmiyor";
-    var now = new Date();
-    var date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-    var diffInSeconds = Math.floor((now - date) / 1000);
-    
-    if (diffInSeconds < 60) return "Az önce";
-    var diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) return diffInMinutes + " dk önce";
-    var diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return diffInHours + " saat önce";
-    return Math.floor(diffInHours / 24) + " gün önce";
-}
+        // --- SON SATIN ALIMLARI LİSTELE ---
+        function sonSatinAlimlariYukle() {
+            var list = document.getElementById('recent-purchases-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            db.collection("orders").where("status", "==", "completed").get().then(function(querySnapshot) {
+                if (querySnapshot.empty) {
+                    list.innerHTML = '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Henüz bir satın alma yok.</p>';
+                    return;
+                }
 
-// --- PROFİL SAYFASI İŞLEMLERİ ---
-function profilYukle() {
-    document.getElementById('profile-email').innerText = currentUser.email;
-    var baseUrl = window.location.href.split('?')[0]; 
-    document.getElementById('invite-link').value = baseUrl + "?ref=" + currentUser.uid;
-    gecmisiYukle('bekleyen');
-}
+                var siparisler = [];
+                querySnapshot.forEach(function(doc) { siparisler.push(doc.data()); });
 
-function linkKopyala() {
-    var copyText = document.getElementById("invite-link");
-    copyText.select();
-    document.execCommand("copy");
-    alert("Davet linki kopyalandı!");
-}
+                siparisler.sort(function(a, b) {
+                    var timeA = a.createdAt ? a.createdAt.toDate().getTime() : 0;
+                    var timeB = b.createdAt ? b.createdAt.toDate().getTime() : 0;
+                    return timeB - timeA;
+                });
 
-function gecmisSekmesi(durum, btn) {
-    var tabs = document.querySelectorAll('.history-tab');
-    for(var i=0; i<tabs.length; i++){ tabs[i].classList.remove('active'); }
-    btn.classList.add('active');
-    gecmisiYukle(durum);
-}
+                list.innerHTML = '';
+                siparisler.slice(0, 10).forEach(function(order) {
+                    var email = order.userEmail || "Gizli";
+                    var maskedEmail = email.substring(0, 3) + "***" + email.substring(email.indexOf('@'));
+                    var timeAgo = zamanFarkiHesapla(order.createdAt);
+                    
+                    list.innerHTML += `
+                    <div class="recent-purchase-item">
+                        <div><span class="rp-user">${maskedEmail}</span><br><span class="rp-product">${order.productName}</span></div>
+                        <span class="rp-time">${timeAgo}</span>
+                    </div>`;
+                });
+            }).catch(function(error) {
+                list.innerHTML = '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Son alımlar görüntülenemiyor.</p>';
+            });
+        }
 
-function gecmisiYukle(durum) {
-    var list = document.getElementById('history-list');
-    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
-    var dbDurum = (durum === 'onaylanan') ? "approved" : (durum === 'reddedilen' ? "rejected" : "pending");
+        function zamanFarkiHesapla(timestamp) {
+            if (!timestamp) return "Bilinmiyor";
+            var now = new Date();
+            var date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            var diffInSeconds = Math.floor((now - date) / 1000);
+            
+            if (diffInSeconds < 60) return "Az önce";
+            var diffInMinutes = Math.floor(diffInSeconds / 60);
+            if (diffInMinutes < 60) return diffInMinutes + " dk önce";
+            var diffInHours = Math.floor(diffInMinutes / 60);
+            if (diffInHours < 24) return diffInHours + " saat önce";
+            return Math.floor(diffInHours / 24) + " gün önce";
+        }
 
-    db.collection("proofs").where("userEmail", "==", currentUser.email).where("status", "==", dbDurum).get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Kayıt bulunmuyor.</p>' : '';
-        querySnapshot.forEach(function(doc) {
-            var data = doc.data();
-            var durumText = (durum === 'bekleyen') ? '<span class="status-bekliyor">⏳ Onay Bekliyor</span>' : (durum === 'onaylanan' ? '<span class="status-onaylandi">✅ Onaylandı</span>' : '<span class="status-reddedildi">❌ Reddedildi</span>');
-            var tip = data.giveawayId ? "🎁 Çekiliş" : "📝 Görev";
-            list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; align-items:center;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
-        });
-    });
-    }
-            // --- DETAY SAYFASI VE KANIT İŞLEMLERİ ---
+        // --- PROFİL SAYFASI İŞLEMLERİ ---
+        function profilYukle() {
+            document.getElementById('profile-email').innerText = currentUser.email;
+            var baseUrl = window.location.href.split('?')[0]; 
+            document.getElementById('invite-link').value = baseUrl + "?ref=" + currentUser.uid;
+            gecmisiYukle('bekleyen');
+        }
+
+        function linkKopyala() {
+            var copyText = document.getElementById("invite-link");
+            copyText.select();
+            document.execCommand("copy");
+            alert("Davet linki kopyalandı!");
+        }
+
+        function gecmisSekmesi(durum, btn) {
+            var tabs = document.querySelectorAll('.history-tab');
+            for(var i=0; i<tabs.length; i++){ tabs[i].classList.remove('active'); }
+            btn.classList.add('active');
+            gecmisiYukle(durum);
+        }
+
+        function gecmisiYukle(durum) {
+            var list = document.getElementById('history-list');
+            list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+            var dbDurum = (durum === 'onaylanan') ? "approved" : (durum === 'reddedilen' ? "rejected" : "pending");
+
+            db.collection("proofs").where("userEmail", "==", currentUser.email).where("status", "==", dbDurum).get().then(function(querySnapshot) {
+                list.innerHTML = querySnapshot.empty ? '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Kayıt bulunmuyor.</p>' : '';
+                querySnapshot.forEach(function(doc) {
+                    var data = doc.data();
+                    var durumText = (durum === 'bekleyen') ? '<span class="status-bekliyor">⏳ Onay Bekliyor</span>' : (durum === 'onaylanan' ? '<span class="status-onaylandi">✅ Onaylandı</span>' : '<span class="status-reddedildi">❌ Reddedildi</span>');
+                    var tip = data.giveawayId ? "🎁 Çekiliş" : "📝 Görev";
+                    list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; align-items:center;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
+                });
+            });
+        }
+
+        // --- DETAY SAYFASI VE KANIT İŞLEMLERİ ---
         function detayAc(taskTitle, amount, giveawayId, url, instruction) {
             seciliGorev = taskTitle; seciliOdul = amount; seciliCekilisId = giveawayId; seciliResimBase64 = "";
             document.getElementById('detail-task-title').innerText = taskTitle;
