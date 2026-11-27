@@ -5,116 +5,180 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Nahyec - Kazanmaya Başla</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
         
-        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
-        body { background-color: #f4f6f9; color: #333; display: flex; flex-direction: column; }
-        
-        .header { background-color: #ffcc00; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; flex-shrink: 0; }
-        .header h1 { font-size: 22px; color: #121212; font-weight: 800; }
-        .user-info { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; }
-        .balance-box { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; line-height: 1.2; }
-        .logout-btn { background: #121212; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; }
+        :root {
+            --primary: #FFCC00;
+            --primary-dark: #E6B800;
+            --bg-color: #F4F7FB;
+            --card-bg: #FFFFFF;
+            --text-main: #1A1A1A;
+            --text-muted: #8C98A4;
+            --success: #00C853;
+            --danger: #FF3B30;
+            --blue: #4DA6FF;
+        }
 
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; }
+        
+        /* --- ÜST BAR --- */
+        .header { 
+            background: linear-gradient(135deg, #FFCC00 0%, #FFAA00 100%); 
+            padding: 20px; display: flex; justify-content: space-between; align-items: center; 
+            border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;
+            box-shadow: 0 10px 20px rgba(255, 204, 0, 0.2); z-index: 10; flex-shrink: 0; 
+        }
+        .header h1 { font-size: 24px; color: #121212; font-weight: 800; letter-spacing: -0.5px; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .balance-box { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 800; background: rgba(255,255,255,0.4); padding: 8px 12px; border-radius: 12px; color: #121212;}
+        .logout-btn { background: #121212; color: white; border: none; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .logout-btn:active { transform: scale(0.95); }
+
+        /* --- İÇERİK ALANI --- */
         .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 150px; min-height: 0; }
-        
-        .page-section { display: none; }
+        .page-section { display: none; animation: fadeIn 0.3s ease; }
         .page-section.active { display: block; }
-        
-        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #121212; }
-        
-        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-        .task-title { font-size: 16px; font-weight: bold; margin-bottom: 10px; }
-        .task-reward { display: inline-block; background: #e6f9f0; color: #00b359; padding: 5px 10px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
-        .task-btn { background: #121212; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 10; }
-        .nav-item { text-align: center; color: #888; font-size: 10px; cursor: pointer; border: none; background: none; width: 16.6%; }
-        .nav-item.active { color: #ffcc00; font-weight: bold; }
-        .nav-item i { display: block; font-size: 18px; margin-bottom: 4px; font-style: normal; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        .lb-timer { background: #fff3cd; color: #856404; padding: 10px; border-radius: 8px; text-align: center; font-weight: bold; margin-bottom: 15px; border: 1px solid #ffeeba; }
-        .lb-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-left: 4px solid #ccc;}
-        .lb-item.top-1 { border-left: 4px solid #ffd700; background: #fffdf5; }
-        .lb-item.top-2 { border-left: 4px solid #c0c0c0; background: #fafafa; }
-        .lb-item.top-3 { border-left: 4px solid #cd7f32; background: #fffaf5; }
-        .lb-info { display: flex; flex-direction: column; }
-        .lb-email { font-size: 13px; font-weight: bold; color: #333; margin-bottom: 3px; }
-        .lb-score { font-size: 15px; color: #ffaa00; font-weight: bold; }
-        .lb-rank { font-size: 20px; font-weight: bold; color: #999; }
-        .lb-item.top-1 .lb-rank { color: #ffd700; }
-        .lb-item.top-2 .lb-rank { color: #c0c0c0; }
-        .lb-item.top-3 .lb-rank { color: #cd7f32; }
+        .section-title { font-size: 20px; font-weight: 800; margin-bottom: 20px; color: var(--text-main); display: flex; align-items: center; gap: 8px;}
+        
+        /* --- GÖREV KARTLARI --- */
+        .card { 
+            background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 15px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.02);
+            position: relative; overflow: hidden; transition: 0.3s;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--primary);
+        }
+        .task-title { font-size: 16px; font-weight: 800; margin-bottom: 8px; color: var(--text-main); }
+        .task-reward { display: inline-flex; align-items: center; background: rgba(0, 200, 83, 0.1); color: var(--success); padding: 6px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; margin-bottom: 15px; }
+        .task-btn { 
+            background: #121212; color: white; border: none; padding: 14px; width: 100%; 
+            border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; 
+            transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        .task-btn:active { transform: scale(0.98); background: #333; }
+        
+        /* --- ALT MENÜ --- */
+        .bottom-nav { 
+            position: fixed; bottom: 0; width: 100%; background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); display: flex; justify-content: space-around; 
+            padding: 15px 0 25px 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); 
+            z-index: 10; border-top-left-radius: 20px; border-top-right-radius: 20px;
+        }
+        .nav-item { text-align: center; color: var(--text-muted); font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: none; width: 16.6%; transition: 0.2s; position: relative;}
+        .nav-item.active { color: #121212; transform: translateY(-3px); }
+        .nav-item.active i { color: var(--primary); }
+        .nav-item i { display: block; font-size: 22px; margin-bottom: 6px; font-style: normal; color: #C2CBD4; transition: 0.2s;}
 
-        #task-detail-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f6f9; z-index: 2000; flex-direction: column; overflow-y: auto; }
-        .detail-header { background: #121212; color: white; padding: 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 10;}
-        .back-btn { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+        /* --- LİDERLİK TABLOSU --- */
+        .lb-timer { background: linear-gradient(135deg, #FFF3CD 0%, #FFE69C 100%); color: #856404; padding: 15px; border-radius: 16px; text-align: center; font-weight: 800; margin-bottom: 20px; border: 1px solid #FFEEBA; box-shadow: 0 4px 10px rgba(255,230,156,0.3);}
+        .lb-item { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 18px; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid #eee;}
+        .lb-item.top-1 { border: 2px solid #FFD700; background: linear-gradient(to right, #FFFDF5, #FFFFFF); }
+        .lb-item.top-2 { border: 2px solid #C0C0C0; background: linear-gradient(to right, #FAFAFA, #FFFFFF); }
+        .lb-item.top-3 { border: 2px solid #CD7F32; background: linear-gradient(to right, #FFFAF5, #FFFFFF); }
+        .lb-info { display: flex; flex-direction: column; gap: 4px;}
+        .lb-email { font-size: 14px; font-weight: 800; color: var(--text-main); }
+        .lb-score { font-size: 13px; color: var(--primary-dark); font-weight: 800; }
+        .lb-rank { font-size: 22px; font-weight: 900; color: #C2CBD4; }
+        .lb-item.top-1 .lb-rank { color: #FFD700; }
+        .lb-item.top-2 .lb-rank { color: #C0C0C0; }
+        .lb-item.top-3 .lb-rank { color: #CD7F32; }
+
+        /* --- GÖREV DETAY SAYFASI --- */
+        #task-detail-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 2000; flex-direction: column; overflow-y: auto; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .detail-header { background: #121212; color: white; padding: 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 10; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;}
+        .back-btn { background: rgba(255,255,255,0.1); border: none; color: white; font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center;}
         .detail-content { padding: 20px; padding-bottom: 50px;}
-        .detail-title { font-size: 22px; font-weight: bold; margin-bottom: 10px; color: #121212; }
-        .detail-reward { background: #e6f9f0; color: #00b359; padding: 8px 15px; border-radius: 20px; font-weight: bold; display: inline-block; margin-bottom: 20px; }
-        .instruction-box { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 4px solid #ffcc00; }
-        .task-link-btn { display: block; text-align: center; background: #4da6ff; color: white; text-decoration: none; padding: 15px; border-radius: 8px; font-weight: bold; font-size: 16px; margin-bottom: 20px; }
-        .report-btn { display: block; width: 100%; text-align: center; background: none; border: 1px solid #ff4444; color: #ff4444; padding: 10px; border-radius: 8px; font-weight: bold; margin-bottom: 20px; cursor: pointer; }
-        .upload-area { background: white; padding: 20px; border-radius: 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .detail-title { font-size: 24px; font-weight: 800; margin-bottom: 10px; color: var(--text-main); }
+        .detail-reward { background: rgba(0, 200, 83, 0.1); color: var(--success); padding: 10px 18px; border-radius: 14px; font-weight: 800; display: inline-block; margin-bottom: 25px; }
+        .instruction-box { background: white; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border-left: 5px solid var(--primary); }
+        .instruction-box h3 { font-size: 15px; color: var(--text-main); margin-bottom: 8px; display: flex; align-items: center; gap: 5px;}
+        .instruction-box p { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+        .task-link-btn { display: block; text-align: center; background: var(--blue); color: white; text-decoration: none; padding: 16px; border-radius: 14px; font-weight: 800; font-size: 16px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(77, 166, 255, 0.3); transition: 0.2s;}
+        .task-link-btn:active { transform: scale(0.98); }
+        .report-btn { display: block; width: 100%; text-align: center; background: rgba(255, 59, 48, 0.1); border: none; color: var(--danger); padding: 14px; border-radius: 14px; font-weight: 700; font-size: 14px; margin-bottom: 25px; cursor: pointer; }
+        .upload-area { background: white; padding: 25px; border-radius: 20px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
         .upload-input { display: none; }
-        .upload-label { display: block; padding: 40px 20px; border: 2px dashed #ccc; border-radius: 8px; cursor: pointer; color: #888; margin-bottom: 15px; }
-        #detail-image-preview { width: 100%; max-height: 250px; object-fit: contain; border-radius: 8px; display: none; margin-bottom: 15px; border: 1px solid #ddd; }
-        .submit-proof-btn { background: #00ff88; color: #121212; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .upload-label { display: block; padding: 40px 20px; border: 2px dashed #D1D9E2; border-radius: 16px; cursor: pointer; color: var(--text-muted); font-weight: 700; margin-bottom: 20px; background: #F8FAFC; transition: 0.2s;}
+        .upload-label:active { background: #F0F4F8; }
+        #detail-image-preview { width: 100%; max-height: 250px; object-fit: contain; border-radius: 12px; display: none; margin-bottom: 15px; border: 1px solid #eee; }
+        .submit-proof-btn { background: var(--success); color: #121212; border: none; padding: 16px; width: 100%; border-radius: 14px; font-weight: 800; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(0, 200, 83, 0.3); transition: 0.2s;}
+        .submit-proof-btn:active { transform: scale(0.98); }
 
-        .profile-info { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        .profile-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        /* --- PROFİL --- */
+        .profile-info { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 25px; }
+        .profile-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 15px; border-bottom: 1px solid #F0F4F8; padding-bottom: 15px; font-weight: 600;}
         .profile-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .copy-btn { background: #ffcc00; color: #121212; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
-        .danger-btn { background: #ff4444; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
-        .history-tabs { display: flex; gap: 5px; margin-bottom: 15px; }
-        .history-tab { flex: 1; text-align: center; padding: 10px; background: #ddd; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; }
-        .history-tab.active { background: #121212; color: white; }
-        .history-item { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 14px; }
-        .status-bekliyor { color: #ffaa00; font-weight: bold; }
-        .status-onaylandi { color: #00b359; font-weight: bold; }
-        .status-reddedildi { color: #ff4444; font-weight: bold; }
+        .profile-row b { font-weight: 800; color: var(--text-main);}
+        .copy-btn { background: var(--primary); color: #121212; border: none; padding: 14px; border-radius: 12px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 15px; transition: 0.2s;}
+        .copy-btn:active { transform: scale(0.98); }
+        .danger-btn { background: rgba(255, 59, 48, 0.1); color: var(--danger); border: none; padding: 14px; border-radius: 12px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 10px; transition: 0.2s;}
+        .danger-btn:active { transform: scale(0.98); }
+        .history-tabs { display: flex; gap: 10px; margin-bottom: 20px; background: #E2E8F0; padding: 5px; border-radius: 14px;}
+        .history-tab { flex: 1; text-align: center; padding: 10px; background: transparent; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 800; color: var(--text-muted); transition: 0.2s;}
+        .history-tab.active { background: white; color: var(--text-main); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .history-item { background: white; padding: 18px; border-radius: 16px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); font-size: 14px; border-left: 4px solid #ccc;}
+        .status-bekliyor { color: #F59E0B; font-weight: 800; background: #FEF3C7; padding: 4px 8px; border-radius: 8px; font-size: 12px;}
+        .status-onaylandi { color: #10B981; font-weight: 800; background: #D1FAE5; padding: 4px 8px; border-radius: 8px; font-size: 12px;}
+        .status-reddedildi { color: #EF4444; font-weight: 800; background: #FEE2E2; padding: 4px 8px; border-radius: 8px; font-size: 12px;}
 
-        .recent-purchase-item { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px 15px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #00b359; font-size: 13px;}
-        .rp-user { font-weight: bold; color: #333; }
-        .rp-product { color: #666; }
-        .rp-time { color: #999; font-size: 11px; }
+        /* --- SON SATIN ALIMLAR --- */
+        .recent-purchase-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px; border-radius: 16px; margin-bottom: 10px; border-left: 4px solid var(--success); font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.02);}
+        .rp-user { font-weight: 800; color: var(--text-main); }
+        .rp-product { color: var(--text-muted); font-weight: 600; font-size: 13px; margin-top: 3px;}
+        .rp-time { color: #A0AEC0; font-size: 11px; font-weight: 700; background: #EDF2F7; padding: 4px 8px; border-radius: 6px;}
 
-        .inventory-code-box { background: #eee; padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; cursor: pointer; border: 1px dashed #bbb; transition: 0.2s; }
-        .inventory-code-box:active { background: #ddd; }
-        .code-text { font-family: monospace; font-size: 16px; font-weight: bold; color: #333; }
-        .copy-icon { font-size: 18px; color: #666; }
+        /* --- ENVANTER KOPYALAMA --- */
+        .inventory-code-box { background: #F8FAFC; padding: 18px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; margin-top: 12px; cursor: pointer; border: 2px dashed #CBD5E0; transition: 0.2s; }
+        .inventory-code-box:active { background: #EDF2F7; }
+        .code-text { font-family: 'Courier New', monospace; font-size: 18px; font-weight: 800; color: var(--text-main); letter-spacing: 1px;}
+        .copy-icon { font-size: 20px; color: var(--blue); }
 
-        /* SOHBET BUTONU VE EKRANI */
-        .chat-fab { position: fixed; bottom: 80px; right: 20px; width: 60px; height: 60px; background-color: #4da6ff; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 28px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 1000; border: none; transition: 0.3s; }
+        /* --- SOHBET EKRANI --- */
+        .chat-fab { 
+            position: fixed; bottom: 90px; right: 20px; width: 60px; height: 60px; 
+            background: linear-gradient(135deg, #4DA6FF 0%, #2B8CED 100%); 
+            color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; 
+            font-size: 26px; box-shadow: 0 8px 20px rgba(77, 166, 255, 0.4); cursor: pointer; 
+            z-index: 1000; border: none; transition: 0.2s; 
+        }
         .chat-fab:active { transform: scale(0.9); }
         
-        #chat-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f6f9; z-index: 3000; flex-direction: column; }
-        .chat-header { background: #4da6ff; color: white; padding: 15px 20px; display: flex; align-items: center; gap: 15px; }
-        .chat-header h2 { font-size: 18px; }
+        #chat-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 3000; flex-direction: column; animation: slideUp 0.3s ease;}
+        .chat-header { background: linear-gradient(135deg, #4DA6FF 0%, #2B8CED 100%); color: white; padding: 20px; display: flex; align-items: center; gap: 15px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px;}
+        .chat-header h2 { font-size: 18px; font-weight: 800;}
         
-        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-        .chat-msg { max-width: 80%; padding: 10px 15px; border-radius: 15px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-        .chat-msg.mine { background: #4da6ff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
-        .chat-msg.other { background: white; color: #333; align-self: flex-start; border-bottom-left-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .chat-sender { font-size: 11px; font-weight: bold; margin-bottom: 3px; opacity: 0.8; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .chat-msg { max-width: 80%; padding: 14px 18px; border-radius: 20px; font-size: 14px; line-height: 1.4; word-wrap: break-word; font-weight: 600;}
+        .chat-msg.mine { background: linear-gradient(135deg, #4DA6FF 0%, #2B8CED 100%); color: white; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 4px 10px rgba(77, 166, 255, 0.2);}
+        .chat-msg.other { background: white; color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); }
+        .chat-sender { font-size: 11px; font-weight: 800; margin-bottom: 5px; opacity: 0.8; color: var(--blue);}
         
-        .chat-input-area { background: white; padding: 15px; display: flex; gap: 10px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
-        .chat-input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 20px; outline: none; font-size: 15px; }
-        .chat-send-btn { background: #4da6ff; color: white; border: none; width: 45px; height: 45px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .chat-input-area { background: white; padding: 15px 20px 25px 20px; display: flex; gap: 10px; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); border-top-left-radius: 20px; border-top-right-radius: 20px;}
+        .chat-input { flex: 1; padding: 15px 20px; border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 20px; outline: none; font-size: 15px; font-weight: 600; color: var(--text-main);}
+        .chat-input:focus { border-color: var(--blue); background: white;}
+        .chat-send-btn { background: var(--blue); color: white; border: none; width: 50px; height: 50px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(77, 166, 255, 0.3); transition: 0.2s;}
+        .chat-send-btn:active { transform: scale(0.9); }
     </style>
 </head>
 <body>
 
     <!-- GİRİŞ EKRANI -->
-    <div id="login-area" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; padding: 20px; text-align: center; background: #f4f6f9;">
-        <h1 style="font-size: 40px; margin-bottom: 10px;">👑</h1>
-        <h2 style="margin-bottom: 20px;">Nahyec'e Hoş Geldin!</h2>
-        <p style="color: #666; margin-bottom: 30px;">Görevleri yap, NC kazan ve ödüllerini al.</p>
-        <button onclick="googleIleGiris()" style="background: white; border: 1px solid #ddd; padding: 15px 30px; border-radius: 8px; font-weight: bold; font-size: 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="24">
-            Google ile Giriş Yap
-        </button>
+    <div id="login-area" style="display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; padding: 20px; text-align: center; background: var(--bg-color);">
+        <div style="background: white; padding: 40px 20px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); width: 100%; max-width: 400px;">
+            <h1 style="font-size: 50px; margin-bottom: 10px;">👑</h1>
+            <h2 style="margin-bottom: 10px; font-weight: 800; font-size: 24px;">Nahyec'e Hoş Geldin!</h2>
+            <p style="color: var(--text-muted); margin-bottom: 30px; font-weight: 600; font-size: 14px;">Görevleri yap, NC kazan ve ödüllerini al.</p>
+            <button onclick="googleIleGiris()" style="background: #121212; border: none; color: white; padding: 16px 20px; border-radius: 16px; font-weight: 700; font-size: 16px; display: flex; justify-content: center; align-items: center; gap: 10px; cursor: pointer; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: 0.2s;">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="24">
+                Google ile Giriş Yap
+            </button>
+        </div>
     </div>
 
     <!-- ANA UYGULAMA -->
@@ -124,8 +188,8 @@
             <h1>NAHYEC</h1>
             <div class="user-info">
                 <div class="balance-box">
-                    <span id="user-balance">0 NC</span>
-                    <span id="user-task-count" style="color:#b37700;">Görev: 0</span>
+                    <span id="user-balance" style="font-size: 16px;">0 NC</span>
+                    <span id="user-task-count" style="font-size: 11px; opacity: 0.7;">Görev: 0</span>
                 </div>
                 <button class="logout-btn" onclick="cikisYap()">Çıkış</button>
             </div>
@@ -134,7 +198,7 @@
         <div class="content">
             <!-- GÖREVLER -->
             <div id="tasks-tab" class="page-section active">
-                <div class="section-title">Yapılacak Görevler</div>
+                <div class="section-title">📋 Yapılacak Görevler</div>
                 <div id="user-task-list"></div>
             </div>
 
@@ -146,28 +210,28 @@
 
             <!-- MAĞAZA -->
             <div id="store-tab" class="page-section">
-                <div class="section-title">Ödül Mağazası</div>
+                <div class="section-title">🛒 Ödül Mağazası</div>
                 <div id="user-store-list"></div>
                 
-                <div class="section-title" style="margin-top: 30px;">🛒 Son Satın Alımlar</div>
+                <div class="section-title" style="margin-top: 30px;">🕒 Son Satın Alımlar</div>
                 <div id="recent-purchases-list">
-                    <p style="color: #666; text-align: center;">Yükleniyor...</p>
+                    <p style="color: var(--text-muted); text-align: center; font-weight: 600;">Yükleniyor...</p>
                 </div>
             </div>
 
             <!-- ENVANTER -->
             <div id="inventory-tab" class="page-section">
-                <div class="section-title">Envanterim</div>
+                <div class="section-title">🎒 Envanterim</div>
                 <div id="user-inventory-list">
-                    <p style="color: #666; text-align: center; margin-top: 20px;">Henüz bir kodun yok.</p>
+                    <p style="color: var(--text-muted); text-align: center; font-weight: 600; margin-top: 20px;">Henüz bir kodun yok.</p>
                 </div>
             </div>
 
             <!-- LİDERLİK TABLOSU -->
             <div id="leaderboard-tab" class="page-section">
-                <div class="section-title">🏆 Aylık Liderlik Tablosu (İlk 100)</div>
+                <div class="section-title">🏆 Aylık Liderlik Tablosu</div>
                 <div class="lb-timer" id="countdown-timer">Sıfırlanmaya Kalan Süre: Hesaplanıyor...</div>
-                <p style="font-size: 12px; color: #666; margin-bottom: 15px;">En çok görev yapanlar burada. Ay sonunda ilk 3'e ödül var!</p>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; font-weight: 600; text-align: center;">En çok görev yapanlar burada. Ay sonunda ilk 3'e ödül var!</p>
                 <div id="user-leaderboard-list"></div>
             </div>
 
@@ -176,14 +240,14 @@
                 <div class="section-title">👤 Profilim</div>
                 <div class="profile-info">
                     <div class="profile-row"><span>E-posta:</span> <b id="profile-email">-</b></div>
-                    <div class="profile-row"><span>Bakiye (NC):</span> <b id="profile-balance" style="color:#00b359;">0 NC</b></div>
-                    <div class="profile-row"><span>Tamamlanan Görev:</span> <b id="profile-task-count" style="color:#ffaa00;">0</b></div>
+                    <div class="profile-row"><span>Bakiye (NC):</span> <b id="profile-balance" style="color:var(--success); font-size: 18px;">0 NC</b></div>
+                    <div class="profile-row"><span>Tamamlanan Görev:</span> <b id="profile-task-count" style="color:var(--primary-dark); font-size: 18px;">0</b></div>
                 </div>
 
                 <div class="section-title" style="font-size:16px; margin-top:20px;">📢 Davet Et, Kazan!</div>
                 <div class="profile-info">
-                    <p style="font-size: 13px; color: #666; margin-bottom: 10px;">Bu linki arkadaşlarınla paylaş. Arkadaşın ilk görevini yapıp onaylandığında sen de NC kazan!</p>
-                    <input type="text" id="invite-link" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:5px; background:#f9f9f9; margin-bottom:5px;" readonly>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px; font-weight: 600;">Bu linki arkadaşlarınla paylaş. Arkadaşın ilk görevini yapıp onaylandığında sen de NC kazan!</p>
+                    <input type="text" id="invite-link" style="width:100%; padding:15px; border:1px solid #E2E8F0; background: #F8FAFC; border-radius:12px; margin-bottom:10px; font-weight: 600; color: var(--text-muted); font-size: 13px;" readonly>
                     <button class="copy-btn" onclick="linkKopyala()">Linki Kopyala</button>
                 </div>
 
@@ -194,12 +258,12 @@
                     <div class="history-tab" onclick="gecmisSekmesi('reddedilen', this)">Reddedilen</div>
                 </div>
                 <div id="history-list">
-                    <p style="color:#666; text-align:center;">Geçmiş yükleniyor...</p>
+                    <p style="color:var(--text-muted); text-align:center; font-weight: 600;">Geçmiş yükleniyor...</p>
                 </div>
 
                 <div class="section-title" style="font-size:16px; margin-top:20px;">⚙️ Ayarlar</div>
                 <div class="profile-info" style="margin-bottom: 30px;">
-                    <button class="task-btn" style="background:#4da6ff;" onclick="destekTalebiAc()">📞 Destek / Şikayet Bildir</button>
+                    <button class="task-btn" style="background:#4DA6FF; box-shadow: 0 4px 15px rgba(77,166,255,0.3);" onclick="destekTalebiAc()">📞 Destek / Şikayet Bildir</button>
                     <button class="danger-btn" onclick="hesabiSil()">Hesabımı Sil</button>
                 </div>
             </div>
@@ -220,19 +284,22 @@
     <div id="task-detail-page">
         <div class="detail-header">
             <button class="back-btn" onclick="detayKapat()">←</button>
-            <h2 style="font-size: 18px;">Görev Detayı</h2>
+            <h2 style="font-size: 18px; font-weight: 800;">Görev Detayı</h2>
         </div>
         <div class="detail-content">
             <div class="detail-title" id="detail-task-title">Görev Adı</div>
             <div class="detail-reward" id="detail-task-reward">+100 NC</div>
+            
             <div class="instruction-box">
                 <h3>📋 Nasıl Yapılır?</h3>
                 <p id="detail-task-instruction">Talimatlar burada görünecek.</p>
             </div>
+            
             <a href="#" target="_blank" class="task-link-btn" id="detail-task-link">🔗 Göreve Git</a>
             <button class="report-btn" onclick="sorunBildir()">⚠️ Link Çalışmıyor mu? Sorun Bildir</button>
+            
             <div class="upload-area">
-                <h3 style="margin-bottom: 15px; font-size: 16px;">📸 Kanıt Yükle</h3>
+                <h3 style="margin-bottom: 15px; font-size: 16px; font-weight: 800;">📸 Kanıt Yükle</h3>
                 <label for="detail-file-input" class="upload-label" id="upload-label">Resim Seçmek İçin Tıkla</label>
                 <input type="file" id="detail-file-input" accept="image/*" class="upload-input" onchange="resimOnizle(this)">
                 <img id="detail-image-preview">
@@ -246,7 +313,7 @@
 
     <div id="chat-page">
         <div class="chat-header">
-            <button class="back-btn" style="color:white;" onclick="sohbetKapat()">←</button>
+            <button class="back-btn" style="color:white; background: rgba(255,255,255,0.2);" onclick="sohbetKapat()">←</button>
             <h2>💬 Genel Sohbet Odası</h2>
         </div>
         <div class="chat-messages" id="chat-messages-container">
@@ -278,7 +345,7 @@
     var db = firebase.firestore();
     var currentUser = null;
     var countdownInterval = null;
-    var chatUnsubscribe = null; // Sohbet dinlemeyi durdurmak için
+    var chatUnsubscribe = null;
 
     var seciliGorev = "";
     var seciliOdul = 0;
@@ -326,6 +393,7 @@
             document.getElementById('app-area').style.display = 'none';
             detayKapat();
             if(countdownInterval) clearInterval(countdownInterval);
+            if(chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
         }
     });
 
@@ -363,7 +431,7 @@
         }, 1000);
     }
 
-    // --- LİDERLİK TABLOSU (Görev Sayısına Göre) ---
+    // --- LİDERLİK TABLOSU ---
     function liderlikTablosunuYukleUser() {
         var list = document.getElementById('user-leaderboard-list');
         list.innerHTML = 'Yükleniyor...';
@@ -371,7 +439,7 @@
         db.collection("users").orderBy("taskCount", "desc").limit(100).get().then(function(querySnapshot) {
             list.innerHTML = '';
             if (querySnapshot.empty) {
-                list.innerHTML = '<p style="color:#666; text-align:center;">Henüz sıralama oluşmadı.</p>';
+                list.innerHTML = '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Henüz sıralama oluşmadı.</p>';
                 return;
             }
 
@@ -409,22 +477,18 @@
 
     function sohbetKapat() {
         document.getElementById('chat-page').style.display = 'none';
-        if (chatUnsubscribe) {
-            chatUnsubscribe(); // Ekran kapandığında dinlemeyi bırak (kotayı korumak için)
-            chatUnsubscribe = null;
-        }
+        if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
     }
 
     function sohbetiDinle() {
         var container = document.getElementById('chat-messages-container');
-        container.innerHTML = '<p style="text-align:center; color:#666;">Mesajlar yükleniyor...</p>';
+        container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Mesajlar yükleniyor...</p>';
         
-        // Son 50 mesajı tarihe göre sırala ve dinle
         chatUnsubscribe = db.collection("chats").orderBy("timestamp", "asc").limitToLast(50).onSnapshot(function(querySnapshot) {
-            container.innerHTML = ''; // Temizle
+            container.innerHTML = ''; 
             
             if(querySnapshot.empty) {
-                container.innerHTML = '<p style="text-align:center; color:#666;">Henüz mesaj yok. İlk mesajı sen yaz!</p>';
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Henüz mesaj yok. İlk mesajı sen yaz!</p>';
                 return;
             }
 
@@ -441,7 +505,6 @@
                 container.appendChild(msgDiv);
             });
             
-            // En son mesaja kaydır
             container.scrollTop = container.scrollHeight;
         });
     }
@@ -457,21 +520,19 @@
             message: text,
             timestamp: new Date()
         }).then(function() {
-            input.value = ''; // Kutuyu temizle
+            input.value = ''; 
         }).catch(function(error) {
             alert("Mesaj gönderilemedi: " + error.message);
         });
     }
 
     function mesajGonderEnter(e) {
-        if (e.key === 'Enter') {
-            mesajGonder();
-        }
+        if (e.key === 'Enter') { mesajGonder(); }
     }
     // --- GÖREVLERİ LİSTELE (Rastgele Sıralamalı) ---
 function gorevleriYukleUser() {
     var list = document.getElementById('user-task-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
         var yapilanGorevler = [];
         proofSnapshot.forEach(function(doc) {
@@ -495,12 +556,12 @@ function gorevleriYukleUser() {
                     list.innerHTML += `
                     <div class="card">
                         <div class="task-title">${task.title}</div>
-                        <div class="task-reward">+${task.reward} NC</div>
-                        <button class="task-btn" onclick="detayAc('${task.title}', ${task.reward}, null, '${task.url}', '${task.instruction || 'Talimat yok.'}')">Göreve Git</button>
+                        <div class="task-reward">🪙 +${task.reward} NC</div>
+                        <button class="task-btn" onclick="detayAc('${task.title}', ${task.reward}, null, '${task.url}', '${task.instruction || 'Talimat yok.'}')">Göreve Git →</button>
                     </div>`;
                 }
             });
-            if(!gosterilecekGorevVarMi) list.innerHTML = '<p style="color: #666; text-align: center;">Şu an yapılacak yeni bir görev yok. Harikasın!</p>';
+            if(!gosterilecekGorevVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an yapılacak yeni bir görev yok. Harikasın!</p>';
         });
     });
 }
@@ -508,7 +569,7 @@ function gorevleriYukleUser() {
 // --- ÇEKİLİŞLERİ LİSTELE ---
 function cekilisleriYukleUser() {
     var list = document.getElementById('user-giveaway-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(proofSnapshot) {
         var katilinanCekilisler = [];
         proofSnapshot.forEach(function(doc) {
@@ -526,16 +587,16 @@ function cekilisleriYukleUser() {
                     gosterilecekVarMi = true;
                     var pCount = data.participants ? data.participants.length : 0;
                     list.innerHTML += `
-                    <div class="card" style="border-left: 4px solid #ff00ff;">
+                    <div class="card" style="border-left-color: #ff00ff;">
                         <div class="task-title">🎁 ${data.prize}</div>
-                        <div class="task-reward" style="background: #fce6ff; color: #cc00cc;">Katılım: ${data.cost} NC</div>
-                        <p style="font-size: 13px; color: #666; margin-bottom: 10px;">Şart: ${data.taskTitle}</p>
-                        <p style="font-size: 12px; color: #999; margin-bottom: 10px;">Katılımcı: ${pCount} Kişi</p>
-                        <button class="task-btn" style="background: #ff00ff;" onclick="detayAc('${data.taskTitle}', ${data.cost}, '${doc.id}', '${data.taskUrl}', 'Çekilişe katılmak için linke git ve görevi yap.')">Görevi Yap ve Katıl</button>
+                        <div class="task-reward" style="background: rgba(255,0,255,0.1); color: #cc00cc;">Katılım: ${data.cost} NC</div>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600;">Şart: ${data.taskTitle}</p>
+                        <p style="font-size: 12px; color: #999; margin-bottom: 15px; font-weight: 600;">Katılımcı: ${pCount} Kişi</p>
+                        <button class="task-btn" style="background: #ff00ff; box-shadow: 0 4px 15px rgba(255,0,255,0.3);" onclick="detayAc('${data.taskTitle}', ${data.cost}, '${doc.id}', '${data.taskUrl}', 'Çekilişe katılmak için linke git ve görevi yap.')">Görevi Yap ve Katıl</button>
                     </div>`;
                 }
             });
-            if(!gosterilecekVarMi) list.innerHTML = '<p style="color: #666; text-align: center;">Şu an katılabileceğiniz yeni bir çekiliş yok.</p>';
+            if(!gosterilecekVarMi) list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Şu an katılabileceğiniz yeni bir çekiliş yok.</p>';
         });
     });
 }
@@ -543,12 +604,18 @@ function cekilisleriYukleUser() {
 // --- MAĞAZAYI LİSTELE ---
 function magazayiYukleUser() {
     var list = document.getElementById('user-store-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     db.collection("store").get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p>Şu an ürün yok.</p>' : '';
+        list.innerHTML = querySnapshot.empty ? '<p style="text-align:center; font-weight:600;">Şu an ürün yok.</p>' : '';
         querySnapshot.forEach(function(doc) {
             var item = doc.data();
-            list.innerHTML += `<div class="card"><div class="task-title">${item.title}</div><div class="task-reward" style="background: #fff0e6; color: #ff6600;">Fiyat: ${item.price} NC</div><p style="font-size: 12px; color: #666; margin-bottom: 10px;">Kalan Stok: ${item.stock}</p><button class="task-btn" onclick="satinAl('${item.title}', ${item.price})">Satın Al</button></div>`;
+            list.innerHTML += `
+            <div class="card" style="border-left-color: var(--success);">
+                <div class="task-title">${item.title}</div>
+                <div class="task-reward" style="background: #FFF0E6; color: #FF6600;">Fiyat: ${item.price} NC</div>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px; font-weight: 600;">Kalan Stok: ${item.stock}</p>
+                <button class="task-btn" onclick="satinAl('${item.title}', ${item.price})">Satın Al</button>
+            </div>`;
         });
     });
 }
@@ -556,9 +623,9 @@ function magazayiYukleUser() {
 // --- ENVANTERİ LİSTELE (Kopyalama Özellikli) ---
 function envanteriYukle() {
     var list = document.getElementById('user-inventory-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     db.collection("orders").where("userEmail", "==", currentUser.email).where("status", "==", "completed").get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p style="color: #666; text-align: center;">Henüz bir kodun yok.</p>' : '';
+        list.innerHTML = querySnapshot.empty ? '<p style="color: var(--text-muted); text-align: center; font-weight:600;">Henüz bir kodun yok.</p>' : '';
         querySnapshot.forEach(function(doc) {
             var order = doc.data();
             list.innerHTML += `
@@ -582,17 +649,17 @@ function koduKopyala(text, element) {
     document.body.removeChild(tempInput);
     
     var originalHTML = element.innerHTML;
-    element.innerHTML = '<span class="code-text" style="color:#00b359;">Kopyalandı! ✅</span>';
+    element.innerHTML = '<span class="code-text" style="color:var(--success);">Kopyalandı! ✅</span>';
     setTimeout(function() { element.innerHTML = originalHTML; }, 1500);
 }
 
 // --- SON SATIN ALIMLARI LİSTELE ---
 function sonSatinAlimlariYukle() {
     var list = document.getElementById('recent-purchases-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     db.collection("orders").where("status", "==", "completed").get().then(function(querySnapshot) {
         if (querySnapshot.empty) {
-            list.innerHTML = '<p style="color:#666; text-align:center;">Henüz bir satın alma yok.</p>';
+            list.innerHTML = '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Henüz bir satın alma yok.</p>';
             return;
         }
 
@@ -613,12 +680,12 @@ function sonSatinAlimlariYukle() {
             
             list.innerHTML += `
             <div class="recent-purchase-item">
-                <div><span class="rp-user">${maskedEmail}</span><span class="rp-product"> - ${order.productName}</span></div>
+                <div><span class="rp-user">${maskedEmail}</span><br><span class="rp-product">${order.productName}</span></div>
                 <span class="rp-time">${timeAgo}</span>
             </div>`;
         });
     }).catch(function(error) {
-        list.innerHTML = '<p style="color:#666; text-align:center;">Son alımlar görüntülenemiyor.</p>';
+        list.innerHTML = '<p style="color:#666; text-align:center; font-weight:600;">Son alımlar görüntülenemiyor.</p>';
     });
 }
 
@@ -630,7 +697,7 @@ function zamanFarkiHesapla(timestamp) {
     
     if (diffInSeconds < 60) return "Az önce";
     var diffInMinutes = Math.floor(diffInSeconds / 60);
-    if (diffInMinutes < 60) return diffInMinutes + " dakika önce";
+    if (diffInMinutes < 60) return diffInMinutes + " dk önce";
     var diffInHours = Math.floor(diffInMinutes / 60);
     if (diffInHours < 24) return diffInHours + " saat önce";
     return Math.floor(diffInHours / 24) + " gün önce";
@@ -660,16 +727,16 @@ function gecmisSekmesi(durum, btn) {
 
 function gecmisiYukle(durum) {
     var list = document.getElementById('history-list');
-    list.innerHTML = 'Yükleniyor...';
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
     var dbDurum = (durum === 'onaylanan') ? "approved" : (durum === 'reddedilen' ? "rejected" : "pending");
 
     db.collection("proofs").where("userEmail", "==", currentUser.email).where("status", "==", dbDurum).get().then(function(querySnapshot) {
-        list.innerHTML = querySnapshot.empty ? '<p style="color:#666; text-align:center;">Kayıt bulunmuyor.</p>' : '';
+        list.innerHTML = querySnapshot.empty ? '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Kayıt bulunmuyor.</p>' : '';
         querySnapshot.forEach(function(doc) {
             var data = doc.data();
             var durumText = (durum === 'bekleyen') ? '<span class="status-bekliyor">⏳ Onay Bekliyor</span>' : (durum === 'onaylanan' ? '<span class="status-onaylandi">✅ Onaylandı</span>' : '<span class="status-reddedildi">❌ Reddedildi</span>');
             var tip = data.giveawayId ? "🎁 Çekiliş" : "📝 Görev";
-            list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; margin-bottom:5px;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
+            list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; align-items:center;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
         });
     });
     }
@@ -683,10 +750,10 @@ function gecmisiYukle(durum) {
             document.getElementById('detail-file-input').value = "";
             document.getElementById('detail-image-preview').style.display = "none";
             document.getElementById('upload-label').innerText = "Resim Seçmek İçin Tıkla";
-            document.getElementById('upload-label').style.color = "#888";
-            document.getElementById('upload-label').style.borderColor = "#ccc";
+            document.getElementById('upload-label').style.color = "var(--text-muted)";
+            document.getElementById('upload-label').style.borderColor = "#D1D9E2";
             var btn = document.getElementById('btn-submit-proof');
-            btn.innerText = "Kanıtı Gönder"; btn.disabled = false; btn.style.background = "#00ff88";
+            btn.innerText = "Kanıtı Gönder"; btn.disabled = false; btn.style.background = "var(--success)";
             document.getElementById('task-detail-page').style.display = 'flex';
         }
 
@@ -718,7 +785,7 @@ function gecmisiYukle(durum) {
                         preview.src = seciliResimBase64; preview.style.display = "block";
                         
                         var label = document.getElementById('upload-label');
-                        label.innerText = "✅ Resim Seçildi"; label.style.color = "#00b359"; label.style.borderColor = "#00b359";
+                        label.innerText = "✅ Resim Seçildi"; label.style.color = "var(--success)"; label.style.borderColor = "var(--success)";
                     };
                     img.src = e.target.result;
                 };
@@ -738,7 +805,7 @@ function gecmisiYukle(durum) {
                 alert("Başarıyla gönderildi! Yönetici onayı bekleniyor.");
                 detayKapat(); gorevleriYukleUser(); cekilisleriYukleUser();
             }).catch(function(error) {
-                alert("Hata: " + error.message); btn.innerText = "Kanıtı Gönder"; btn.disabled = false; btn.style.background = "#00ff88";
+                alert("Hata: " + error.message); btn.innerText = "Kanıtı Gönder"; btn.disabled = false; btn.style.background = "var(--success)";
             });
         }
 
