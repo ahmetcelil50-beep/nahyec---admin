@@ -1,16 +1,14 @@
 {
-  "name": "Nahyec - Kazanmaya Başla",
-  "short_name": "Nahyec",
-  "start_url": "/nahyec---admin/user.html",
+  "background_color": "#f4f7fb",
+  "dir": "ltr",
   "display": "standalone",
-  "background_color": "#f4f6f9",
+  "name": "Nahyec",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Nahyec",
+  "start_url": "https://ahmetcelil50-beep.github.io/nahyec---admin/user.html",
   "theme_color": "#ffcc00",
-  "icons": [
-    {
-      "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ]
+  "description": "Görevleri yap, NC kazan ve ödüllerini al.",
+  "id": "nahyec-app",
+  "lang": "tr"
 }
