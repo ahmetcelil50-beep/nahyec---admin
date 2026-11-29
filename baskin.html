@@ -33,7 +33,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.45) 100%);
 }
-.grass { position: absolute; width: 28px; height: 14px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.5px); opacity: 0.72; }
+.grass { position: absolute; width: 26px; height: 13px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.4px); opacity: 0.75; }
 
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
 .coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.02); }
@@ -62,13 +62,13 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
 
-.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 5px 8px rgba(0,0,0,0.42)); z-index: 15; }
-.building.wall-passable { z-index: 14; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.38)); }
+.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 4px 7px rgba(0,0,0,0.42)); z-index: 15; }
+.building.wall-passable { z-index: 14; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.38)); }
 .building.clickable { pointer-events: auto; cursor: pointer; }
-.building.edit-mode { outline: 1.5px dashed rgba(0,230,118,0.88); border-radius: 4px; touch-action: none; cursor: grab; }
-.building.wall-passable.edit-mode { border-radius: 3px; outline-width: 1.5px; }
+.building.edit-mode { outline: 1.5px dashed rgba(0,230,118,0.88); border-radius: 3px; touch-action: none; cursor: grab; }
+.building.wall-passable.edit-mode { border-radius: 2px; outline-width: 1.5px; }
 .building.edit-mode.dragging { cursor: grabbing; z-index: 95; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.78)) brightness(1.1); transition: none; }
-.building.selected-ring { outline: 2px solid #ffd54f; border-radius: 4px; }
+.building.selected-ring { outline: 2px solid #ffd54f; border-radius: 3px; }
 .building.destroyed { opacity: 0.15; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bPop { 0% { transform: scale(0.45); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -76,12 +76,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-hp.visible { display: block; }
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.2s; }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.building .b-level { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
-.building.wall-passable .b-level { font-size: 6px; padding: 0px 2.5px; bottom: -2px; border-radius: 2px; }
+.building .b-level { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 8px; font-weight: 900; padding: 0.5px 4px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
+.building.wall-passable .b-level { font-size: 5.5px; padding: 0px 2px; bottom: -2px; border-radius: 2px; }
 .building.hit { animation: bShake 0.25s; }
 @keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 25% { transform: translate(-50%, -50%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -50%) rotate(3deg) translateX(3px); } }
 .building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-.shahi-rotator { transform-box: view-box; transform-origin: 44px 44px; transition: transform 0.08s linear; }
+.shahi-rotator { transform-box: view-box; transform-origin: 42px 44px; transition: transform 0.08s linear; }
 
 .coc-editor-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
@@ -120,7 +120,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); z-index: 8; }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
-.troop { position: absolute; width: 46px; height: 46px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); transition: filter 0.2s; }
+.troop { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); transition: filter 0.2s; }
 .troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 32px; height: 4.5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
 .troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); transition: width 0.15s; }
 .troop svg { width: 100%; height: 100%; overflow: visible; }
@@ -540,10 +540,10 @@ var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = nu
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
 
-// Clash of Clans tarzı daha sık/küçük kareler (28px) ve 44x44 grid (-22..+21)
-var TILE_SIZE = 28;
-var GRID_MIN = -22;
-var GRID_MAX = 21;
+// Kareler biraz daha küçük (24px) ve sık; 52x52 grid (-26..+25)
+var TILE_SIZE = 24;
+var GRID_MIN = -26;
+var GRID_MAX = 25;
 
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
@@ -553,29 +553,30 @@ var cameras = {
 
 var ARMY_CAPACITY = 24;
 var TROOP_STATS = {
-  janissary: { hp: 180, speed: 1.65, dmg: 85, range: 46, cooldown: 0.56, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
+  janissary: { hp: 180, speed: 1.65, dmg: 85, range: 44, cooldown: 0.56, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
 };
 
-var SHAHI_RANGE = 280;
-var WALL_RANGE = 110;
+var SHAHI_RANGE = 270;
+var WALL_RANGE = 105;
 
+// Top: 2x2 kare (4 kareye sıkışa sıkışa sığar), NC Kasası: 3x3 kare (sıkışa sıkışa sığar), Duvar: 1x1 kare
 var BUILDING_DATA = {
   ncvault: {
-    icon: '🏦', name: 'NC Kasası', baseHp: 750, tiles: 4,
+    icon: '🏦', name: 'NC Kasası', baseHp: 750, tiles: 3,
     upgradeCost: [0, 250, 550, 1000, 1750, 2800, 4200, 6200, 9000, 13000],
     buildCost: 150,
     capByLv: [2500, 5500, 10000, 17000, 27000, 42000, 62000, 90000, 130000, 200000],
     maxCount: 1, hiddenInBuild: true
   },
   shahi: {
-    icon: '💣', name: 'Şahi Topu', baseHp: 750, tiles: 3,
+    icon: '💣', name: 'Şahi Topu', baseHp: 750, tiles: 2,
     upgradeCost: [0, 300, 650, 1150, 1900, 3000, 4600, 6800, 9800, 14000],
     buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: 25
   },
   wall: {
     icon: '🏯', name: 'Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
-    buildCost: 75, range: WALL_RANGE, maxCount: 80
+    buildCost: 75, range: WALL_RANGE, maxCount: 100
   }
 };
 
@@ -608,7 +609,7 @@ function getUserTrophies(d) {
 function clampCamera(mode) {
   var c = cameras[mode];
   if (!c) return;
-  c.scale = Math.max(0.5, Math.min(1.85, c.scale));
+  c.scale = Math.max(0.5, Math.min(1.9, c.scale));
   var vp = document.getElementById(mode + '-viewport');
   var vw = vp ? vp.clientWidth : window.innerWidth;
   var vh = vp ? vp.clientHeight : window.innerHeight;
@@ -766,7 +767,7 @@ function setupMapPanZoom(mode) {
 function getBuildingTiles(type) {
   if (type === 'wall') return 1;
   var d = BUILDING_DATA[type];
-  return (d && typeof d.tiles === 'number') ? d.tiles : 3;
+  return (d && typeof d.tiles === 'number') ? d.tiles : 2;
 }
 
 function getBuildingSize(type) {
@@ -775,7 +776,6 @@ function getBuildingSize(type) {
   return { w: px, h: px };
 }
 
-// Grid hücreleri gx in [GRID_MIN..GRID_MAX]: blok [gx, gx+span] merkezi MAP_W/2 + (gx + span/2)*TILE_SIZE
 function anchorToWorld(gx, gy, type) {
   var span = getBuildingTiles(type);
   var halfSpan = span * 0.5;
@@ -874,14 +874,14 @@ function findFreeTileNear(buildings, startGx, startGy, type) {
 }
 
 function createDefaultVillage() {
-  var v  = anchorToWorld(-2, -2, 'ncvault'); // 4x4 kare
-  var s1 = anchorToWorld(-7, -3, 'shahi');   // 3x3 kare
-  var s2 = anchorToWorld(4,  -3, 'shahi');   // 3x3 kare
-  var w1 = anchorToWorld(-2,  4, 'wall');
-  var w2 = anchorToWorld(-1,  4, 'wall');
-  var w3 = anchorToWorld(0,   4, 'wall');
-  var w4 = anchorToWorld(1,   4, 'wall');
-  var w5 = anchorToWorld(2,   4, 'wall');
+  var v  = anchorToWorld(-1, -1, 'ncvault'); // 3x3 kare
+  var s1 = anchorToWorld(-5, -2, 'shahi');   // 2x2 kare
+  var s2 = anchorToWorld(3,  -2, 'shahi');   // 2x2 kare
+  var w1 = anchorToWorld(-2,  3, 'wall');
+  var w2 = anchorToWorld(-1,  3, 'wall');
+  var w3 = anchorToWorld(0,   3, 'wall');
+  var w4 = anchorToWorld(1,   3, 'wall');
+  var w5 = anchorToWorld(2,   3, 'wall');
   return {
     buildings: [
       { type: 'ncvault', level: 1, x: v.x, y: v.y },
@@ -951,47 +951,53 @@ function getWallNeighbors(b, allBuildings) {
   return res;
 }
 
-// Clash of Clans görselindeki gibi zarif duvar bloğu (küçük kare içinde estetik taş/ahşap görünüm)
+// Altında/kenarlarında çimen tuhaflıkları olan 3x3 NC Kasası, 2x2 sıkışık Şahi Topu ve kareye ucu ucuna oturan duvar
 function getBuildingSVG(type, level, neighbors) {
   level = level || 1;
   if (type === 'ncvault') {
-    return '<svg class="b-svg" viewBox="0 0 112 112">' +
-      '<ellipse cx="56" cy="98" rx="46" ry="10" fill="rgba(0,0,0,0.38)"/>' +
-      '<polygon points="16,48 56,14 96,48" fill="#1e3a8a" stroke="#0f172a" stroke-width="2.5"/>' +
-      '<polygon points="23,48 56,21 89,48" fill="#2563eb"/>' +
-      '<circle cx="56" cy="13" r="7" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>' +
-      '<rect x="19" y="48" width="74" height="44" rx="5" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>' +
-      '<rect x="24" y="45" width="64" height="6" rx="2" fill="#d97706"/>' +
-      '<rect x="19" y="88" width="74" height="5" rx="2" fill="#94a3b8"/>' +
-      '<circle cx="56" cy="70" r="14" fill="#334155" stroke="#f59e0b" stroke-width="2.8"/>' +
-      '<circle cx="56" cy="70" r="9" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>' +
-      '<circle cx="56" cy="70" r="4" fill="#fbbf24"/>' +
-      '<text x="56" y="40" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fde68a">NC KASASI</text>' +
+    return '<svg class="b-svg" viewBox="0 0 72 72">' +
+      '<ellipse cx="36" cy="64" rx="34" ry="8" fill="#558b2f" opacity="0.72"/>' +
+      '<circle cx="9" cy="59" r="4.5" fill="#388e3c"/>' +
+      '<circle cx="15" cy="63" r="3.8" fill="#2e7d32"/>' +
+      '<circle cx="57" cy="63" r="4.2" fill="#2e7d32"/>' +
+      '<circle cx="63" cy="58" r="4.8" fill="#388e3c"/>' +
+      '<polygon points="12,30 36,10 60,30" fill="#1e3a8a" stroke="#0f172a" stroke-width="2"/>' +
+      '<polygon points="17,30 36,15 55,30" fill="#2563eb"/>' +
+      '<circle cx="36" cy="9.5" r="4.8" fill="#fbbf24" stroke="#78350f" stroke-width="1.5"/>' +
+      '<rect x="14" y="30" width="44" height="30" rx="3.5" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>' +
+      '<rect x="18" y="28" width="36" height="4.5" rx="1.5" fill="#d97706"/>' +
+      '<rect x="14" y="57" width="44" height="3.5" rx="1.2" fill="#94a3b8"/>' +
+      '<circle cx="36" cy="45" r="9.5" fill="#334155" stroke="#f59e0b" stroke-width="2.2"/>' +
+      '<circle cx="36" cy="45" r="6" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>' +
+      '<circle cx="36" cy="45" r="2.6" fill="#fbbf24"/>' +
+      '<text x="36" y="25" text-anchor="middle" font-size="5.6" font-weight="900" fill="#fde68a">NC KASASI</text>' +
     '</svg>';
   }
   if (type === 'shahi') {
     var isTier2 = level >= 3;
     var bodyFill = isTier2 ? '#37474f' : '#5d4037';
     var trimFill = isTier2 ? '#ffca28' : '#ffb300';
-    return '<svg class="b-svg" viewBox="0 0 84 84">' +
-      '<ellipse cx="42" cy="72" rx="28" ry="7.5" fill="rgba(0,0,0,0.42)"/>' +
-      '<polygon points="19,68 30,45 54,45 65,68" fill="#4e342e" stroke="#261610" stroke-width="2"/>' +
-      '<circle cx="42" cy="45" r="18" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<g class="shahi-rotator" style="transform-origin:42px 45px">' +
-        '<rect x="23" y="35" width="44" height="19" rx="5.5" fill="' + bodyFill + '" stroke="#111" stroke-width="2"/>' +
-        '<rect x="29" y="34" width="5" height="21" rx="2" fill="' + trimFill + '"/>' +
-        '<rect x="43" y="34" width="5" height="21" rx="2" fill="' + trimFill + '"/>' +
-        '<ellipse cx="67" cy="44.5" rx="4" ry="9.5" fill="#212121" stroke="#000" stroke-width="1.8"/>' +
-        '<ellipse cx="67" cy="44.5" rx="2" ry="5.5" fill="#ff6d00"/>' +
+    return '<svg class="b-svg" viewBox="0 0 48 48">' +
+      '<ellipse cx="24" cy="42" rx="22" ry="5.5" fill="#558b2f" opacity="0.75"/>' +
+      '<circle cx="5" cy="39" r="3" fill="#388e3c"/>' +
+      '<circle cx="43" cy="39" r="3" fill="#2e7d32"/>' +
+      '<polygon points="10,38 17,24 31,24 38,38" fill="#4e342e" stroke="#261610" stroke-width="1.5"/>' +
+      '<circle cx="24" cy="24" r="10.5" fill="#3e2723" stroke="#1b0e0a" stroke-width="1.5"/>' +
+      '<g class="shahi-rotator" style="transform-origin:24px 24px">' +
+        '<rect x="13" y="18.5" width="25" height="11" rx="3.2" fill="' + bodyFill + '" stroke="#111" stroke-width="1.5"/>' +
+        '<rect x="16.5" y="18" width="3" height="12" rx="1.2" fill="' + trimFill + '"/>' +
+        '<rect x="24.5" y="18" width="3" height="12" rx="1.2" fill="' + trimFill + '"/>' +
+        '<ellipse cx="38" cy="24" rx="2.4" ry="5.5" fill="#212121" stroke="#000" stroke-width="1.2"/>' +
+        '<ellipse cx="38" cy="24" rx="1.2" ry="3.2" fill="#ff6d00"/>' +
       '</g>' +
-      '<circle cx="23" cy="66" r="8.5" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<circle cx="23" cy="66" r="3.8" fill="#ffb300"/>' +
-      '<circle cx="61" cy="66" r="8.5" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<circle cx="61" cy="66" r="3.8" fill="#ffb300"/>' +
+      '<circle cx="12.5" cy="37" r="5" fill="#3e2723" stroke="#1b0e0a" stroke-width="1.4"/>' +
+      '<circle cx="12.5" cy="37" r="2.2" fill="#ffb300"/>' +
+      '<circle cx="35.5" cy="37" r="5" fill="#3e2723" stroke="#1b0e0a" stroke-width="1.4"/>' +
+      '<circle cx="35.5" cy="37" r="2.2" fill="#ffb300"/>' +
     '</svg>';
   }
 
-  // CoC tarzı zarif duvar bloğu (28x28 viewBox içinde 4px paylı estetik blok + komşu birleşimi)
+  // Duvar: kareye ucu ucuna oturan (0..24) zarif blok + komşu birleşimi
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var wTier4 = level >= 4;
   var mainCol = wTier4 ? '#607d8b' : '#8d6e63';
@@ -999,16 +1005,16 @@ function getBuildingSVG(type, level, neighbors) {
   var topCol  = wTier4 ? '#90a4ae' : '#bcaaa4';
   var trimCol = wTier4 ? '#4dd0e1' : '#ffcc80';
 
-  var svg = '<svg class="b-svg" viewBox="0 0 28 28">';
-  if (nb.w) svg += '<rect x="0" y="7" width="8" height="14" rx="2" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.4"/>';
-  if (nb.e) svg += '<rect x="20" y="7" width="8" height="14" rx="2" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.4"/>';
-  if (nb.n) svg += '<rect x="7" y="0" width="14" height="8" rx="2" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.4"/>';
-  if (nb.s) svg += '<rect x="7" y="20" width="14" height="8" rx="2" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.4"/>';
+  var svg = '<svg class="b-svg" viewBox="0 0 24 24">';
+  if (nb.w) svg += '<rect x="0" y="5" width="6" height="14" rx="1.5" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.2"/>';
+  if (nb.e) svg += '<rect x="18" y="5" width="6" height="14" rx="1.5" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.2"/>';
+  if (nb.n) svg += '<rect x="5" y="0" width="14" height="6" rx="1.5" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.2"/>';
+  if (nb.s) svg += '<rect x="5" y="18" width="14" height="6" rx="1.5" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.2"/>';
 
-  svg += '<rect x="4" y="4" width="20" height="20" rx="3.5" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.8"/>';
-  svg += '<rect x="6" y="5.5" width="16" height="5" rx="1.5" fill="' + topCol + '" opacity="0.7"/>';
-  svg += '<rect x="7" y="12" width="14" height="8" rx="1.5" fill="' + trimCol + '" opacity="0.24"/>';
-  svg += '<circle cx="14" cy="14" r="3.4" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.2"/>';
+  svg += '<rect x="1.5" y="1.5" width="21" height="21" rx="3" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="1.6"/>';
+  svg += '<rect x="3" y="3" width="18" height="4.5" rx="1" fill="' + topCol + '" opacity="0.72"/>';
+  svg += '<rect x="4" y="9" width="16" height="7" rx="1" fill="' + trimCol + '" opacity="0.22"/>';
+  svg += '<circle cx="12" cy="12" r="2.8" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.1"/>';
   svg += '</svg>';
   return svg;
 }
@@ -1481,7 +1487,7 @@ function buildNewBuilding(type) {
     selectedStashType = type;
     renderEditorDock();
   } else {
-    var spot = findFreeTileNear(currentVillage.buildings, 0, 4, type);
+    var spot = findFreeTileNear(currentVillage.buildings, 0, 3, type);
     currentVillage.buildings.push({ type: type, level: 1, x: spot.x, y: spot.y });
     activeRingIdx = currentVillage.buildings.length - 1;
     renderHomeVillage();
@@ -1919,12 +1925,12 @@ function getFallbackEnemy() {
   var botBal = 320;
   var vil = {
     buildings: [
-      { type: 'ncvault', level: 1, x: anchorToWorld(-2, -2, 'ncvault').x, y: anchorToWorld(-2, -2, 'ncvault').y },
-      { type: 'shahi',   level: 1, x: anchorToWorld(-7, -3, 'shahi').x,   y: anchorToWorld(-7, -3, 'shahi').y },
-      { type: 'shahi',   level: 1, x: anchorToWorld(4,  -3, 'shahi').x,   y: anchorToWorld(4,  -3, 'shahi').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(-1,  4, 'wall').x,    y: anchorToWorld(-1,  4, 'wall').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(0,   4, 'wall').x,    y: anchorToWorld(0,   4, 'wall').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(1,   4, 'wall').x,    y: anchorToWorld(1,   4, 'wall').y }
+      { type: 'ncvault', level: 1, x: anchorToWorld(-1, -1, 'ncvault').x, y: anchorToWorld(-1, -1, 'ncvault').y },
+      { type: 'shahi',   level: 1, x: anchorToWorld(-5, -2, 'shahi').x,   y: anchorToWorld(-5, -2, 'shahi').y },
+      { type: 'shahi',   level: 1, x: anchorToWorld(3,  -2, 'shahi').x,   y: anchorToWorld(3,  -2, 'shahi').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(-1,  3, 'wall').x,    y: anchorToWorld(-1,  3, 'wall').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(0,   3, 'wall').x,    y: anchorToWorld(0,   3, 'wall').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(1,   3, 'wall').x,    y: anchorToWorld(1,   3, 'wall').y }
     ],
     army: { janissary: 6 }
   };
@@ -2306,7 +2312,7 @@ function getMoveVectorWithWallAvoidance(tr, target) {
     var wdx = wb.x - tr.x;
     var wdy = wb.y - tr.y;
     var wDist = Math.hypot(wdx, wdy);
-    if (wDist < 32) {
+    if (wDist < 30) {
       var dot = (wdx * vx + wdy * vy) / Math.max(1, wDist);
       if (dot > 0.35) {
         var perpX = -vy * tr.flankDir;
