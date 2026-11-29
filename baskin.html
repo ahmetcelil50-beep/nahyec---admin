@@ -1279,7 +1279,7 @@ initViewportPanZoom('battle', function(tapInfo) {
 
 function deployTroop(type, x, y) {
   if (!battle || battle.finished || (currentVillage.army.janissary || 0) <= 0) return;
-  var safePos = pushOutsideBuildings(x, y, 20);
+  var safePos = pushOutsideBuildings(x, y, 22);
   x = safePos.x; y = safePos.y;
   currentVillage.army.janissary--; document.getElementById('cnt-janissary').innerText = 'x' + currentVillage.army.janissary;
   if (currentVillage.army.janissary <= 0) {
@@ -1323,16 +1323,15 @@ function gameLoop(time) {
     if (!t.target) return;
     var targetY = t.target.y - t.target.size * 0.35;
     var dx = t.target.x - t.x, dy = targetY - t.y, dist = Math.hypot(dx, dy);
-    var edgeDist = Math.max(0, dist - (t.target.padRadius || 42) * 0.55);
     var deg = Math.atan2(dy, dx) * 180 / Math.PI;
     if (t.aimEl) {
       var clampedDeg = Math.max(-75, Math.min(75, deg));
       t.aimEl.style.transform = 'rotate(' + clampedDeg.toFixed(1) + 'deg)';
     }
-    if (edgeDist > t.range) {
+    if (dist > t.range) {
       var mv = t.speed * dt * 60;
-      var nextPos = pushOutsideBuildings(t.x + (dx / dist) * mv, t.y + (dy / dist) * mv, 14);
-      t.x = nextPos.x; t.y = nextPos.y;
+      t.x += (dx / dist) * mv;
+      t.y += (dy / dist) * mv;
       t.el.style.left = t.x + 'px'; t.el.style.top = t.y + 'px';
     } else if (t.attackCooldown <= 0) {
       t.attackCooldown = t.cooldown;
@@ -1457,6 +1456,7 @@ function endBattle() {
   }
 
   if (!currentUser || battle.enemyUid === 'bot_nahyec_outpost') { showResultModal(); return; }
+  var twelveHourShield = Date.now() + 12 * 60 * 60 * 1000;
   db.collection("users").doc(currentUser.uid).get().then(function(doc) {
     var logs = ((doc.data() && doc.data().raidLog) || []).slice();
     logs.push({ enemy: battle.enemyName, stars: stars, win: stars > 0, time: Date.now() });
@@ -1464,7 +1464,11 @@ function endBattle() {
     updates.raidLog = logs;
     return db.collection("users").doc(currentUser.uid).update(updates);
   }).then(function() {
-    if (stars > 0 && battle.enemyBalance > 0 && totalNCGain > 0) return db.collection("users").doc(battle.enemyUid).update({ balance: firebase.firestore.FieldValue.increment(-Math.min(totalNCGain, battle.enemyBalance)) }).catch(function() {});
+    var enemyUpdates = { shieldUntil: twelveHourShield };
+    if (stars > 0 && battle.enemyBalance > 0 && totalNCGain > 0) {
+      enemyUpdates.balance = firebase.firestore.FieldValue.increment(-Math.min(totalNCGain, battle.enemyBalance));
+    }
+    return db.collection("users").doc(battle.enemyUid).update(enemyUpdates).catch(function() {});
   }).then(showResultModal).catch(function() { showResultModal(); });
 }
 
