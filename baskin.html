@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Nahyec - Bölge Savunma & Baskın</title>
+<title>Nahyec - İmparatorluk Savunma & Baskın</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -201,14 +201,19 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .capacity-bar::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #4caf50, #8bc34a); width: var(--cap, 0%); transition: width 0.35s; }
 .capacity-bar .cap-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,0.85); z-index: 2; }
 
-.log-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; border-left: 4px solid #ffcc00; text-align: left; }
+.log-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.log-tab-btn { flex: 1; padding: 8px 6px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.45); color: #bbb; font-weight: 900; font-size: 11px; cursor: pointer; }
+.log-tab-btn.active { border-color: #ffcc00; background: rgba(255,204,0,0.18); color: #ffcc00; }
+.log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(0,0,0,0.4); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; border-left: 4px solid #ffcc00; text-align: left; }
 .log-item.lose { border-left-color: #ff3b30; }
-.log-item .li-info { flex: 1; }
-.log-item .li-name { font-size: 12px; font-weight: 900; }
-.log-item .li-time { font-size: 10px; color: #888; margin-top: 2px; }
-.log-item .li-stars { font-size: 14px; letter-spacing: 2px; }
+.log-item .li-info { flex: 1; min-width: 0; }
+.log-item .li-name { font-size: 12px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-item .li-time { font-size: 10px; color: #999; margin-top: 2px; }
+.log-item .li-stars { font-size: 14px; letter-spacing: 2px; flex-shrink: 0; }
 .log-item .li-stars .star { color: rgba(255,255,255,0.2); }
 .log-item .li-stars .star.earned { color: #ffcc00; }
+.revenge-btn { border: none; border-radius: 8px; padding: 6px 9px; font-size: 10.5px; font-weight: 900; color: #fff; background: linear-gradient(180deg, #f44336, #b71c1c); border: 1px solid #ff8a80; cursor: pointer; flex-shrink: 0; }
+.revenge-btn:disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
 
 .top100-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(255,204,0,0.18); text-align: left; }
 .top100-item.me { border-color: #00e676; background: rgba(0,230,118,0.12); }
@@ -272,7 +277,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   </div>
   <div class="home-bottom">
     <div class="village-banner">
-      <div class="v-name" id="home-village-name">🏠 Bölgem</div>
+      <div class="v-name" id="home-village-name">🏰 İmparatorluğum</div>
       <div class="v-status"><span id="home-shield">🛡️ Kalkan Yok</span></div>
     </div>
     <button class="btn-attack" onclick="goToSearch()">⚔️ BASKINA GİT</button>
@@ -384,9 +389,13 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">📜</div>
     <div class="mtitle">BASKIN GEÇMİŞİ</div>
-    <div class="msub">Son baskınların</div>
-    <div id="log-list" style="max-height:400px;overflow-y:auto">
-      <div style="color:#888;padding:20px;text-align:center">Henüz baskın yok</div>
+    <div class="msub">Baskınların ve savunma kayıtların</div>
+    <div class="log-tabs">
+      <button class="log-tab-btn active" id="log-tab-out" onclick="switchLogTab('out')">⚔️ Baskınlarım</button>
+      <button class="log-tab-btn" id="log-tab-in" onclick="switchLogTab('in')">🛡️ Bana Saldıranlar</button>
+    </div>
+    <div id="log-list" style="max-height:360px;overflow-y:auto">
+      <div style="color:#888;padding:20px;text-align:center">Henüz kayıt yok</div>
     </div>
     <button class="m-btn secondary" onclick="closeModal('modal-log')">Kapat</button>
   </div>
@@ -396,7 +405,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">🏅</div>
     <div class="mtitle">İLK 100 SIRALAMA</div>
-    <div class="msub">Köyleri gez, kalkan kontrol et veya saldır</div>
+    <div class="msub">İmparatorlukları gez, kalkan kontrol et veya saldır</div>
     <div id="top100-list" style="max-height:390px;overflow-y:auto">
       <div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>
     </div>
@@ -444,7 +453,7 @@ var auth = firebase.auth();
 var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
-var currentVillage = null, currentEnemy = null, battle = null, timerId = null, top100Cache = [];
+var currentVillage = null, currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var MAP_W = 1800, MAP_H = 1350, GRID_SIZE = 48;
 var cameras = {
@@ -729,6 +738,7 @@ function loadUserData() {
     }
     var d = doc.data();
     currentNC = d.balance || 0; currentTrophies = d.trophies || 0;
+    incomingAttacksCache = Array.isArray(d.incomingAttacks) ? d.incomingAttacks.slice() : [];
     if (!editMode && !isSavingVillage && Date.now() > savedVillageLockUntil) {
       var parsedVil = d.village ? JSON.parse(JSON.stringify(d.village)) : getDefaultVillage();
       parsedVil.army = normalizeArmy(parsedVil.army);
@@ -907,7 +917,7 @@ function toggleEditMode() {
   if (!editMode) {
     persistVillageNow().then(function() {
       buildHomeVillage();
-      showToast('Bölge tasarımı kaydedildi!', 'success');
+      showToast('İmparatorluk tasarımı kaydedildi!', 'success');
     });
   } else {
     buildHomeVillage();
@@ -919,7 +929,7 @@ function buildHomeVillage() {
   if (!currentVillage) return;
   drawVillage(document.getElementById('home-map'), currentVillage, true);
   applyCamera('home');
-  document.getElementById('home-village-name').innerText = '🏠 ' + ((currentUser && currentUser.email) ? currentUser.email.split('@')[0] : 'Bölgem');
+  document.getElementById('home-village-name').innerText = '🏰 ' + ((currentUser && currentUser.email) ? currentUser.email.split('@')[0] : 'İmparatorluğum');
 }
 function openBuildingInfo(idx) {
   var list = currentVillage && currentVillage.buildings ? currentVillage.buildings : [];
@@ -1019,19 +1029,94 @@ function trainTroop(type) {
   if (currentUser) db.collection("users").doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-t.cost), village: currentVillage }).catch(console.error);
 }
 
+function formatAgo(ts) {
+  var ago = Math.max(0, Math.floor((Date.now() - (ts || Date.now())) / 60000));
+  return ago < 60 ? ago + 'dk önce' : Math.floor(ago / 60) + 's önce';
+}
+
 function openLog() {
-  db.collection("users").doc(currentUser.uid).get().then(function(doc) {
-    var logs = ((doc.data() && doc.data().raidLog) || []).slice().reverse(), html = '';
-    if (!logs.length) html = '<div style="color:#888;padding:20px;text-align:center">Henüz baskın yok</div>';
-    logs.forEach(function(l) {
-      var ago = Math.floor((Date.now() - l.time) / 60000), timeStr = ago < 60 ? ago + 'dk önce' : Math.floor(ago / 60) + 's önce';
-      html += '<div class="log-item ' + (l.win ? '' : 'lose') + '"><div class="li-info"><div class="li-name">' + l.enemy + '</div><div class="li-time">' + timeStr + '</div></div><div class="li-stars">';
-      for (var s = 0; s < 3; s++) html += '<span class="star ' + (s < l.stars ? 'earned' : '') + '">★</span>';
-      html += '</div></div>';
+  activeLogTab = 'out';
+  document.getElementById('log-tab-out').classList.add('active');
+  document.getElementById('log-tab-in').classList.remove('active');
+  document.getElementById('log-list').innerHTML = '<div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>';
+  document.getElementById('modal-log').classList.add('active');
+  renderLogList();
+}
+
+function switchLogTab(tab) {
+  activeLogTab = tab;
+  document.getElementById('log-tab-out').classList.toggle('active', tab === 'out');
+  document.getElementById('log-tab-in').classList.toggle('active', tab === 'in');
+  renderLogList();
+}
+
+function renderLogList() {
+  var listEl = document.getElementById('log-list');
+  if (!currentUser) return;
+  if (activeLogTab === 'out') {
+    db.collection("users").doc(currentUser.uid).get().then(function(doc) {
+      var logs = ((doc.data() && doc.data().raidLog) || []).slice().reverse(), html = '';
+      if (!logs.length) html = '<div style="color:#888;padding:20px;text-align:center">Henüz baskın yok</div>';
+      logs.forEach(function(l) {
+        html += '<div class="log-item ' + (l.win ? '' : 'lose') + '"><div class="li-info"><div class="li-name">' + l.enemy + '</div><div class="li-time">' + formatAgo(l.time) + '</div></div><div class="li-stars">';
+        for (var s = 0; s < 3; s++) html += '<span class="star ' + (s < l.stars ? 'earned' : '') + '">★</span>';
+        html += '</div></div>';
+      });
+      listEl.innerHTML = html;
     });
-    document.getElementById('log-list').innerHTML = html;
-    document.getElementById('modal-log').classList.add('active');
+    return;
+  }
+
+  db.collection("users").doc(currentUser.uid).get().then(function(doc) {
+    var attackers = ((doc.data() && doc.data().incomingAttacks) || []).slice().reverse();
+    incomingAttacksCache = attackers;
+    if (!attackers.length) {
+      listEl.innerHTML = '<div style="color:#888;padding:20px;text-align:center">İmparatorluğuna henüz saldıran olmadı</div>';
+      return;
+    }
+    var uids = [];
+    attackers.forEach(function(a) { if (a.attackerUid && uids.indexOf(a.attackerUid) === -1) uids.push(a.attackerUid); });
+    return Promise.all(uids.map(function(uid) {
+      return db.collection("users").doc(uid).get().then(function(uDoc) {
+        return { uid: uid, exists: uDoc.exists, data: uDoc.exists ? uDoc.data() : null };
+      }).catch(function() { return { uid: uid, exists: false, data: null }; });
+    })).then(function(results) {
+      var freshMap = {};
+      results.forEach(function(r) { freshMap[r.uid] = r; });
+      var now = Date.now(), html = '';
+      attackers.forEach(function(a, idx) {
+        var fresh = freshMap[a.attackerUid];
+        var shUntil = fresh && fresh.exists && fresh.data ? (Number(fresh.data.shieldUntil) || 0) : 0;
+        var hasShield = shUntil > now;
+        var shieldMins = hasShield ? Math.ceil((shUntil - now) / 60000) : 0;
+        var canRevenge = !!(fresh && fresh.exists && !hasShield);
+        var statusLine = formatAgo(a.time) + (hasShield ? (' · 🛡️ Kalkan (' + shieldMins + 'dk)') : ' · ⚔️ İntikama Açık');
+        html += '<div class="log-item ' + (a.win ? 'lose' : '') + '"><div class="li-info"><div class="li-name">⚔️ ' + (a.attackerName || 'Saldırgan') + '</div><div class="li-time">' + statusLine + '</div></div>' +
+          '<button class="revenge-btn" ' + (canRevenge ? '' : 'disabled') + ' onclick="startRevengeAttack(' + idx + ')">⚔️ İntikam</button></div>';
+      });
+      listEl.innerHTML = html;
+    });
   });
+}
+
+function startRevengeAttack(idx) {
+  var item = incomingAttacksCache[idx];
+  if (!item || !item.attackerUid) return;
+  if (currentUser && item.attackerUid === currentUser.uid) { showToast('Kendi imparatorluğuna saldıramazsın!', 'error'); return; }
+  var total = (currentVillage && currentVillage.army && currentVillage.army.janissary) || 0;
+  if (total === 0) { showToast('Yeniçeri yok! Önce Yeniçeri eğit.', 'error'); closeModal('modal-log'); openBarracks(); return; }
+  db.collection("users").doc(item.attackerUid).get().then(function(doc) {
+    if (!doc.exists) { showToast('Bu imparatorluk bulunamadı.', 'error'); return; }
+    var d = doc.data() || {};
+    if ((Number(d.shieldUntil) || 0) > Date.now()) {
+      showToast('Bu imparatorluğun şu an kalkanı var!', 'error');
+      renderLogList();
+      return;
+    }
+    currentEnemy = buildEnemyObjectFromDoc(doc.id, d);
+    closeModal('modal-log');
+    startAttackMode();
+  }).catch(function() { showToast('İntikam başlatılamadı.', 'error'); });
 }
 
 function buildEnemyObjectFromDoc(uid, data) {
@@ -1057,7 +1142,7 @@ function buildEnemyObjectFromDoc(uid, data) {
 }
 
 function renderSearchEnemyBanner(enemy) {
-  document.getElementById('enemy-banner-name').innerText = '🛡️ ' + enemy.name;
+  document.getElementById('enemy-banner-name').innerText = '🏰 ' + enemy.name;
   document.getElementById('enemy-banner-info').innerText = '🏆 ' + enemy.trophies + ' kupa';
   var shEl = document.getElementById('enemy-banner-shield');
   var atkBtn = document.getElementById('btn-attack-now');
@@ -1110,7 +1195,7 @@ function openTop100() {
         '<div class="top100-rank">' + medal + '</div>' +
         '<div class="top100-meta"><div class="top100-name">' + p.name + (isMe ? ' (Sen)' : '') + '</div><div class="top100-sub"><span class="top100-trophies">🏆 ' + p.trophies + '</span>' + shText + '</div></div>' +
         '<div class="top100-actions">' +
-        '<button class="t100-act-btn visit" onclick="visitTop100Village(' + idx + ')">👁️ Köy</button>' +
+        '<button class="t100-act-btn visit" onclick="visitTop100Village(' + idx + ')">👁️ İmparatorluk</button>' +
         '<button class="t100-act-btn raid" ' + (canRaid ? '' : 'disabled') + ' onclick="raidTop100Village(' + idx + ')">⚔️</button>' +
         '</div></div>';
     });
@@ -1138,8 +1223,8 @@ function visitTop100Village(idx) {
 function raidTop100Village(idx) {
   var item = top100Cache[idx];
   if (!item) return;
-  if (currentUser && item.uid === currentUser.uid) { showToast('Kendi köyüne saldıramazsın!', 'error'); return; }
-  if (item.hasShield) { showToast('Bu oyuncunun kalkanı var!', 'error'); return; }
+  if (currentUser && item.uid === currentUser.uid) { showToast('Kendi imparatorluğuna saldıramazsın!', 'error'); return; }
+  if (item.hasShield) { showToast('Bu imparatorluğun kalkanı var!', 'error'); return; }
   var total = (currentVillage && currentVillage.army && currentVillage.army.janissary) || 0;
   if (total === 0) { showToast('Yeniçeri yok! Önce Yeniçeri eğit.', 'error'); closeModal('modal-top100'); openBarracks(); return; }
   currentEnemy = item.enemyObj;
@@ -1184,9 +1269,9 @@ function findNextEnemy() {
 
 function startAttackMode() {
   if (!currentEnemy) return;
-  if (currentUser && currentEnemy.uid === currentUser.uid) { showToast('Kendi köyüne saldıramazsın!', 'error'); return; }
+  if (currentUser && currentEnemy.uid === currentUser.uid) { showToast('Kendi imparatorluğuna saldıramazsın!', 'error'); return; }
   if (currentEnemy.hasShield || (currentEnemy.shieldUntil && currentEnemy.shieldUntil > Date.now())) {
-    showToast('Bu hedefin aktif kalkanı var!', 'error');
+    showToast('Bu imparatorluğun aktif kalkanı var!', 'error');
     return;
   }
   currentVillage.army = normalizeArmy(currentVillage.army);
@@ -1447,7 +1532,7 @@ function endBattle() {
 
   var updates = { village: currentVillage, trophies: firebase.firestore.FieldValue.increment(trophyChange) };
   if (stars > 0) updates.balance = firebase.firestore.FieldValue.increment(totalNCGain);
-  else { updates.balance = firebase.firestore.FieldValue.increment(-penalty); updates.shieldUntil = Date.now() + 20 * 60 * 1000; }
+  else updates.balance = firebase.firestore.FieldValue.increment(-penalty);
 
   function showResultModal() {
     if (stars > 0) { box.className = 'result-box win'; document.getElementById('result-title').innerText = stars === 3 ? 'MÜKEMMEL!' : (stars === 2 ? 'ZAFER!' : 'KAZANDIN!'); document.getElementById('result-icon').innerText = stars === 3 ? '👑' : '🏆'; document.getElementById('result-reward').innerText = '+' + totalNCGain + ' NC'; document.getElementById('result-reward').style.color = '#ffcc00'; }
@@ -1457,18 +1542,33 @@ function endBattle() {
 
   if (!currentUser || battle.enemyUid === 'bot_nahyec_outpost') { showResultModal(); return; }
   var twelveHourShield = Date.now() + 12 * 60 * 60 * 1000;
+  var myName = (currentUser.email ? currentUser.email.split('@')[0] : 'Saldırgan');
   db.collection("users").doc(currentUser.uid).get().then(function(doc) {
-    var logs = ((doc.data() && doc.data().raidLog) || []).slice();
+    var d = doc.data() || {};
+    if (d.username || d.name) myName = d.username || d.name;
+    var logs = (d.raidLog || []).slice();
     logs.push({ enemy: battle.enemyName, stars: stars, win: stars > 0, time: Date.now() });
     if (logs.length > 10) logs = logs.slice(-10);
     updates.raidLog = logs;
     return db.collection("users").doc(currentUser.uid).update(updates);
   }).then(function() {
-    var enemyUpdates = { shieldUntil: twelveHourShield };
-    if (stars > 0 && battle.enemyBalance > 0 && totalNCGain > 0) {
-      enemyUpdates.balance = firebase.firestore.FieldValue.increment(-Math.min(totalNCGain, battle.enemyBalance));
-    }
-    return db.collection("users").doc(battle.enemyUid).update(enemyUpdates).catch(function() {});
+    return db.collection("users").doc(battle.enemyUid).get().then(function(eDoc) {
+      var ed = eDoc.exists ? (eDoc.data() || {}) : {};
+      var inc = Array.isArray(ed.incomingAttacks) ? ed.incomingAttacks.slice() : [];
+      inc.push({
+        attackerUid: currentUser.uid,
+        attackerName: myName,
+        stars: stars,
+        win: stars > 0,
+        time: Date.now()
+      });
+      if (inc.length > 15) inc = inc.slice(-15);
+      var enemyUpdates = { shieldUntil: twelveHourShield, incomingAttacks: inc };
+      if (stars > 0 && battle.enemyBalance > 0 && totalNCGain > 0) {
+        enemyUpdates.balance = firebase.firestore.FieldValue.increment(-Math.min(totalNCGain, battle.enemyBalance));
+      }
+      return db.collection("users").doc(battle.enemyUid).update(enemyUpdates);
+    }).catch(function() {});
   }).then(showResultModal).catch(function() { showResultModal(); });
 }
 
