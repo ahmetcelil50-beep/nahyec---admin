@@ -439,8 +439,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 <div class="modal-overlay" id="modal-top100">
   <div class="modal-box">
     <div class="micon">🏅</div>
-    <div class="mtitle">İLK 100 SIRALAMA</div>
-    <div class="msub">İmparatorlukları incele, kalkan kontrol et veya saldır</div>
+    <div class="mtitle">İLK 100 KUPA SIRALAMASI</div>
+    <div class="msub">Kupaya göre sıralama • İmparatorlukları incele veya saldır</div>
     <div id="top100-list" style="max-height:390px;overflow-y:auto">
       <div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>
     </div>
@@ -487,7 +487,7 @@ if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
 var db = firebase.firestore();
 
-var currentUser = null, currentNC = 0, currentTrophies = 0, balanceFieldKey = 'nc';
+var currentUser = null, currentNC = 0, currentTrophies = 0;
 var currentVillage = { buildings: [], army: { janissary: 6 } };
 var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
@@ -539,28 +539,18 @@ function parseNumVal(v) {
   return null;
 }
 
-function extractUserBalance(d, isMainUser) {
-  if (!d || typeof d !== 'object') return { val: 0, key: 'nc' };
-  var keys = ['nc', 'ng', 'coins', 'coin', 'balance', 'points', 'puan', 'bakiye', 'wallet'];
-  for (var i = 0; i < keys.length; i++) {
-    var k = keys[i];
-    var parsed = parseNumVal(d[k]);
-    if (parsed !== null) {
-      if (isMainUser) balanceFieldKey = k;
-      return { val: Math.max(0, Math.round(parsed)), key: k };
-    }
-  }
-  return { val: 0, key: isMainUser ? balanceFieldKey : 'nc' };
+function getUserNC(d) {
+  if (!d || typeof d !== 'object') return 0;
+  var n = parseNumVal(d.nc);
+  return n !== null ? Math.max(0, Math.round(n)) : 0;
 }
 
-function extractUserTrophies(d) {
+function getUserTrophies(d) {
   if (!d || typeof d !== 'object') return 0;
-  var keys = ['trophies', 'trophy', 'kupa', 'kupalar', 'score', 'rankScore'];
-  for (var i = 0; i < keys.length; i++) {
-    var parsed = parseNumVal(d[keys[i]]);
-    if (parsed !== null) return Math.max(0, Math.round(parsed));
-  }
-  return extractUserBalance(d, false).val;
+  var n = parseNumVal(d.trophies);
+  if (n !== null) return Math.max(0, Math.round(n));
+  var k = parseNumVal(d.kupa);
+  return k !== null ? Math.max(0, Math.round(k)) : 0;
 }
 function clampCamera(mode) {
   var c = cameras[mode];
@@ -1454,15 +1444,12 @@ function saveVillageNow() {
   var cleanBuildings = currentVillage.buildings.map(function(b) {
     return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
   });
-  var payload = {
+  return db.collection('users').doc(currentUser.uid).set({
     nc: currentNC,
-    ng: currentNC,
     trophies: currentTrophies,
     village: { buildings: cleanBuildings, army: currentVillage.army || { janissary: 6 } },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-  if (balanceFieldKey) payload[balanceFieldKey] = currentNC;
-  return db.collection('users').doc(currentUser.uid).set(payload, { merge: true }).then(function() {
+  }, { merge: true }).then(function() {
     isSavingVillage = false;
   }).catch(function(err) {
     isSavingVillage = false;
@@ -1499,23 +1486,22 @@ function openTop100() {
   db.collection('users').limit(150).get().then(function(snap) {
     var allUsers = [];
     snap.forEach(function(doc) {
-      if (currentUser && doc.id === currentUser.uid) return;
       var d = doc.data() || {};
-      var balObj = extractUserBalance(d, false);
-      var trVal = extractUserTrophies(d);
-      var sortMetric = Math.max(trVal, balObj.val);
+      var isMe = !!(currentUser && doc.id === currentUser.uid);
+      var trVal = isMe ? currentTrophies : getUserTrophies(d);
+      var ncVal = isMe ? currentNC : getUserNC(d);
       allUsers.push({
         uid: doc.id,
-        name: d.displayName || d.username || d.name || d.email || 'İmparatorluk',
+        isMe: isMe,
+        name: d.displayName || d.username || d.name || d.email || (isMe ? 'Ben (İmparatorluğum)' : 'İmparatorluk'),
         trophies: trVal,
-        nc: balObj.val,
-        sortMetric: sortMetric,
+        nc: ncVal,
         shieldMin: getShieldRemainingMinutes(d),
         village: normalizeVillage(d.village)
       });
     });
 
-    allUsers.sort(function(a, b) { return b.sortMetric - a.sortMetric; });
+    allUsers.sort(function(a, b) { return b.trophies - a.trophies; });
     top100Cache = allUsers.slice(0, 100);
 
     var html = '';
@@ -1525,19 +1511,20 @@ function openTop100() {
       var shieldHtml = item.shieldMin > 0
         ? '<span class="top100-shield on">🛡️ ' + item.shieldMin + 'dk</span>'
         : '<span class="top100-shield off">⚔️ Kalkan Yok</span>';
-      html += '<div class="top100-item">' +
+      var actionsHtml = item.isMe
+        ? '<span style="font-size:10px;font-weight:900;color:#00e676">SEN</span>'
+        : '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ İmparatorluk</button>' +
+          '<button class="t100-act-btn raid" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>';
+      html += '<div class="top100-item' + (item.isMe ? ' me' : '') + '">' +
         '<div class="top100-rank">#' + rank + '</div>' +
         '<div class="top100-meta">' +
-          '<div class="top100-name">' + item.name + '</div>' +
-          '<div class="top100-sub"><span class="top100-trophies">🏆 ' + item.trophies + ' • 🪙 ' + item.nc + ' NC</span>' + shieldHtml + '</div>' +
+          '<div class="top100-name">' + item.name + (item.isMe ? ' (Sen)' : '') + '</div>' +
+          '<div class="top100-sub"><span class="top100-trophies">🏆 ' + item.trophies + ' Kupa</span>' + shieldHtml + '</div>' +
         '</div>' +
-        '<div class="top100-actions">' +
-          '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ İmparatorluk</button>' +
-          '<button class="t100-act-btn raid" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>' +
-        '</div>' +
+        '<div class="top100-actions">' + actionsHtml + '</div>' +
       '</div>';
     }
-    list.innerHTML = html || '<div style="color:#888;padding:20px;text-align:center">Sıralamada başka oyuncu bulunamadı</div>';
+    list.innerHTML = html || '<div style="color:#888;padding:20px;text-align:center">Sıralama verisi bulunamadı</div>';
   }).catch(function(err) {
     list.innerHTML = '<div style="color:#ff8a80;padding:20px;text-align:center">Sıralama yüklenemedi</div>';
     console.error(err);
@@ -1546,7 +1533,7 @@ function openTop100() {
 
 function visitTop100User(idx) {
   var item = top100Cache[idx];
-  if (!item) return;
+  if (!item || item.isMe) return;
   closeModal('modal-top100');
   showScreen('screen-search');
   resetCamera('search');
@@ -1564,8 +1551,7 @@ function visitTop100User(idx) {
 
 function raidTop100User(idx) {
   var item = top100Cache[idx];
-  if (!item) return;
-  if (currentUser && item.uid === currentUser.uid) { showToast('Kendi köyüne baskın yapamazsın!', 'error'); return; }
+  if (!item || item.isMe) return;
   closeModal('modal-top100');
   showScreen('screen-search');
   resetCamera('search');
@@ -1660,8 +1646,8 @@ function revengeAttack(idx) {
     currentEnemy = {
       uid: doc.id,
       name: d.displayName || d.username || item.attackerName || 'Rakip',
-      trophies: extractUserTrophies(d),
-      nc: extractUserBalance(d, false).val,
+      trophies: getUserTrophies(d),
+      nc: getUserNC(d),
       shieldMin: getShieldRemainingMinutes(d),
       village: normalizeVillage(d.village),
       isBot: false
@@ -1718,8 +1704,8 @@ function findNextEnemy() {
         candidates.push({
           uid: doc.id,
           name: d.displayName || d.username || d.email || 'Rakip İmparatorluk',
-          trophies: extractUserTrophies(d),
-          nc: extractUserBalance(d, false).val,
+          trophies: getUserTrophies(d),
+          nc: getUserNC(d),
           shieldMin: getShieldRemainingMinutes(d),
           village: v,
           isBot: false
@@ -2289,11 +2275,9 @@ function finishBattle() {
       defRef.get().then(function(doc) {
         if (!doc.exists) return;
         var dd = doc.data() || {};
-        var defBal = extractUserBalance(dd, false);
-        var newDefNc = Math.max(0, defBal.val - battle.earnedNC);
-        var newDefTr = Math.max(0, extractUserTrophies(dd) + defTrophyDelta);
-        var upd = { nc: newDefNc, ng: newDefNc, trophies: newDefTr };
-        if (defBal.key) upd[defBal.key] = newDefNc;
+        var newDefNc = Math.max(0, getUserNC(dd) - battle.earnedNC);
+        var newDefTr = Math.max(0, getUserTrophies(dd) + defTrophyDelta);
+        var upd = { nc: newDefNc, trophies: newDefTr };
         if (shieldUpdate.shieldUntil) upd.shieldUntil = shieldUpdate.shieldUntil;
         defRef.set(upd, { merge: true }).catch(function() {});
       }).catch(function() {});
@@ -2313,8 +2297,8 @@ function closeResult() {
 function applyUserSnapshot(d) {
   if (!d) return;
   if (!isSavingVillage && Date.now() > savedVillageLockUntil) {
-    currentNC = extractUserBalance(d, true).val;
-    currentTrophies = extractUserTrophies(d);
+    currentNC = getUserNC(d);
+    currentTrophies = getUserTrophies(d);
   }
   if (d.village && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil && (!battle || battle.ended)) {
     currentVillage = normalizeVillage(d.village);
@@ -2336,8 +2320,8 @@ function initGameWithUser(user) {
   userRef.get().then(function(doc) {
     if (doc.exists) {
       var d = doc.data() || {};
-      currentNC = extractUserBalance(d, true).val;
-      currentTrophies = extractUserTrophies(d);
+      currentNC = getUserNC(d);
+      currentTrophies = getUserTrophies(d);
       currentVillage = normalizeVillage(d.village);
       applyUserSnapshot(d);
     } else {
