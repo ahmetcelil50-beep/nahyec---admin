@@ -74,11 +74,11 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-hp { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 78%; height: 7px; background: rgba(0,0,0,0.82); border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
 .building .b-hp.visible { display: block; }
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.2s; }
-.building.hit { animation: bShake 0.25s; }
-@keyframes bShake { 0%, 100% { transform: translate(-50%, -100%) rotate(0); } 25% { transform: translate(-50%, -100%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -100%) rotate(3deg) translateX(3px); } }
-.building .b-svg { width: 100%; height: 100%; }
+.building .b-svg { width: 100%; height: 100%; overflow: visible; }
 .building .b-level { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
 .building.wall-passable .b-level { font-size: 8.5px; padding: 1px 5px; bottom: -4px; }
+.building.hit { animation: bShake 0.25s; }
+@keyframes bShake { 0%, 100% { transform: translate(-50%, -100%) rotate(0); } 25% { transform: translate(-50%, -100%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -100%) rotate(3deg) translateX(3px); } }
 .building .b-vault-badge { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 50px 56px; transition: transform 0.08s linear; }
 
@@ -683,7 +683,7 @@ function setupMapPanZoom(mode) {
 function getBuildingSize(type) {
   if (type === 'ncvault') return { w: 128, h: 128 };
   if (type === 'shahi') return { w: 108, h: 108 };
-  if (type === 'wall') return { w: 48, h: 48 };
+  if (type === 'wall') return { w: 44, h: 44 };
   return { w: 96, h: 96 };
 }
 
@@ -826,7 +826,26 @@ function normalizeVillage(raw) {
   return { buildings: outBuildings, army: army };
 }
 
-function getBuildingSVG(type, level) {
+// Komşu duvarları (N, S, E, W) bulup tam bir hizada, birleşik sur hatları çizer
+function getWallNeighbors(b, allBuildings) {
+  var t = worldToTile(b.x, b.y);
+  var res = { n: false, s: false, e: false, w: false };
+  if (!Array.isArray(allBuildings)) return res;
+  for (var i = 0; i < allBuildings.length; i++) {
+    var o = allBuildings[i];
+    if (!o || o === b || o.type !== 'wall' || o.destroyed) continue;
+    var ot = worldToTile(o.x, o.y);
+    var dx = ot.gx - t.gx;
+    var dy = ot.gy - t.gy;
+    if (dx === 0 && dy === -1) res.n = true;
+    if (dx === 0 && dy === 1)  res.s = true;
+    if (dx === 1 && dy === 0)  res.e = true;
+    if (dx === -1 && dy === 0) res.w = true;
+  }
+  return res;
+}
+
+function getBuildingSVG(type, level, neighbors) {
   level = level || 1;
   if (type === 'ncvault') {
     return '<svg class="b-svg" viewBox="0 0 110 110">' +
@@ -869,21 +888,48 @@ function getBuildingSVG(type, level) {
       '<circle cx="72" cy="80" r="5" fill="#ffb300"/>' +
     '</svg>';
   }
-  // Temiz, keskin ve düzgün Osmanlı sur bloğu (bağlantı çubuğu yok)
+
+  // CoC tarzı kesintisiz, tek hizalı sur çizimi (44x44 kareye tam oturur, taşmalar komşuya birleşir)
+  var nb = neighbors || { n: false, s: false, e: false, w: false };
   var wTier4 = level >= 4;
-  var stoneMain = wTier4 ? '#546e7a' : '#8d6e63';
-  var stoneDark = wTier4 ? '#263238' : '#4e342e';
-  var stoneTop  = wTier4 ? '#90a4ae' : '#bcaaa4';
-  return '<svg class="b-svg" viewBox="0 0 60 60">' +
-    '<rect x="4" y="16" width="52" height="36" rx="5" fill="' + stoneMain + '" stroke="' + stoneDark + '" stroke-width="2.4"/>' +
-    '<rect x="7" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
-    '<rect x="24.5" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
-    '<rect x="42" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
-    '<line x1="5" y1="30" x2="55" y2="30" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
-    '<line x1="21" y1="17" x2="21" y2="51" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    '<line x1="39" y1="17" x2="39" y2="51" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    (wTier4 ? '<rect x="9" y="21" width="42" height="4" rx="1.5" fill="#4dd0e1"/>' : '') +
-  '</svg>';
+  var mainCol = wTier4 ? '#546e7a' : '#8d6e63';
+  var darkCol = wTier4 ? '#263238' : '#4e342e';
+  var topCol  = wTier4 ? '#90a4ae' : '#bcaaa4';
+  var trimCol = wTier4 ? '#4dd0e1' : '#ffcc80';
+
+  var svg = '<svg class="b-svg" viewBox="0 0 44 44">';
+
+  // Yatay uzantı (sol veya sağ komşu varsa tam 0..44 genişliğinde kesintisiz hat)
+  if (nb.w || nb.e) {
+    var hx1 = nb.w ? 0 : 12;
+    var hx2 = nb.e ? 44 : 32;
+    var hw  = hx2 - hx1;
+    svg += '<rect x="' + hx1 + '" y="13" width="' + hw + '" height="18" fill="' + mainCol + '"/>';
+    svg += '<rect x="' + hx1 + '" y="10" width="' + hw + '" height="5" fill="' + topCol + '"/>';
+    svg += '<rect x="' + hx1 + '" y="15" width="' + hw + '" height="2.5" fill="' + trimCol + '"/>';
+    svg += '<line x1="' + hx1 + '" y1="10" x2="' + hx2 + '" y2="10" stroke="' + darkCol + '" stroke-width="2"/>';
+    svg += '<line x1="' + hx1 + '" y1="31" x2="' + hx2 + '" y2="31" stroke="' + darkCol + '" stroke-width="2"/>';
+  }
+
+  // Dikey uzantı (üst veya alt komşu varsa tam 0..44 yüksekliğinde kesintisiz hat)
+  if (nb.n || nb.s) {
+    var vy1 = nb.n ? 0 : 12;
+    var vy2 = nb.s ? 44 : 32;
+    var vh  = vy2 - vy1;
+    svg += '<rect x="13" y="' + vy1 + '" width="18" height="' + vh + '" fill="' + mainCol + '"/>';
+    svg += '<rect x="13" y="' + vy1 + '" width="5" height="' + vh + '" fill="' + topCol + '"/>';
+    svg += '<rect x="18" y="' + vy1 + '" width="2.5" height="' + vh + '" fill="' + trimCol + '"/>';
+    svg += '<line x1="13" y1="' + vy1 + '" x2="13" y2="' + vy2 + '" stroke="' + darkCol + '" stroke-width="2"/>';
+    svg += '<line x1="31" y1="' + vy1 + '" x2="31" y2="' + vy2 + '" stroke="' + darkCol + '" stroke-width="2"/>';
+  }
+
+  // Orta kilit / köşe bloğu (tek duvar veya kesişim noktası)
+  svg += '<rect x="11" y="11" width="22" height="22" rx="4" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="2.2"/>';
+  svg += '<rect x="14" y="14" width="16" height="16" rx="2.5" fill="' + topCol + '" opacity="0.55"/>';
+  svg += '<circle cx="22" cy="22" r="4.5" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.5"/>';
+
+  svg += '</svg>';
+  return svg;
 }
 
 function getTreeSVG(variant) {
@@ -983,8 +1029,18 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   mapEl.appendChild(ring);
 }
 
-// Kırmızı/yeşil alan kutusunu binanın gövdesinin tam merkezine ortalar
-function attachBuildingDrag(el, idx, buildings, mapEl) {
+function refreshAllWallSVGs(buildings, mapEl) {
+  for (var i = 0; i < buildings.length; i++) {
+    if (buildings[i].type !== 'wall') continue;
+    var wEl = mapEl.querySelector('.building[data-idx="' + i + '"] .b-svg');
+    if (wEl) {
+      var nb = getWallNeighbors(buildings[i], buildings);
+      wEl.outerHTML = getBuildingSVG('wall', buildings[i].level || 1, nb);
+    }
+  }
+}
+
+function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
   var dragging = false;
   var pointerId = null;
   var footprintEl = null;
@@ -1060,6 +1116,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
 
     var valid = isPlacementValid(buildings, { type: buildings[idx].type, gx: snapped.gx, gy: snapped.gy }, idx);
     updateFootprintAt(buildings[idx], valid);
+    if (buildings[idx].type === 'wall') refreshAllWallSVGs(buildings, mapEl);
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
   }, { passive: false });
 
@@ -1088,6 +1145,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
       el.style.top = b.y + 'px';
     }
     el.style.zIndex = b.type === 'wall' ? 14 : Math.round(15 + b.y / 40);
+    if (b.type === 'wall') refreshAllWallSVGs(buildings, mapEl);
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
     scheduleVillageSave();
   }
@@ -1143,7 +1201,8 @@ function drawVillage(mapEl, buildings, options) {
       hpBar.style.setProperty('--hp', hpPct + '%');
       inner.appendChild(hpBar);
 
-      inner.insertAdjacentHTML('beforeend', getBuildingSVG(b.type, b.level || 1));
+      var nb = (b.type === 'wall') ? getWallNeighbors(b, buildings) : null;
+      inner.insertAdjacentHTML('beforeend', getBuildingSVG(b.type, b.level || 1, nb));
 
       var lvlTag = document.createElement('div');
       lvlTag.className = 'b-level';
@@ -1170,7 +1229,7 @@ function drawVillage(mapEl, buildings, options) {
       }
 
       if (editMode && isHome) {
-        attachBuildingDrag(el, idx, buildings, mapEl);
+        attachBuildingDrag(el, idx, buildings, mapEl, options);
       }
 
       mapEl.appendChild(el);
@@ -1999,6 +2058,7 @@ function onBuildingDestroyed(b) {
   if (mapEl) {
     var bEl = mapEl.querySelector('.building[data-idx="' + b.idx + '"]');
     if (bEl) bEl.classList.add('destroyed');
+    if (b.type === 'wall' && battle) refreshAllWallSVGs(battle.buildings, mapEl);
   }
 }
 
@@ -2030,7 +2090,6 @@ function selectTroopTarget(tr) {
   return bestPrimary || bestFallback;
 }
 
-// Yeniçeri hedef binanın ön/alt kenarına (b.y + 4) yönelir ve binaya dönük vurur
 function getMoveVectorWithWallAvoidance(tr, target) {
   var aimX = target.x;
   var aimY = target.y + 4;
