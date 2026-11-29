@@ -118,6 +118,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .zoom-btn { width: 38px; height: 38px; border-radius: 11px; border: 2px solid rgba(255,204,0,0.45); background: linear-gradient(180deg, rgba(28,18,8,0.94), rgba(10,6,2,0.97)); color: #ffcc00; font-weight: 900; font-size: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; }
 .zoom-btn:active { transform: scale(0.94); }
 .zoom-btn.lbl-btn { font-size: 10px; color: #fff; }
+
 .top-hud { position: fixed; top: 0; left: 0; right: 0; padding: 8px 10px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 150; pointer-events: none; gap: 6px; }
 .top-hud > * { pointer-events: auto; }
 .left-hud-group { display: flex; flex-direction: column; gap: 6px; }
@@ -206,6 +207,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .hint-banner { position: fixed; bottom: 205px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.95)); color: #fff; padding: 10px 18px; border-radius: 20px; font-weight: 800; font-size: 12px; text-align: center; pointer-events: none; z-index: 140; border: 2px solid rgba(255,204,0,0.5); animation: hPulse 2s infinite; max-width: 82%; }
 @keyframes hPulse { 50% { transform: translateX(-50%) scale(1.05); opacity: 0.85; } }
 .hint-banner.hidden { display: none; }
+
 .modal-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.7), rgba(0,0,0,0.95)); z-index: 500; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(8px); }
 .modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -383,6 +385,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
     </div>
   </div>
 </div>
+
 <div class="modal-overlay" id="modal-building">
   <div class="modal-box">
     <div class="micon" id="mb-icon">🏦</div>
@@ -539,10 +542,13 @@ function parseNumVal(v) {
   return null;
 }
 
+// user.html ana sayfa bakiyesi "balance" alanında tutuluyor
 function getUserNC(d) {
   if (!d || typeof d !== 'object') return 0;
-  var n = parseNumVal(d.nc);
-  return n !== null ? Math.max(0, Math.round(n)) : 0;
+  var bal = parseNumVal(d.balance);
+  if (bal !== null) return Math.max(0, Math.round(bal));
+  var nc = parseNumVal(d.nc);
+  return nc !== null ? Math.max(0, Math.round(nc)) : 0;
 }
 
 function getUserTrophies(d) {
@@ -552,6 +558,7 @@ function getUserTrophies(d) {
   var k = parseNumVal(d.kupa);
   return k !== null ? Math.max(0, Math.round(k)) : 0;
 }
+
 function clampCamera(mode) {
   var c = cameras[mode];
   if (!c) return;
@@ -815,6 +822,7 @@ function normalizeVillage(raw) {
   }
   return { buildings: outBuildings, army: army };
 }
+
 function getBuildingSVG(type, level) {
   level = level || 1;
   if (type === 'ncvault') {
@@ -999,6 +1007,7 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   ring.style.height = (data.range * 2) + 'px';
   mapEl.appendChild(ring);
 }
+
 function attachBuildingDrag(el, idx, buildings, mapEl) {
   var dragging = false;
   var pointerId = null;
@@ -1317,6 +1326,7 @@ function upgradeBuilding() {
   openBuildingModal(selectedBuilding);
   showToast(d.name + ' Seviye ' + b.level + ' oldu!', 'success');
 }
+
 function getTotalArmySize(army) {
   if (!army) return 0;
   var sum = 0;
@@ -1445,6 +1455,7 @@ function saveVillageNow() {
     return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
   });
   return db.collection('users').doc(currentUser.uid).set({
+    balance: currentNC,
     nc: currentNC,
     trophies: currentTrophies,
     village: { buildings: cleanBuildings, army: currentVillage.army || { janissary: 6 } },
@@ -1658,6 +1669,7 @@ function revengeAttack(idx) {
     showToast('Rakip bilgisi alınamadı!', 'error');
   });
 }
+
 function getEnemyLootNC(balance) {
   return Math.max(0, Math.floor((balance || 0) * 0.25));
 }
@@ -2277,7 +2289,7 @@ function finishBattle() {
         var dd = doc.data() || {};
         var newDefNc = Math.max(0, getUserNC(dd) - battle.earnedNC);
         var newDefTr = Math.max(0, getUserTrophies(dd) + defTrophyDelta);
-        var upd = { nc: newDefNc, trophies: newDefTr };
+        var upd = { balance: newDefNc, nc: newDefNc, trophies: newDefTr };
         if (shieldUpdate.shieldUntil) upd.shieldUntil = shieldUpdate.shieldUntil;
         defRef.set(upd, { merge: true }).catch(function() {});
       }).catch(function() {});
