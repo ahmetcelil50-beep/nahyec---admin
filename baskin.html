@@ -38,33 +38,13 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
 .coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.025); }
 .coc-footprint-box {
-  position: absolute; border-radius: 8px; pointer-events: none; z-index: 11;
-  border: 2.5px solid rgba(0,230,118,0.95); background: rgba(0,230,118,0.22);
-  box-shadow: inset 0 0 14px rgba(0,230,118,0.35), 0 0 12px rgba(0,230,118,0.3);
+  position: absolute; border-radius: 10px; pointer-events: none; z-index: 11;
+  border: 2.5px solid rgba(0,230,118,0.95); background: rgba(0,230,118,0.20);
+  box-shadow: inset 0 0 12px rgba(0,230,118,0.3);
 }
 .coc-footprint-box.invalid {
-  border-color: rgba(244,67,54,0.95); background: rgba(244,67,54,0.26);
-  box-shadow: inset 0 0 14px rgba(244,67,54,0.4);
-}
-.wall-link {
-  position: absolute; pointer-events: none; z-index: 13; transform-origin: 0 50%;
-  height: 16px; border-radius: 8px;
-  background: linear-gradient(180deg, #b89b8e 0%, #8d6e63 45%, #5d4037 82%, #3e2723 100%);
-  border: 2px solid #2c1810; box-shadow: 0 4px 8px rgba(0,0,0,0.45);
-}
-.wall-link.tier4 {
-  background: linear-gradient(180deg, #90caf9 0%, #546e7a 48%, #37474f 85%, #263238 100%);
-  border-color: #1c282e;
-}
-.wall-post-cap {
-  position: absolute; width: 22px; height: 22px; border-radius: 50%;
-  transform: translate(-50%, -50%); pointer-events: none; z-index: 14;
-  background: radial-gradient(circle at 35% 35%, #d7ccc8, #8d6e63 60%, #4e342e 100%);
-  border: 2px solid #3e2723; box-shadow: 0 3px 6px rgba(0,0,0,0.45);
-}
-.wall-post-cap.tier4 {
-  background: radial-gradient(circle at 35% 35%, #e0f7fa, #546e7a 65%, #263238 100%);
-  border-color: #1c282e;
+  border-color: rgba(244,67,54,0.95); background: rgba(244,67,54,0.24);
+  box-shadow: inset 0 0 12px rgba(244,67,54,0.35);
 }
 
 .range-ring {
@@ -98,6 +78,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 @keyframes bShake { 0%, 100% { transform: translate(-50%, -100%) rotate(0); } 25% { transform: translate(-50%, -100%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -100%) rotate(3deg) translateX(3px); } }
 .building .b-svg { width: 100%; height: 100%; }
 .building .b-level { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
+.building.wall-passable .b-level { font-size: 8.5px; padding: 1px 5px; bottom: -4px; }
 .building .b-vault-badge { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 50px 56px; transition: transform 0.08s linear; }
 
@@ -537,7 +518,7 @@ var BUILDING_DATA = {
     buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: 20
   },
   wall: {
-    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460, tiles: 0,
+    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
     buildCost: 75, range: WALL_RANGE, maxCount: 30
   }
@@ -606,7 +587,6 @@ function stepZoom(mode, delta) {
   applyCamera(mode);
 }
 
-// Ekran koordinatını harita içi dünya koordinatına tam doğru çevirir
 function screenToMapWorld(mode, clientX, clientY) {
   var c = cameras[mode] || { x: 0, y: 0, scale: 1 };
   var vp = document.getElementById(mode + '-viewport');
@@ -703,7 +683,7 @@ function setupMapPanZoom(mode) {
 function getBuildingSize(type) {
   if (type === 'ncvault') return { w: 128, h: 128 };
   if (type === 'shahi') return { w: 108, h: 108 };
-  if (type === 'wall') return { w: 54, h: 48 };
+  if (type === 'wall') return { w: 48, h: 48 };
   return { w: 96, h: 96 };
 }
 
@@ -889,20 +869,20 @@ function getBuildingSVG(type, level) {
       '<circle cx="72" cy="80" r="5" fill="#ffb300"/>' +
     '</svg>';
   }
+  // Temiz, keskin ve düzgün Osmanlı sur bloğu (bağlantı çubuğu yok)
   var wTier4 = level >= 4;
   var stoneMain = wTier4 ? '#546e7a' : '#8d6e63';
-  var stoneDark = wTier4 ? '#37474f' : '#5d4037';
-  var stoneTop  = wTier4 ? '#90a4ae' : '#a1887f';
-  return '<svg class="b-svg" viewBox="0 0 64 56">' +
-    '<ellipse cx="32" cy="48" rx="24" ry="6" fill="rgba(0,0,0,0.34)"/>' +
-    '<rect x="6" y="18" width="52" height="26" rx="4" fill="' + stoneMain + '" stroke="' + stoneDark + '" stroke-width="2.2"/>' +
-    '<rect x="8" y="12" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    '<rect x="26.5" y="12" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    '<rect x="45" y="12" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    '<line x1="6" y1="30" x2="58" y2="30" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
-    '<line x1="22" y1="18" x2="22" y2="44" stroke="' + stoneDark + '" stroke-width="1.5"/>' +
-    '<line x1="42" y1="18" x2="42" y2="44" stroke="' + stoneDark + '" stroke-width="1.5"/>' +
-    (wTier4 ? '<rect x="10" y="21" width="44" height="4" rx="1.5" fill="#4dd0e1"/>' : '') +
+  var stoneDark = wTier4 ? '#263238' : '#4e342e';
+  var stoneTop  = wTier4 ? '#90a4ae' : '#bcaaa4';
+  return '<svg class="b-svg" viewBox="0 0 60 60">' +
+    '<rect x="4" y="16" width="52" height="36" rx="5" fill="' + stoneMain + '" stroke="' + stoneDark + '" stroke-width="2.4"/>' +
+    '<rect x="7" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
+    '<rect x="24.5" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
+    '<rect x="42" y="10" width="11" height="8" rx="1.5" fill="' + stoneTop + '" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
+    '<line x1="5" y1="30" x2="55" y2="30" stroke="' + stoneDark + '" stroke-width="1.8"/>' +
+    '<line x1="21" y1="17" x2="21" y2="51" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
+    '<line x1="39" y1="17" x2="39" y2="51" stroke="' + stoneDark + '" stroke-width="1.6"/>' +
+    (wTier4 ? '<rect x="9" y="21" width="42" height="4" rx="1.5" fill="#4dd0e1"/>' : '') +
   '</svg>';
 }
 
@@ -986,67 +966,6 @@ function renderCocGrid(mapEl, showGrid) {
   mapEl.appendChild(layer);
 }
 
-// Komşu ızgara duvarlarını pürüzsüz sur hatları ve birleşim kulecikleriyle bağlar
-function renderWallConnectors(mapEl, buildings) {
-  var oldEls = mapEl.querySelectorAll('.wall-link, .wall-post-cap');
-  oldEls.forEach(function(c) { c.remove(); });
-
-  var wallMap = new Map();
-  for (var i = 0; i < buildings.length; i++) {
-    var b = buildings[i];
-    if (b.type === 'wall' && !b.destroyed) {
-      var t = worldToTile(b.x, b.y);
-      wallMap.set(t.gx + ',' + t.gy, { gx: t.gx, gy: t.gy, x: b.x, y: b.y, level: b.level || 1 });
-    }
-  }
-
-  var dirs = [
-    { dx: 1, dy: 0 },
-    { dx: 0, dy: 1 },
-    { dx: 1, dy: 1 },
-    { dx: 1, dy: -1 }
-  ];
-
-  wallMap.forEach(function(w1) {
-    var neighborCount = 0;
-    var checkDirs = [
-      [1, 0], [-1, 0], [0, 1], [0, -1],
-      [1, 1], [-1, -1], [1, -1], [-1, 1]
-    ];
-    for (var c = 0; c < checkDirs.length; c++) {
-      var nKey = (w1.gx + checkDirs[c][0]) + ',' + (w1.gy + checkDirs[c][1]);
-      if (wallMap.has(nKey)) neighborCount++;
-    }
-
-    for (var d = 0; d < dirs.length; d++) {
-      var k2 = (w1.gx + dirs[d].dx) + ',' + (w1.gy + dirs[d].dy);
-      var w2 = wallMap.get(k2);
-      if (!w2) continue;
-      var y1 = w1.y - 20;
-      var y2 = w2.y - 20;
-      var dx = w2.x - w1.x;
-      var dy = y2 - y1;
-      var dist = Math.hypot(dx, dy);
-      var link = document.createElement('div');
-      var isTier4 = Math.min(w1.level, w2.level) >= 4;
-      link.className = 'wall-link' + (isTier4 ? ' tier4' : '');
-      link.style.left = w1.x + 'px';
-      link.style.top = (y1 - 8) + 'px';
-      link.style.width = dist + 'px';
-      link.style.transform = 'rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI) + 'deg)';
-      mapEl.appendChild(link);
-    }
-
-    if (neighborCount >= 2) {
-      var cap = document.createElement('div');
-      cap.className = 'wall-post-cap' + ((w1.level || 1) >= 4 ? ' tier4' : '');
-      cap.style.left = w1.x + 'px';
-      cap.style.top = (w1.y - 20) + 'px';
-      mapEl.appendChild(cap);
-    }
-  });
-}
-
 function renderRangeRings(mapEl, buildings, activeIdx) {
   var oldRings = mapEl.querySelectorAll('.range-ring');
   oldRings.forEach(function(r) { r.remove(); });
@@ -1056,7 +975,7 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   if (!data || !data.range) return;
   var ring = document.createElement('div');
   ring.className = 'range-ring' + (b.type === 'wall' ? ' wall-ring' : '');
-  var visualY = b.y - getBuildingSize(b.type).h * 0.35;
+  var visualY = b.y - getBuildingSize(b.type).h * 0.5;
   ring.style.left = b.x + 'px';
   ring.style.top = visualY + 'px';
   ring.style.width = (data.range * 2) + 'px';
@@ -1064,7 +983,7 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   mapEl.appendChild(ring);
 }
 
-// Bina sürükleme: parmak/imleç ofsetini koruyarak kare kare tam oturtur
+// Kırmızı/yeşil alan kutusunu binanın gövdesinin tam merkezine ortalar
 function attachBuildingDrag(el, idx, buildings, mapEl) {
   var dragging = false;
   var pointerId = null;
@@ -1089,8 +1008,10 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
     ensureFootprint(b.type, valid);
     var span = (b.type === 'wall') ? 1 : getBuildingTiles(b.type);
     var pxSize = span * TILE_SIZE;
+    var sz = getBuildingSize(b.type);
+    var centerY = b.y - sz.h * 0.5;
     footprintEl.style.left = (b.x - pxSize / 2) + 'px';
-    footprintEl.style.top = (b.y - pxSize / 2) + 'px';
+    footprintEl.style.top = (centerY - pxSize / 2) + 'px';
     footprintEl.classList.toggle('invalid', !valid);
   }
 
@@ -1139,7 +1060,6 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
 
     var valid = isPlacementValid(buildings, { type: buildings[idx].type, gx: snapped.gx, gy: snapped.gy }, idx);
     updateFootprintAt(buildings[idx], valid);
-    renderWallConnectors(mapEl, buildings);
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
   }, { passive: false });
 
@@ -1168,7 +1088,6 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
       el.style.top = b.y + 'px';
     }
     el.style.zIndex = b.type === 'wall' ? 14 : Math.round(15 + b.y / 40);
-    renderWallConnectors(mapEl, buildings);
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
     scheduleVillageSave();
   }
@@ -1188,7 +1107,6 @@ function drawVillage(mapEl, buildings, options) {
   mapEl.innerHTML = '';
   populateMapScenery(mapEl);
   renderCocGrid(mapEl, showGrid);
-  renderWallConnectors(mapEl, buildings);
 
   for (var i = 0; i < buildings.length; i++) {
     (function(idx) {
@@ -1288,7 +1206,7 @@ function openBuildModal() {
     var canAfford = currentNC >= d.buildCost && count < d.maxCount;
     var statText = type === 'shahi'
       ? ('Hasar: ' + d.baseDmg + ' | Menzil: ' + d.range + 'px')
-      : 'Komşu duvarlarla otomatik birleşir';
+      : 'Kale savunma suru';
     html += '<div class="train-row">' +
       '<div class="tr-icon">' + d.icon + '</div>' +
       '<div class="tr-info">' +
@@ -1351,7 +1269,7 @@ function openBuildingModal(idx) {
   } else if (b.type === 'shahi') {
     document.getElementById('mb-stat').textContent = 'Hasar: ' + getBuildingDmg(b.type, lvl) + ' | Menzil: ' + d.range + 'px';
   } else {
-    document.getElementById('mb-stat').textContent = 'Komşu duvarlarla otomatik birleşir';
+    document.getElementById('mb-stat').textContent = 'Kale savunma suru';
   }
   document.getElementById('mb-next-hp').textContent = cost ? (nextHp + ' HP') : 'Maksimum Seviye';
 
@@ -2081,7 +1999,6 @@ function onBuildingDestroyed(b) {
   if (mapEl) {
     var bEl = mapEl.querySelector('.building[data-idx="' + b.idx + '"]');
     if (bEl) bEl.classList.add('destroyed');
-    renderWallConnectors(mapEl, battle.buildings);
   }
 }
 
@@ -2094,7 +2011,8 @@ function selectTroopTarget(tr) {
   for (var j = 0; j < battle.buildings.length; j++) {
     var b = battle.buildings[j];
     if (b.destroyed) continue;
-    var dist = Math.hypot(b.x - tr.x, b.y - tr.y);
+    var aimY = b.y + 4;
+    var dist = Math.hypot(b.x - tr.x, aimY - tr.y);
     if (b.type === 'shahi' || b.type === 'ncvault') {
       var prio = (b.type === 'shahi') ? 0.72 : 0.85;
       var score = dist * prio;
@@ -2112,9 +2030,12 @@ function selectTroopTarget(tr) {
   return bestPrimary || bestFallback;
 }
 
+// Yeniçeri hedef binanın ön/alt kenarına (b.y + 4) yönelir ve binaya dönük vurur
 function getMoveVectorWithWallAvoidance(tr, target) {
-  var dx = target.x - tr.x;
-  var dy = target.y - tr.y;
+  var aimX = target.x;
+  var aimY = target.y + 4;
+  var dx = aimX - tr.x;
+  var dy = aimY - tr.y;
   var dist = Math.hypot(dx, dy) || 1;
   var vx = dx / dist;
   var vy = dy / dist;
@@ -2123,15 +2044,15 @@ function getMoveVectorWithWallAvoidance(tr, target) {
     var wb = battle.buildings[w];
     if (wb.destroyed || wb.type !== 'wall') continue;
     var wdx = wb.x - tr.x;
-    var wdy = wb.y - tr.y;
+    var wdy = (wb.y - 16) - tr.y;
     var wDist = Math.hypot(wdx, wdy);
-    if (wDist < 54) {
+    if (wDist < 42) {
       var dot = (wdx * vx + wdy * vy) / Math.max(1, wDist);
-      if (dot > 0.25) {
+      if (dot > 0.35) {
         var perpX = -vy * tr.flankDir;
         var perpY = vx * tr.flankDir;
-        vx = vx * 0.42 + perpX * 0.88;
-        vy = vy * 0.42 + perpY * 0.88;
+        vx = vx * 0.45 + perpX * 0.85;
+        vy = vy * 0.45 + perpY * 0.85;
         var nLen = Math.hypot(vx, vy) || 1;
         vx /= nLen;
         vy /= nLen;
@@ -2159,7 +2080,9 @@ function battleTick() {
     var target = selectTroopTarget(tr);
     if (!target) continue;
 
-    var bestDist = Math.hypot(target.x - tr.x, target.y - tr.y);
+    var aimX = target.x;
+    var aimY = target.y + 4;
+    var bestDist = Math.hypot(aimX - tr.x, aimY - tr.y);
 
     if (bestDist <= tr.range) {
       tr.el.classList.add('attacking');
@@ -2168,8 +2091,8 @@ function battleTick() {
         var prevHp = target.hp;
         target.hp -= tr.dmg;
         var actualDmg = Math.max(0, Math.min(prevHp, tr.dmg));
-        spawnSpark(target.x, target.y - 24);
-        spawnDmgText(target.x, target.y - 24, tr.dmg, false);
+        spawnSpark(target.x, target.y - 26);
+        spawnDmgText(target.x, target.y - 26, tr.dmg, false);
         if (target.type === 'ncvault') {
           collectVaultNCOnHit(target, actualDmg);
         }
@@ -2284,7 +2207,6 @@ function endBattleEarly() {
   finishBattle();
 }
 
-// Savaş sonunda ölenler düşer; elde kalan ve sahada hayatta kalan yeniçeriler orduda korunur
 function finishBattle() {
   if (!battle || battle.ended) return;
   battle.ended = true;
