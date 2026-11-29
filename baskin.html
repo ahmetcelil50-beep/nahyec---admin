@@ -36,14 +36,14 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .grass { position: absolute; width: 28px; height: 14px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.5px); opacity: 0.72; }
 
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
-.coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.025); }
+.coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.025); }
 .coc-footprint-box {
-  position: absolute; border-radius: 10px; pointer-events: none; z-index: 11;
-  border: 2.5px solid rgba(0,230,118,0.95); background: rgba(0,230,118,0.20);
+  position: absolute; border-radius: 6px; pointer-events: none; z-index: 11;
+  border: 2.5px solid rgba(0,230,118,0.95); background: rgba(0,230,118,0.22);
   box-shadow: inset 0 0 12px rgba(0,230,118,0.3);
 }
 .coc-footprint-box.invalid {
-  border-color: rgba(244,67,54,0.95); background: rgba(244,67,54,0.24);
+  border-color: rgba(244,67,54,0.95); background: rgba(244,67,54,0.25);
   box-shadow: inset 0 0 12px rgba(244,67,54,0.35);
 }
 
@@ -62,25 +62,61 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
 
-.building { position: absolute; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.42)); z-index: 15; }
-.building.wall-passable { z-index: 14; filter: drop-shadow(0 5px 8px rgba(0,0,0,0.35)); }
+.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.42)); z-index: 15; }
+.building.wall-passable { z-index: 14; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.32)); }
 .building.clickable { pointer-events: auto; cursor: pointer; }
-.building.edit-mode { outline: 2px dashed rgba(0,230,118,0.85); border-radius: 14px; touch-action: none; cursor: grab; }
+.building.edit-mode { outline: 2px dashed rgba(0,230,118,0.85); border-radius: 6px; touch-action: none; cursor: grab; }
+.building.wall-passable.edit-mode { border-radius: 4px; outline-width: 1.5px; }
 .building.edit-mode.dragging { cursor: grabbing; z-index: 95; filter: drop-shadow(0 18px 26px rgba(0,0,0,0.8)) brightness(1.12); transition: none; }
-.building.selected-ring { outline: 2.5px solid #ffd54f; border-radius: 14px; }
+.building.selected-ring { outline: 2.5px solid #ffd54f; border-radius: 6px; }
 .building.destroyed { opacity: 0.15; filter: grayscale(1); }
-.building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes bPop { 0% { transform: scale(0.35) translateY(24px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
-.building .b-hp { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); width: 78%; height: 7px; background: rgba(0,0,0,0.82); border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes bPop { 0% { transform: scale(0.45); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.building .b-hp { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); width: 82%; height: 6px; background: rgba(0,0,0,0.82); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
 .building .b-hp.visible { display: block; }
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.2s; }
-.building .b-svg { width: 100%; height: 100%; overflow: visible; }
-.building .b-level { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
-.building.wall-passable .b-level { font-size: 8.5px; padding: 1px 5px; bottom: -4px; }
+.building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.building .b-level { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 5px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
+.building.wall-passable .b-level { font-size: 7.5px; padding: 0px 4px; bottom: -3px; border-radius: 4px; }
 .building.hit { animation: bShake 0.25s; }
-@keyframes bShake { 0%, 100% { transform: translate(-50%, -100%) rotate(0); } 25% { transform: translate(-50%, -100%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -100%) rotate(3deg) translateX(3px); } }
-.building .b-vault-badge { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-.shahi-rotator { transform-box: view-box; transform-origin: 50px 56px; transition: transform 0.08s linear; }
+@keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 25% { transform: translate(-50%, -50%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -50%) rotate(3deg) translateX(3px); } }
+.building .b-vault-badge { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
+.shahi-rotator { transform-box: view-box; transform-origin: 50px 50px; transition: transform 0.08s linear; }
+
+/* CoC Düzenleme Çubuğu (Alttan Seç & Sıfırdan Tasarla) */
+.coc-editor-dock {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
+  display: none; flex-direction: column; gap: 7px; padding: 8px 10px 10px;
+  background: linear-gradient(180deg, rgba(16,12,8,0.95), rgba(6,4,2,0.99));
+  border-top: 2px solid rgba(255,204,0,0.55); box-shadow: 0 -8px 28px rgba(0,0,0,0.85);
+}
+.coc-editor-dock.active { display: flex; }
+.coc-editor-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.coc-editor-title { font-size: 11.5px; font-weight: 900; color: #ffcc00; letter-spacing: 0.4px; }
+.coc-editor-btns { display: flex; gap: 6px; }
+.coc-mini-btn {
+  padding: 6px 10px; border-radius: 9px; font-size: 11px; font-weight: 900; cursor: pointer;
+  border: 1.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff;
+}
+.coc-mini-btn.clear-all { border-color: #ff8a80; background: linear-gradient(180deg, #c62828, #7f0000); color: #fff; }
+.coc-mini-btn.save-done { border-color: #69f0ae; background: linear-gradient(180deg, #2e7d32, #1b5e20); color: #fff; }
+.coc-stash-strip { display: flex; gap: 7px; overflow-x: auto; padding: 3px 2px; scrollbar-width: none; }
+.coc-stash-strip::-webkit-scrollbar { display: none; }
+.coc-stash-card {
+  min-width: 78px; padding: 7px 8px; border-radius: 11px; flex-shrink: 0;
+  background: linear-gradient(180deg, #3b2d22, #1e1610); border: 2px solid rgba(255,204,0,0.3);
+  color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: relative; transition: transform 0.12s, border-color 0.12s;
+}
+.coc-stash-card.selected { border-color: #00e676; background: linear-gradient(180deg, #1f4e2d, #112d19); transform: translateY(-2px); box-shadow: 0 0 14px rgba(0,230,118,0.45); }
+.coc-stash-card.empty { opacity: 0.45; }
+.coc-stash-card .sc-ic { font-size: 20px; line-height: 1.1; }
+.coc-stash-card .sc-nm { font-size: 9.5px; font-weight: 900; white-space: nowrap; }
+.coc-stash-card .sc-sz { font-size: 8.5px; color: #ffcc80; font-weight: 800; }
+.coc-stash-card .sc-cnt {
+  position: absolute; top: -5px; right: 5px; background: #000; color: #ffcc00;
+  border: 1.5px solid #ffcc00; border-radius: 7px; padding: 0 5px; font-size: 10px; font-weight: 900;
+}
 
 .tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); z-index: 8; }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
@@ -106,7 +142,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .explosion { position: absolute; width: 50px; height: 50px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 30%, #d32f2f 60%, transparent 80%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.5s forwards; }
 @keyframes explodeAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); } }
 
-.zoom-controls { position: fixed; right: 12px; bottom: 225px; display: flex; flex-direction: column; gap: 6px; z-index: 120; pointer-events: auto; }
+.zoom-controls { position: fixed; right: 12px; bottom: 225px; display: flex; flex-direction: column; gap: 6px; z-index: 120; pointer-events: auto; transition: bottom 0.2s; }
+.zoom-controls.in-editor { bottom: 132px; }
 .zoom-btn { width: 38px; height: 38px; border-radius: 11px; border: 2px solid rgba(255,204,0,0.45); background: linear-gradient(180deg, rgba(28,18,8,0.94), rgba(10,6,2,0.97)); color: #ffcc00; font-weight: 900; font-size: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; }
 .zoom-btn:active { transform: scale(0.94); }
 .zoom-btn.lbl-btn { font-size: 10px; color: #fff; }
@@ -130,6 +167,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .level-badge .val { font-size: 16px; }
 
 .home-bottom { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px; z-index: 150; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.home-bottom.hidden-by-editor { display: none; }
 .home-bottom > * { pointer-events: auto; }
 .home-row { display: flex; gap: 8px; }
 .village-banner { background: linear-gradient(180deg, rgba(30,20,10,0.95), rgba(0,0,0,0.95)); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border: 2px solid rgba(255,204,0,0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.6); font-size: 12px; }
@@ -300,12 +338,25 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="map-viewport" id="home-viewport">
     <div class="map" id="home-map"></div>
   </div>
-  <div class="zoom-controls">
+  <div class="zoom-controls" id="home-zoom-controls">
     <button class="zoom-btn" onclick="stepZoom('home', 0.2)">+</button>
     <button class="zoom-btn lbl-btn" id="home-zoom-lbl" onclick="resetCamera('home')">100%</button>
     <button class="zoom-btn" onclick="stepZoom('home', -0.2)">−</button>
   </div>
-  <div class="home-bottom">
+
+  <!-- Clash of Clans Düzenleme Modu Alt Çubuğu -->
+  <div class="coc-editor-dock" id="coc-editor-dock">
+    <div class="coc-editor-top">
+      <div class="coc-editor-title" id="coc-editor-hint">📐 KÖY DÜZENLEME: Seçili parçayı yerleştir veya sürükle</div>
+      <div class="coc-editor-btns">
+        <button class="coc-mini-btn clear-all" onclick="clearVillageToStash()">🗑️ Hepsini Kaldır</button>
+        <button class="coc-mini-btn save-done" onclick="toggleEditMode()">✓ Kaydet & Çık</button>
+      </div>
+    </div>
+    <div class="coc-stash-strip" id="coc-stash-strip"></div>
+  </div>
+
+  <div class="home-bottom" id="home-bottom">
     <div class="village-banner">
       <div class="v-name" id="home-village-name">🏰 İmparatorluğum</div>
       <div class="v-status"><span id="home-shield">🛡️ Kalkan Yok</span></div>
@@ -484,12 +535,17 @@ var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
 var currentVillage = { buildings: [], army: { janissary: 6 } };
+var editorStash = []; // Düzenleme modunda sahadan kaldırılan / alttan seçilen yapılar
+var selectedStashType = null; // 'wall' | 'shahi' | 'ncvault' | null
 var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
-var isDraggingBuilding = false, userDocUnsub = null, isReturningToHome = false;
+var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
+
+// Her bir kare tam 1 duvar boyutundadır (44x44px)
 var TILE_SIZE = 44;
-var GRID_HALF = 13;
+var GRID_HALF = 14;
+
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
   search: { x: 0, y: 0, scale: 1 },
@@ -504,6 +560,10 @@ var TROOP_STATS = {
 var SHAHI_RANGE = 300;
 var WALL_RANGE = 120;
 
+// Kare boyutlarına tam oranlı binalar:
+// wall: 1x1 kare (44px) -> 1 kareye tam 1 duvar sığar
+// shahi: 2x2 kare (88px)
+// ncvault: 3x3 kare (132px)
 var BUILDING_DATA = {
   ncvault: {
     icon: '🏦', name: 'NC Kasası', baseHp: 750, tiles: 3,
@@ -515,12 +575,12 @@ var BUILDING_DATA = {
   shahi: {
     icon: '💣', name: 'Şahi Topu', baseHp: 750, tiles: 2,
     upgradeCost: [0, 300, 650, 1150, 1900, 3000, 4600, 6800, 9800, 14000],
-    buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: 20
+    buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: 25
   },
   wall: {
-    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460, tiles: 1,
+    icon: '🏯', name: 'Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
-    buildCost: 75, range: WALL_RANGE, maxCount: 30
+    buildCost: 75, range: WALL_RANGE, maxCount: 60
   }
 };
 
@@ -621,10 +681,24 @@ function setupMapPanZoom(mode) {
     if (e.target.closest('.building.edit-mode')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     movedDuringTouch = false;
+
+    // Düzenleme modunda alttan seçili bir yapı varsa (özellikle duvar veya tekli yerleştirme)
+    if (mode === 'home' && editMode && selectedStashType && pointers.size === 1) {
+      var pt = screenToMapWorld('home', e.clientX, e.clientY);
+      var placed = tryPlaceFromStashAtWorld(pt.x, pt.y, selectedStashType);
+      if (placed && selectedStashType === 'wall') {
+        isPaintingWalls = true;
+        var t = worldToTile(pt.x, pt.y);
+        lastPaintedTileKey = t.gx + ',' + t.gy;
+      }
+      return;
+    }
+
     if (pointers.size === 1) {
       lastPan = { x: e.clientX, y: e.clientY };
       lastPinchDist = null;
     } else if (pointers.size >= 2) {
+      isPaintingWalls = false;
       lastPinchDist = getPinchDist();
       lastPan = null;
     }
@@ -637,6 +711,18 @@ function setupMapPanZoom(mode) {
     var dy = e.clientY - prev.y;
     if (Math.hypot(dx, dy) > 4) movedDuringTouch = true;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Duvar çizerken parmak/imleç sürükledikçe kare kare duvar döşe
+    if (mode === 'home' && editMode && isPaintingWalls && selectedStashType === 'wall' && pointers.size === 1) {
+      var pt = screenToMapWorld('home', e.clientX, e.clientY);
+      var t = worldToTile(pt.x, pt.y);
+      var key = t.gx + ',' + t.gy;
+      if (key !== lastPaintedTileKey) {
+        lastPaintedTileKey = key;
+        tryPlaceFromStashAtWorld(pt.x, pt.y, 'wall');
+      }
+      return;
+    }
 
     var c = cameras[mode];
     if (!c) return;
@@ -658,6 +744,10 @@ function setupMapPanZoom(mode) {
 
   function onUp(e) {
     pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      isPaintingWalls = false;
+      lastPaintedTileKey = null;
+    }
     if (pointers.size < 2) lastPinchDist = null;
     if (pointers.size === 1) {
       var rem = Array.from(pointers.values())[0];
@@ -680,17 +770,17 @@ function setupMapPanZoom(mode) {
   vp._wasPanning = function() { return movedDuringTouch; };
 }
 
-function getBuildingSize(type) {
-  if (type === 'ncvault') return { w: 128, h: 128 };
-  if (type === 'shahi') return { w: 108, h: 108 };
-  if (type === 'wall') return { w: 44, h: 44 };
-  return { w: 96, h: 96 };
-}
-
+// Her bir grid karesi TILE_SIZE (44px) boyutundadır
 function getBuildingTiles(type) {
   if (type === 'wall') return 1;
   var d = BUILDING_DATA[type];
   return (d && typeof d.tiles === 'number') ? d.tiles : 2;
+}
+
+function getBuildingSize(type) {
+  var span = getBuildingTiles(type);
+  var px = span * TILE_SIZE;
+  return { w: px, h: px };
 }
 
 function tileToWorld(gx, gy) {
@@ -713,7 +803,7 @@ function snapToGrid(x, y, type) {
 }
 
 function getOccupiedKeys(gx, gy, type) {
-  var span = (type === 'wall') ? 1 : getBuildingTiles(type);
+  var span = getBuildingTiles(type);
   var halfFloor = Math.floor((span - 1) / 2);
   var halfCeil = Math.ceil((span - 1) / 2);
   var keys = [];
@@ -764,13 +854,13 @@ function findFreeTileNear(buildings, startGx, startGy, type) {
 
 function createDefaultVillage() {
   var v = tileToWorld(0, 0);
-  var s1 = tileToWorld(-3, -2);
-  var s2 = tileToWorld(3, -2);
-  var w1 = tileToWorld(-2, 2);
-  var w2 = tileToWorld(-1, 2);
-  var w3 = tileToWorld(0, 2);
-  var w4 = tileToWorld(1, 2);
-  var w5 = tileToWorld(2, 2);
+  var s1 = tileToWorld(-4, -2);
+  var s2 = tileToWorld(4, -2);
+  var w1 = tileToWorld(-2, 3);
+  var w2 = tileToWorld(-1, 3);
+  var w3 = tileToWorld(0, 3);
+  var w4 = tileToWorld(1, 3);
+  var w5 = tileToWorld(2, 3);
   return {
     buildings: [
       { type: 'ncvault', level: 1, x: v.x, y: v.y },
@@ -810,10 +900,6 @@ function normalizeVillage(raw) {
     }
     outBuildings.push(cand);
   }
-  if (!outBuildings.some(function(x) { return x.type === 'ncvault'; })) {
-    var vaultSpot = findFreeTileNear(outBuildings, 0, 0, 'ncvault');
-    outBuildings.unshift({ type: 'ncvault', level: 1, x: vaultSpot.x, y: vaultSpot.y });
-  }
   var army = {};
   if (raw.army && typeof raw.army === 'object') {
     for (var k in TROOP_STATS) {
@@ -826,7 +912,6 @@ function normalizeVillage(raw) {
   return { buildings: outBuildings, army: army };
 }
 
-// Komşu duvarları (N, S, E, W) bulup tam bir hizada, birleşik sur hatları çizer
 function getWallNeighbors(b, allBuildings) {
   var t = worldToTile(b.x, b.y);
   var res = { n: false, s: false, e: false, w: false };
@@ -845,51 +930,52 @@ function getWallNeighbors(b, allBuildings) {
   return res;
 }
 
+// 132x132 (3x3 kare) NC Kasası, 88x88 (2x2 kare) Şahi Topu, 44x44 (1x1 kare) Kale Duvarı
 function getBuildingSVG(type, level, neighbors) {
   level = level || 1;
   if (type === 'ncvault') {
-    return '<svg class="b-svg" viewBox="0 0 110 110">' +
-      '<ellipse cx="55" cy="96" rx="44" ry="11" fill="rgba(0,0,0,0.38)"/>' +
-      '<polygon points="15,48 55,16 95,48" fill="#1e3a8a" stroke="#0f172a" stroke-width="2.5"/>' +
-      '<polygon points="22,48 55,23 88,48" fill="#2563eb"/>' +
-      '<circle cx="55" cy="14" r="7" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>' +
-      '<rect x="20" y="48" width="70" height="44" rx="5" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>' +
-      '<rect x="25" y="45" width="60" height="6" rx="2" fill="#d97706"/>' +
-      '<rect x="20" y="88" width="70" height="5" rx="2" fill="#94a3b8"/>' +
-      '<rect x="26" y="55" width="7" height="31" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>' +
-      '<rect x="77" y="55" width="7" height="31" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>' +
-      '<circle cx="55" cy="70" r="14" fill="#334155" stroke="#f59e0b" stroke-width="3"/>' +
-      '<circle cx="55" cy="70" r="9" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>' +
-      '<circle cx="55" cy="70" r="4" fill="#fbbf24"/>' +
-      '<line x1="55" y1="61" x2="55" y2="79" stroke="#fbbf24" stroke-width="2"/>' +
-      '<line x1="46" y1="70" x2="64" y2="70" stroke="#fbbf24" stroke-width="2"/>' +
-      '<text x="55" y="41" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fde68a">NC KASASI</text>' +
+    return '<svg class="b-svg" viewBox="0 0 132 132">' +
+      '<ellipse cx="66" cy="116" rx="54" ry="12" fill="rgba(0,0,0,0.38)"/>' +
+      '<polygon points="18,58 66,18 114,58" fill="#1e3a8a" stroke="#0f172a" stroke-width="2.5"/>' +
+      '<polygon points="26,58 66,26 106,58" fill="#2563eb"/>' +
+      '<circle cx="66" cy="16" r="8" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>' +
+      '<rect x="22" y="58" width="88" height="52" rx="6" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>' +
+      '<rect x="28" y="54" width="76" height="7" rx="2" fill="#d97706"/>' +
+      '<rect x="22" y="105" width="88" height="6" rx="2" fill="#94a3b8"/>' +
+      '<rect x="29" y="66" width="9" height="36" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>' +
+      '<rect x="94" y="66" width="9" height="36" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.2"/>' +
+      '<circle cx="66" cy="84" r="16" fill="#334155" stroke="#f59e0b" stroke-width="3"/>' +
+      '<circle cx="66" cy="84" r="10.5" fill="#64748b" stroke="#0f172a" stroke-width="1.5"/>' +
+      '<circle cx="66" cy="84" r="4.5" fill="#fbbf24"/>' +
+      '<line x1="66" y1="73" x2="66" y2="95" stroke="#fbbf24" stroke-width="2"/>' +
+      '<line x1="55" y1="84" x2="77" y2="84" stroke="#fbbf24" stroke-width="2"/>' +
+      '<text x="66" y="48" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fde68a">NC KASASI</text>' +
     '</svg>';
   }
   if (type === 'shahi') {
     var isTier2 = level >= 3;
     var bodyFill = isTier2 ? '#37474f' : '#5d4037';
     var trimFill = isTier2 ? '#ffca28' : '#ffb300';
-    return '<svg class="b-svg" viewBox="0 0 100 100">' +
-      '<ellipse cx="50" cy="86" rx="34" ry="9" fill="rgba(0,0,0,0.42)"/>' +
-      '<polygon points="24,82 36,56 64,56 76,82" fill="#4e342e" stroke="#261610" stroke-width="2"/>' +
-      '<circle cx="50" cy="56" r="22" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<g class="shahi-rotator">' +
-        '<rect x="28" y="43" width="54" height="24" rx="7" fill="' + bodyFill + '" stroke="#111" stroke-width="2.5"/>' +
-        '<rect x="34" y="42" width="6" height="26" rx="2" fill="' + trimFill + '"/>' +
-        '<rect x="52" y="42" width="6" height="26" rx="2" fill="' + trimFill + '"/>' +
-        '<ellipse cx="82" cy="55" rx="5" ry="12" fill="#212121" stroke="#000" stroke-width="2"/>' +
-        '<ellipse cx="82" cy="55" rx="2.5" ry="7" fill="#ff6d00"/>' +
-        '<circle cx="34" cy="39" r="4" fill="#ff9800"/>' +
+    return '<svg class="b-svg" viewBox="0 0 88 88">' +
+      '<ellipse cx="44" cy="76" rx="30" ry="8" fill="rgba(0,0,0,0.42)"/>' +
+      '<polygon points="20,72 31,48 57,48 68,72" fill="#4e342e" stroke="#261610" stroke-width="2"/>' +
+      '<circle cx="44" cy="48" r="19" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
+      '<g class="shahi-rotator" style="transform-origin:44px 48px">' +
+        '<rect x="24" y="37" width="48" height="21" rx="6" fill="' + bodyFill + '" stroke="#111" stroke-width="2.2"/>' +
+        '<rect x="30" y="36" width="5.5" height="23" rx="2" fill="' + trimFill + '"/>' +
+        '<rect x="45" y="36" width="5.5" height="23" rx="2" fill="' + trimFill + '"/>' +
+        '<ellipse cx="72" cy="47.5" rx="4.5" ry="10.5" fill="#212121" stroke="#000" stroke-width="2"/>' +
+        '<ellipse cx="72" cy="47.5" rx="2.2" ry="6" fill="#ff6d00"/>' +
+        '<circle cx="30" cy="33" r="3.5" fill="#ff9800"/>' +
       '</g>' +
-      '<circle cx="28" cy="80" r="11" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<circle cx="28" cy="80" r="5" fill="#ffb300"/>' +
-      '<circle cx="72" cy="80" r="11" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
-      '<circle cx="72" cy="80" r="5" fill="#ffb300"/>' +
+      '<circle cx="24" cy="70" r="9.5" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
+      '<circle cx="24" cy="70" r="4.2" fill="#ffb300"/>' +
+      '<circle cx="64" cy="70" r="9.5" fill="#3e2723" stroke="#1b0e0a" stroke-width="2"/>' +
+      '<circle cx="64" cy="70" r="4.2" fill="#ffb300"/>' +
     '</svg>';
   }
 
-  // CoC tarzı kesintisiz, tek hizalı sur çizimi (44x44 kareye tam oturur, taşmalar komşuya birleşir)
+  // Tam 1 kareye (44x44) sığan duvar + komşulara birleşik sur hatları
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var wTier4 = level >= 4;
   var mainCol = wTier4 ? '#546e7a' : '#8d6e63';
@@ -899,7 +985,6 @@ function getBuildingSVG(type, level, neighbors) {
 
   var svg = '<svg class="b-svg" viewBox="0 0 44 44">';
 
-  // Yatay uzantı (sol veya sağ komşu varsa tam 0..44 genişliğinde kesintisiz hat)
   if (nb.w || nb.e) {
     var hx1 = nb.w ? 0 : 12;
     var hx2 = nb.e ? 44 : 32;
@@ -911,7 +996,6 @@ function getBuildingSVG(type, level, neighbors) {
     svg += '<line x1="' + hx1 + '" y1="31" x2="' + hx2 + '" y2="31" stroke="' + darkCol + '" stroke-width="2"/>';
   }
 
-  // Dikey uzantı (üst veya alt komşu varsa tam 0..44 yüksekliğinde kesintisiz hat)
   if (nb.n || nb.s) {
     var vy1 = nb.n ? 0 : 12;
     var vy2 = nb.s ? 44 : 32;
@@ -923,11 +1007,9 @@ function getBuildingSVG(type, level, neighbors) {
     svg += '<line x1="31" y1="' + vy1 + '" x2="31" y2="' + vy2 + '" stroke="' + darkCol + '" stroke-width="2"/>';
   }
 
-  // Orta kilit / köşe bloğu (tek duvar veya kesişim noktası)
   svg += '<rect x="11" y="11" width="22" height="22" rx="4" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="2.2"/>';
   svg += '<rect x="14" y="14" width="16" height="16" rx="2.5" fill="' + topCol + '" opacity="0.55"/>';
   svg += '<circle cx="22" cy="22" r="4.5" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.5"/>';
-
   svg += '</svg>';
   return svg;
 }
@@ -1021,9 +1103,8 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   if (!data || !data.range) return;
   var ring = document.createElement('div');
   ring.className = 'range-ring' + (b.type === 'wall' ? ' wall-ring' : '');
-  var visualY = b.y - getBuildingSize(b.type).h * 0.5;
   ring.style.left = b.x + 'px';
-  ring.style.top = visualY + 'px';
+  ring.style.top = b.y + 'px';
   ring.style.width = (data.range * 2) + 'px';
   ring.style.height = (data.range * 2) + 'px';
   mapEl.appendChild(ring);
@@ -1040,6 +1121,111 @@ function refreshAllWallSVGs(buildings, mapEl) {
   }
 }
 
+// Alttan seçili yapı türünü (duvar / şahi / kasa) haritadaki kareye yerleştirir
+function tryPlaceFromStashAtWorld(worldX, worldY, type) {
+  if (!editMode || !type) return false;
+  var stashIdx = -1;
+  for (var i = 0; i < editorStash.length; i++) {
+    if (editorStash[i].type === type) { stashIdx = i; break; }
+  }
+  if (stashIdx === -1) {
+    showToast('Altta bu yapıdan kalmadı!', 'error');
+    return false;
+  }
+  var snapped = snapToGrid(worldX, worldY, type);
+  if (!isPlacementValid(currentVillage.buildings, { type: type, gx: snapped.gx, gy: snapped.gy }, -1)) {
+    return false;
+  }
+  var item = editorStash.splice(stashIdx, 1)[0];
+  currentVillage.buildings.push({ type: type, level: item.level || 1, x: snapped.x, y: snapped.y });
+  activeRingIdx = currentVillage.buildings.length - 1;
+  renderHomeVillage();
+  renderEditorDock();
+  scheduleVillageSave();
+  return true;
+}
+
+// Sahadaki tüm yapıları alttaki envantere (editorStash) kaldırıp sıfırdan tasarım yapmayı sağlar
+function clearVillageToStash() {
+  if (!editMode) return;
+  if (currentVillage.buildings.length === 0) {
+    showToast('Saha zaten boş, alttan seçip yerleştirebilirsin!', 'success');
+    return;
+  }
+  for (var i = 0; i < currentVillage.buildings.length; i++) {
+    var b = currentVillage.buildings[i];
+    editorStash.push({ type: b.type, level: b.level || 1 });
+  }
+  currentVillage.buildings = [];
+  activeRingIdx = null;
+  if (!selectedStashType) {
+    selectedStashType = editorStash.some(function(x) { return x.type === 'wall'; })
+      ? 'wall'
+      : (editorStash[0] ? editorStash[0].type : null);
+  }
+  renderHomeVillage();
+  renderEditorDock();
+  showToast('Tüm yapılar kaldırıldı! Alttan seçip sıfırdan diz.', 'success');
+}
+
+// Düzenleme modundan çıkarken kalan envanter parçalarını otomatik boş karelere yerleştirir
+function flushStashToVillage() {
+  while (editorStash.length > 0) {
+    var item = editorStash.shift();
+    var spot = findFreeTileNear(currentVillage.buildings, 0, 0, item.type);
+    currentVillage.buildings.push({ type: item.type, level: item.level || 1, x: spot.x, y: spot.y });
+  }
+  selectedStashType = null;
+}
+
+function renderEditorDock() {
+  var dock = document.getElementById('coc-editor-dock');
+  var strip = document.getElementById('coc-stash-strip');
+  var hint = document.getElementById('coc-editor-hint');
+  if (!dock || !strip) return;
+  dock.classList.toggle('active', editMode);
+  if (!editMode) return;
+
+  var order = ['wall', 'shahi', 'ncvault'];
+  var counts = { wall: 0, shahi: 0, ncvault: 0 };
+  for (var i = 0; i < editorStash.length; i++) {
+    var t = editorStash[i].type;
+    if (counts[t] !== undefined) counts[t]++;
+  }
+
+  if (hint) {
+    if (selectedStashType === 'wall') {
+      hint.textContent = '🏯 DUVAR ÇİZME: Kareye dokun veya sürükle (' + counts.wall + ' duvar kaldı)';
+    } else if (selectedStashType) {
+      var dSel = BUILDING_DATA[selectedStashType];
+      hint.textContent = (dSel ? dSel.icon + ' ' + dSel.name : 'Yapı') + ' seçili: Haritada kareye dokun veya mevcut yapıyı sürükle';
+    } else {
+      hint.textContent = '📐 KÖY DÜZENLEME: Yapıları sürükle, "Hepsini Kaldır" ile sıfırla';
+    }
+  }
+
+  var html = '';
+  for (var o = 0; o < order.length; o++) {
+    var type = order[o];
+    var d = BUILDING_DATA[type];
+    var cnt = counts[type];
+    var span = getBuildingTiles(type);
+    var isSel = (selectedStashType === type);
+    html += '<button class="coc-stash-card' + (isSel ? ' selected' : '') + (cnt <= 0 ? ' empty' : '') + '" onclick="selectStashType(\'' + type + '\')">' +
+      '<span class="sc-cnt">x' + cnt + '</span>' +
+      '<span class="sc-ic">' + d.icon + '</span>' +
+      '<span class="sc-nm">' + d.name.replace('Osmanlı ', '') + '</span>' +
+      '<span class="sc-sz">' + span + 'x' + span + ' kare</span>' +
+    '</button>';
+  }
+  strip.innerHTML = html;
+}
+
+function selectStashType(type) {
+  selectedStashType = (selectedStashType === type) ? null : type;
+  renderEditorDock();
+}
+
 function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
   var dragging = false;
   var pointerId = null;
@@ -1048,7 +1234,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
   var grabOffsetY = 0;
 
   function ensureFootprint(type, valid) {
-    var span = (type === 'wall') ? 1 : getBuildingTiles(type);
+    var span = getBuildingTiles(type);
     if (!footprintEl) {
       footprintEl = document.createElement('div');
       footprintEl.className = 'coc-footprint-box';
@@ -1062,12 +1248,10 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
 
   function updateFootprintAt(b, valid) {
     ensureFootprint(b.type, valid);
-    var span = (b.type === 'wall') ? 1 : getBuildingTiles(b.type);
+    var span = getBuildingTiles(b.type);
     var pxSize = span * TILE_SIZE;
-    var sz = getBuildingSize(b.type);
-    var centerY = b.y - sz.h * 0.5;
     footprintEl.style.left = (b.x - pxSize / 2) + 'px';
-    footprintEl.style.top = (centerY - pxSize / 2) + 'px';
+    footprintEl.style.top = (b.y - pxSize / 2) + 'px';
     footprintEl.classList.toggle('invalid', !valid);
   }
 
@@ -1103,7 +1287,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
     var targetX = pt.x + grabOffsetX;
     var targetY = pt.y + grabOffsetY;
 
-    var maxBound = GRID_HALF * TILE_SIZE + 40;
+    var maxBound = GRID_HALF * TILE_SIZE;
     var clampedX = Math.max(MAP_W / 2 - maxBound, Math.min(MAP_W / 2 + maxBound, targetX));
     var clampedY = Math.max(MAP_H / 2 - maxBound, Math.min(MAP_H / 2 + maxBound, targetY));
 
@@ -1242,15 +1426,25 @@ function drawVillage(mapEl, buildings, options) {
 function toggleEditMode() {
   editMode = !editMode;
   var btn = document.getElementById('btn-edit-mode');
+  var homeBottom = document.getElementById('home-bottom');
+  var zoomCtrl = document.getElementById('home-zoom-controls');
   if (btn) btn.classList.toggle('active-edit', editMode);
+  if (homeBottom) homeBottom.classList.toggle('hidden-by-editor', editMode);
+  if (zoomCtrl) zoomCtrl.classList.toggle('in-editor', editMode);
+
   if (!editMode) {
+    flushStashToVillage();
     activeRingIdx = null;
+    isPaintingWalls = false;
     scheduleVillageSave();
     showToast('Köy yerleşimi kaydedildi!', 'success');
   } else {
-    showToast('Düzenleme açık: Binaları sürükle, dokunarak menzil gör!', 'success');
+    editorStash = [];
+    selectedStashType = null;
+    showToast('Düzenleme açık: "Hepsini Kaldır" ile sıfırdan dizebilir veya sürükleyebilirsin!', 'success');
   }
   renderHomeVillage();
+  renderEditorDock();
 }
 
 function openBuildModal() {
@@ -1261,11 +1455,13 @@ function openBuildModal() {
   for (var type in BUILDING_DATA) {
     var d = BUILDING_DATA[type];
     if (d.hiddenInBuild) continue;
-    var count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length;
+    var stashCnt = editorStash.filter(function(x) { return x.type === type; }).length;
+    var count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length + stashCnt;
     var canAfford = currentNC >= d.buildCost && count < d.maxCount;
+    var span = getBuildingTiles(type);
     var statText = type === 'shahi'
-      ? ('Hasar: ' + d.baseDmg + ' | Menzil: ' + d.range + 'px')
-      : 'Kale savunma suru';
+      ? ('Alan: ' + span + 'x' + span + ' kare | Hasar: ' + d.baseDmg)
+      : ('Alan: ' + span + 'x' + span + ' kare | Sur');
     html += '<div class="train-row">' +
       '<div class="tr-icon">' + d.icon + '</div>' +
       '<div class="tr-info">' +
@@ -1282,16 +1478,23 @@ function openBuildModal() {
 function buildNewBuilding(type) {
   var d = BUILDING_DATA[type];
   if (!d) return;
-  var count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length;
+  var stashCnt = editorStash.filter(function(x) { return x.type === type; }).length;
+  var count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length + stashCnt;
   if (count >= d.maxCount) { showToast('Bu yapıdan maksimum sayıya ulaştın!', 'error'); return; }
   if (currentNC < d.buildCost) { showToast('Yeterli NC yok!', 'error'); return; }
 
-  var spot = findFreeTileNear(currentVillage.buildings, 0, 2, type);
   currentNC -= d.buildCost;
-  currentVillage.buildings.push({ type: type, level: 1, x: spot.x, y: spot.y });
-  activeRingIdx = currentVillage.buildings.length - 1;
+  if (editMode) {
+    editorStash.push({ type: type, level: 1 });
+    selectedStashType = type;
+    renderEditorDock();
+  } else {
+    var spot = findFreeTileNear(currentVillage.buildings, 0, 3, type);
+    currentVillage.buildings.push({ type: type, level: 1, x: spot.x, y: spot.y });
+    activeRingIdx = currentVillage.buildings.length - 1;
+    renderHomeVillage();
+  }
   updateHomeHUD();
-  renderHomeVillage();
   scheduleVillageSave();
   openBuildModal();
   showToast(d.name + ' inşa edildi!', 'success');
@@ -1328,7 +1531,7 @@ function openBuildingModal(idx) {
   } else if (b.type === 'shahi') {
     document.getElementById('mb-stat').textContent = 'Hasar: ' + getBuildingDmg(b.type, lvl) + ' | Menzil: ' + d.range + 'px';
   } else {
-    document.getElementById('mb-stat').textContent = 'Kale savunma suru';
+    document.getElementById('mb-stat').textContent = '1x1 Kare Kale Duvarı';
   }
   document.getElementById('mb-next-hp').textContent = cost ? (nextHp + ' HP') : 'Maksimum Seviye';
 
@@ -1422,6 +1625,9 @@ function getVillageLevel() {
   for (var i = 0; i < currentVillage.buildings.length; i++) {
     sum += (currentVillage.buildings[i].level || 1);
   }
+  for (var j = 0; j < editorStash.length; j++) {
+    sum += (editorStash[j].level || 1);
+  }
   return Math.max(1, sum);
 }
 
@@ -1488,14 +1694,19 @@ function saveVillageNow() {
   if (!currentUser) return Promise.resolve();
   isSavingVillage = true;
   savedVillageLockUntil = Date.now() + 2500;
-  var cleanBuildings = currentVillage.buildings.map(function(b) {
+  var combined = currentVillage.buildings.map(function(b) {
     return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
   });
+  for (var i = 0; i < editorStash.length; i++) {
+    var st = editorStash[i];
+    var spot = findFreeTileNear(combined, 0, 0, st.type);
+    combined.push({ type: st.type, level: st.level || 1, x: Math.round(spot.x), y: Math.round(spot.y) });
+  }
   return db.collection('users').doc(currentUser.uid).set({
     balance: currentNC,
     nc: currentNC,
     trophies: currentTrophies,
-    village: { buildings: cleanBuildings, army: currentVillage.army || { janissary: 6 } },
+    village: { buildings: combined, army: currentVillage.army || { janissary: 6 } },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true }).then(function() {
     isSavingVillage = false;
@@ -1510,6 +1721,7 @@ function exitGame() {
   isReturningToHome = true;
   clearInterval(timerId);
   if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
+  flushStashToVillage();
   saveVillageNow().finally(function() {
     window.location.replace('user.html');
   });
@@ -1716,11 +1928,11 @@ function getFallbackEnemy() {
   var vil = {
     buildings: [
       { type: 'ncvault', level: 1, x: tileToWorld(0, 0).x, y: tileToWorld(0, 0).y },
-      { type: 'shahi',   level: 1, x: tileToWorld(-2, -2).x, y: tileToWorld(-2, -2).y },
-      { type: 'shahi',   level: 1, x: tileToWorld(2, -2).x, y: tileToWorld(2, -2).y },
-      { type: 'wall',    level: 1, x: tileToWorld(-1, 2).x, y: tileToWorld(-1, 2).y },
-      { type: 'wall',    level: 1, x: tileToWorld(0, 2).x, y: tileToWorld(0, 2).y },
-      { type: 'wall',    level: 1, x: tileToWorld(1, 2).x, y: tileToWorld(1, 2).y }
+      { type: 'shahi',   level: 1, x: tileToWorld(-3, -2).x, y: tileToWorld(-3, -2).y },
+      { type: 'shahi',   level: 1, x: tileToWorld(3, -2).x, y: tileToWorld(3, -2).y },
+      { type: 'wall',    level: 1, x: tileToWorld(-1, 3).x, y: tileToWorld(-1, 3).y },
+      { type: 'wall',    level: 1, x: tileToWorld(0, 3).x, y: tileToWorld(0, 3).y },
+      { type: 'wall',    level: 1, x: tileToWorld(1, 3).x, y: tileToWorld(1, 3).y }
     ],
     army: { janissary: 6 }
   };
@@ -2053,7 +2265,7 @@ function onBuildingDestroyed(b) {
     battle.earnedNC += rest;
     spawnDmgText(b.x, b.y - 20, rest, true);
   }
-  spawnExplosion(b.x, b.y - 24);
+  spawnExplosion(b.x, b.y - 12);
   var mapEl = document.getElementById('battle-map');
   if (mapEl) {
     var bEl = mapEl.querySelector('.building[data-idx="' + b.idx + '"]');
@@ -2071,8 +2283,7 @@ function selectTroopTarget(tr) {
   for (var j = 0; j < battle.buildings.length; j++) {
     var b = battle.buildings[j];
     if (b.destroyed) continue;
-    var aimY = b.y + 4;
-    var dist = Math.hypot(b.x - tr.x, aimY - tr.y);
+    var dist = Math.hypot(b.x - tr.x, b.y - tr.y);
     if (b.type === 'shahi' || b.type === 'ncvault') {
       var prio = (b.type === 'shahi') ? 0.72 : 0.85;
       var score = dist * prio;
@@ -2091,10 +2302,8 @@ function selectTroopTarget(tr) {
 }
 
 function getMoveVectorWithWallAvoidance(tr, target) {
-  var aimX = target.x;
-  var aimY = target.y + 4;
-  var dx = aimX - tr.x;
-  var dy = aimY - tr.y;
+  var dx = target.x - tr.x;
+  var dy = target.y - tr.y;
   var dist = Math.hypot(dx, dy) || 1;
   var vx = dx / dist;
   var vy = dy / dist;
@@ -2103,9 +2312,9 @@ function getMoveVectorWithWallAvoidance(tr, target) {
     var wb = battle.buildings[w];
     if (wb.destroyed || wb.type !== 'wall') continue;
     var wdx = wb.x - tr.x;
-    var wdy = (wb.y - 16) - tr.y;
+    var wdy = wb.y - tr.y;
     var wDist = Math.hypot(wdx, wdy);
-    if (wDist < 42) {
+    if (wDist < 38) {
       var dot = (wdx * vx + wdy * vy) / Math.max(1, wDist);
       if (dot > 0.35) {
         var perpX = -vy * tr.flankDir;
@@ -2139,9 +2348,7 @@ function battleTick() {
     var target = selectTroopTarget(tr);
     if (!target) continue;
 
-    var aimX = target.x;
-    var aimY = target.y + 4;
-    var bestDist = Math.hypot(aimX - tr.x, aimY - tr.y);
+    var bestDist = Math.hypot(target.x - tr.x, target.y - tr.y);
 
     if (bestDist <= tr.range) {
       tr.el.classList.add('attacking');
@@ -2150,8 +2357,8 @@ function battleTick() {
         var prevHp = target.hp;
         target.hp -= tr.dmg;
         var actualDmg = Math.max(0, Math.min(prevHp, tr.dmg));
-        spawnSpark(target.x, target.y - 26);
-        spawnDmgText(target.x, target.y - 26, tr.dmg, false);
+        spawnSpark(target.x, target.y - 14);
+        spawnDmgText(target.x, target.y - 14, tr.dmg, false);
         if (target.type === 'ncvault') {
           collectVaultNCOnHit(target, actualDmg);
         }
@@ -2195,7 +2402,7 @@ function battleTick() {
     }
 
     if (nearTroop) {
-      var aimDeg = Math.atan2(nearTroop.y - (defB.y - 45), nearTroop.x - defB.x) * 180 / Math.PI;
+      var aimDeg = Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) * 180 / Math.PI;
       if (mapEl) {
         var rotEl = mapEl.querySelector('.building[data-idx="' + defB.idx + '"] .shahi-rotator');
         if (rotEl) rotEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
@@ -2359,7 +2566,7 @@ function applyUserSnapshot(d) {
     currentNC = getUserNC(d);
     currentTrophies = getUserTrophies(d);
   }
-  if (d.village && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil && (!battle || battle.ended)) {
+  if (d.village && !editMode && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil && (!battle || battle.ended)) {
     currentVillage = normalizeVillage(d.village);
     renderHomeVillage();
   }
