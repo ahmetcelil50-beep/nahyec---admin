@@ -7,7 +7,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #17300e; user-select: none; touch-action: none; color: #fff; }
+html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #16301b; user-select: none; touch-action: none; color: #fff; }
 
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; overflow: hidden; z-index: 100; }
 .screen.active { display: flex; }
@@ -18,25 +18,25 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
   transform-origin: center center;
   background:
-    linear-gradient(135deg, rgba(163, 214, 92, 0.35) 0%, transparent 45%),
-    linear-gradient(315deg, rgba(46, 125, 50, 0.35) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 48%, #7ec843 0%, #5ea82e 42%, #43821e 78%, #2e5e13 100%);
+    radial-gradient(ellipse at 50% 50%, rgba(168, 214, 92, 0.42) 0%, rgba(132, 188, 68, 0.25) 45%, rgba(44, 108, 46, 0.55) 78%, rgba(21, 56, 28, 0.92) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 16px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px, transparent 2px, transparent 16px),
+    linear-gradient(180deg, #8ec652 0%, #78b33e 52%, #599429 100%);
   overflow: hidden; will-change: transform;
 }
 .map::before {
-  content: ''; position: absolute; inset: 0;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.025) 0px,
-    rgba(255, 255, 255, 0.025) 2px,
-    transparent 2px,
-    transparent 24px
-  );
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 1340px; height: 960px; transform: translate(-50%, -50%);
+  border-radius: 36px;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(182, 224, 104, 0.35) 0%, rgba(136, 192, 72, 0.14) 65%, rgba(72, 132, 42, 0.28) 100%);
+  border: 5px solid rgba(92, 152, 52, 0.45);
+  box-shadow: inset 0 0 38px rgba(45, 95, 28, 0.28), 0 0 28px rgba(24, 64, 26, 0.35);
   pointer-events: none;
 }
 .map::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%);
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(10, 28, 14, 0.48) 100%);
 }
 
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
@@ -122,6 +122,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 
 .tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); z-index: 8; }
+.tree.removable { pointer-events: auto; cursor: pointer; transition: transform 0.15s, filter 0.15s; }
+.tree.removable:hover { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) brightness(1.08); }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
 .troop { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); transition: filter 0.2s; }
@@ -259,6 +261,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .modal-box .m-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 .modal-box .m-btn.secondary { background: linear-gradient(180deg, #455a64, #263238); box-shadow: 0 4px 0 #1a2327; margin-top: 6px; }
 .modal-box .m-btn.secondary:active { box-shadow: 0 2px 0 #1a2327; }
+.modal-box .m-btn.danger { background: linear-gradient(180deg, #e53935, #8e0000); box-shadow: 0 4px 0 #4a0000; }
 
 .train-row { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.45); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.09); }
 .train-row .tr-icon { font-size: 26px; }
@@ -431,6 +434,18 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-tree">
+  <div class="modal-box">
+    <div class="micon">🌲</div>
+    <div class="mtitle" id="mt-title">Orman Ağacı</div>
+    <div class="msub">Köy çevresindeki ağaçları kaldırabilirsin</div>
+    <div class="mrow"><span class="lbl">Durum</span><span class="val green">Kaldırılabilir</span></div>
+    <div class="mrow"><span class="lbl">Maliyet</span><span class="val gold">Ücretsiz</span></div>
+    <button class="m-btn danger" onclick="confirmRemoveTree()">🪓 AĞACI KALDIR</button>
+    <button class="m-btn secondary" onclick="closeModal('modal-tree')">Kapat</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-building">
   <div class="modal-box">
     <div class="micon" id="mb-icon">🏦</div>
@@ -536,7 +551,8 @@ var auth = firebase.auth();
 var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
-var currentVillage = { buildings: [], army: { janissary: 6 } };
+var currentVillage = { buildings: [], army: { janissary: 6 }, removedTrees: [] };
+var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
 var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
@@ -547,6 +563,23 @@ var MAP_W = 1800, MAP_H = 1350;
 var TILE_SIZE = 24;
 var GRID_MIN = -26;
 var GRID_MAX = 25;
+
+var DEFAULT_TREES = [
+  { id: 't1',  x: 115,  y: 155,  s: 74, v: 0 },
+  { id: 't2',  x: 245,  y: 110,  s: 66, v: 1 },
+  { id: 't3',  x: 390,  y: 95,   s: 70, v: 0 },
+  { id: 't4',  x: 1410, y: 95,   s: 68, v: 1 },
+  { id: 't5',  x: 1555, y: 125,  s: 74, v: 0 },
+  { id: 't6',  x: 1685, y: 215,  s: 78, v: 1 },
+  { id: 't7',  x: 1715, y: 520,  s: 72, v: 0 },
+  { id: 't8',  x: 1710, y: 840,  s: 76, v: 1 },
+  { id: 't9',  x: 1670, y: 1185, s: 80, v: 0 },
+  { id: 't10', x: 1530, y: 1255, s: 70, v: 1 },
+  { id: 't11', x: 265,  y: 1245, s: 72, v: 1 },
+  { id: 't12', x: 115,  y: 1175, s: 76, v: 0 },
+  { id: 't13', x: 85,   y: 830,  s: 70, v: 1 },
+  { id: 't14', x: 90,   y: 510,  s: 74, v: 0 }
+];
 
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
@@ -895,7 +928,8 @@ function createDefaultVillage() {
       { type: 'wall',    level: 1, x: w4.x, y: w4.y },
       { type: 'wall',    level: 1, x: w5.x, y: w5.y }
     ],
-    army: { janissary: 6 }
+    army: { janissary: 6 },
+    removedTrees: []
   };
 }
 
@@ -932,7 +966,8 @@ function normalizeVillage(raw) {
   if (!army.janissary && Object.keys(army).length === 0) {
     army.janissary = 6;
   }
-  return { buildings: outBuildings, army: army };
+  var removedTrees = Array.isArray(raw.removedTrees) ? raw.removedTrees.filter(function(id) { return typeof id === 'string'; }) : [];
+  return { buildings: outBuildings, army: army, removedTrees: removedTrees };
 }
 
 function getWallNeighbors(b, allBuildings) {
@@ -1006,7 +1041,6 @@ function getBuildingSVG(type, level, neighbors) {
       svg += '<circle cx="36" cy="36" r="30" fill="rgba(251,191,36,0.14)"/>';
     }
     svg += '<ellipse cx="36" cy="62" rx="31" ry="8" fill="rgba(0,0,0,0.45)"/>';
-    // Kaide
     svg += '<polygon points="8,53 36,66 64,53 64,46 36,59 8,46" fill="' + vs.dark + '" stroke="#090d16" stroke-width="1.6"/>';
     if (vs.carpet) {
       svg += '<polygon points="22,50 36,56 50,50 36,44" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1"/>';
@@ -1023,10 +1057,8 @@ function getBuildingSVG(type, level, neighbors) {
         svg += '<circle cx="45" cy="55.5" r="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
       }
     }
-    // Kasa gövdesi
     svg += '<rect x="16" y="21" width="40" height="25" rx="4" fill="' + vs.body + '" stroke="' + vs.dark + '" stroke-width="1.8"/>';
     svg += '<rect x="19.5" y="24.5" width="33" height="18.5" rx="2.5" fill="' + vs.badgeBg + '" stroke="' + vs.gold + '" stroke-width="1.7"/>';
-    // Üst detaylar (kubbe / kristal / taç)
     if (vs.dome === 'gold') {
       svg += '<path d="M23,21 Q36,11 49,21 Z" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
     } else if (vs.dome === 'redGold') {
@@ -1064,12 +1096,10 @@ function getBuildingSVG(type, level, neighbors) {
     if (ss.carpet) {
       svg2 += '<polygon points="12,35.5 24,40.8 36,35.5 24,30.2" fill="#991b1b" stroke="' + (ss.carpet === 'redGold' ? ss.trim : '#f59e0b') + '" stroke-width="0.9"/>';
     }
-    // Kundak & tekerlekler
     svg2 += '<circle cx="13" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/>';
     svg2 += '<circle cx="13" cy="33" r="1.8" fill="#111827"/>';
     svg2 += '<circle cx="35" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/>';
     svg2 += '<circle cx="35" cy="33" r="1.8" fill="#111827"/>';
-    // Dönen namlu
     svg2 += '<g class="shahi-rotator" style="transform-origin:24px 23px">';
       svg2 += '<rect x="11" y="17.5" width="24" height="11.5" rx="3.5" fill="' + ss.barrel + '" stroke="#090d16" stroke-width="1.5"/>';
       svg2 += '<rect x="15" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
@@ -1087,7 +1117,6 @@ function getBuildingSVG(type, level, neighbors) {
     return svg2;
   }
 
-  // Duvar (Lv.1 - Lv.10) + birleşim hatları
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var ws = getWallTierStyle(level);
   var svg3 = '<svg class="b-svg" viewBox="0 0 24 24">';
@@ -1145,28 +1174,70 @@ function getRockSVG(variant) {
   '</svg>';
 }
 
-function populateMapScenery(mapEl) {
+function openTreeModal(treeId) {
+  selectedTreeId = treeId;
+  var titleEl = document.getElementById('mt-title');
+  if (titleEl) titleEl.textContent = 'Orman Ağacı';
+  document.getElementById('modal-tree').classList.add('active');
+}
+
+function confirmRemoveTree() {
+  if (!selectedTreeId) return;
+  if (!Array.isArray(currentVillage.removedTrees)) currentVillage.removedTrees = [];
+  if (currentVillage.removedTrees.indexOf(selectedTreeId) === -1) {
+    currentVillage.removedTrees.push(selectedTreeId);
+  }
+  selectedTreeId = null;
+  closeModal('modal-tree');
+  renderHomeVillage();
+  scheduleVillageSave();
+  showToast('Ağaç kaldırıldı!', 'success');
+}
+
+function populateMapScenery(mapEl, options) {
   if (!mapEl) return;
-  var borderSpots = [
-    { type: 'tree', x: 120, y: 150, s: 72, v: 0 },
-    { type: 'tree', x: 260, y: 110, s: 64, v: 1 },
-    { type: 'rock', x: 1520, y: 130, s: 52, v: 0 },
-    { type: 'tree', x: 1680, y: 210, s: 76, v: 1 },
-    { type: 'tree', x: 110, y: 1180, s: 74, v: 1 },
-    { type: 'rock', x: 290, y: 1240, s: 56, v: 1 },
-    { type: 'tree', x: 1660, y: 1190, s: 78, v: 0 },
-    { type: 'rock', x: 1490, y: 1250, s: 50, v: 0 }
+  var opts = options || {};
+  var canRemove = !!opts.canRemoveTrees;
+  var removed = Array.isArray(opts.removedTrees) ? opts.removedTrees : [];
+
+  for (var j = 0; j < DEFAULT_TREES.length; j++) {
+    var sp = DEFAULT_TREES[j];
+    if (removed.indexOf(sp.id) !== -1) continue;
+    (function(treeItem) {
+      var el = document.createElement('div');
+      el.className = 'tree' + (canRemove ? ' removable' : '');
+      el.style.left = treeItem.x + 'px';
+      el.style.top = treeItem.y + 'px';
+      el.style.width = treeItem.s + 'px';
+      el.style.height = Math.round(treeItem.s * 1.2) + 'px';
+      el.innerHTML = getTreeSVG(treeItem.v);
+      if (canRemove) {
+        el.addEventListener('click', function(e) {
+          e.stopPropagation();
+          var vp = document.getElementById('home-viewport');
+          if (vp && vp._wasPanning && vp._wasPanning()) return;
+          openTreeModal(treeItem.id);
+        });
+      }
+      mapEl.appendChild(el);
+    })(sp);
+  }
+
+  var rockSpots = [
+    { x: 1520, y: 130, s: 52, v: 0 },
+    { x: 290,  y: 1240, s: 56, v: 1 },
+    { x: 1490, y: 1250, s: 50, v: 0 }
   ];
-  for (var j = 0; j < borderSpots.length; j++) {
-    var sp = borderSpots[j];
-    var el = document.createElement('div');
-    el.className = sp.type;
-    el.style.left = sp.x + 'px';
-    el.style.top = sp.y + 'px';
-    el.style.width = sp.s + 'px';
-    el.style.height = (sp.type === 'tree' ? Math.round(sp.s * 1.2) : Math.round(sp.s * 0.75)) + 'px';
-    el.innerHTML = sp.type === 'tree' ? getTreeSVG(sp.v) : getRockSVG(sp.v);
-    mapEl.appendChild(el);
+  for (var r = 0; r < rockSpots.length; r++) {
+    var rk = rockSpots[r];
+    var rEl = document.createElement('div');
+    rEl.className = 'rock';
+    rEl.style.left = rk.x + 'px';
+    rEl.style.top = rk.y + 'px';
+    rEl.style.width = rk.s + 'px';
+    rEl.style.height = Math.round(rk.s * 0.75) + 'px';
+    rEl.innerHTML = getRockSVG(rk.v);
+    mapEl.appendChild(rEl);
   }
 }
 
@@ -1440,7 +1511,10 @@ function drawVillage(mapEl, buildings, options) {
   var lootPerBuilding = options.lootPerBuilding || 0;
 
   mapEl.innerHTML = '';
-  populateMapScenery(mapEl);
+  populateMapScenery(mapEl, {
+    canRemoveTrees: isHome,
+    removedTrees: options.removedTrees || []
+  });
   renderCocGrid(mapEl, showGrid);
 
   for (var i = 0; i < buildings.length; i++) {
@@ -1750,7 +1824,8 @@ function renderHomeVillage() {
     interactive: true,
     showHp: false,
     showGrid: editMode,
-    isHome: true
+    isHome: true,
+    removedTrees: currentVillage.removedTrees || []
   });
 }
 
@@ -1799,7 +1874,11 @@ function saveVillageNow() {
     balance: currentNC,
     nc: currentNC,
     trophies: currentTrophies,
-    village: { buildings: combined, army: currentVillage.army || { janissary: 6 } },
+    village: {
+      buildings: combined,
+      army: currentVillage.army || { janissary: 6 },
+      removedTrees: Array.isArray(currentVillage.removedTrees) ? currentVillage.removedTrees : []
+    },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: true }).then(function() {
     isSavingVillage = false;
@@ -2027,7 +2106,8 @@ function getFallbackEnemy() {
       { type: 'wall',    level: 1, x: anchorToWorld(0,   3, 'wall').x,    y: anchorToWorld(0,   3, 'wall').y },
       { type: 'wall',    level: 1, x: anchorToWorld(1,   3, 'wall').x,    y: anchorToWorld(1,   3, 'wall').y }
     ],
-    army: { janissary: 6 }
+    army: { janissary: 6 },
+    removedTrees: []
   };
   return { uid: 'bot_nahyec_outpost', name: '⚔️ Osmanlı Karakolu', trophies: 120, nc: botBal, shieldMin: 0, village: normalizeVillage(vil), isBot: true };
 }
@@ -2117,7 +2197,8 @@ function showEnemyInSearch(enemy) {
     showHp: false,
     showGrid: false,
     isHome: false,
-    lootPerBuilding: lootNC
+    lootPerBuilding: lootNC,
+    removedTrees: enemy.village.removedTrees || []
   });
 }
 
@@ -2178,7 +2259,8 @@ function startAttackMode() {
     interactive: false,
     showHp: true,
     showGrid: false,
-    isHome: false
+    isHome: false,
+    removedTrees: currentEnemy.village.removedTrees || []
   });
 
   var bVp = document.getElementById('battle-viewport');
