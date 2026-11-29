@@ -29,17 +29,52 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   background-size: 160px 160px, 210px 210px, 120px 120px;
   pointer-events: none;
 }
-.map.edit-active-bg::before {
-  background-image:
-    linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px);
-  background-size: 48px 48px, 48px 48px;
-}
 .map::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.45) 100%);
 }
 .grass { position: absolute; width: 28px; height: 14px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.5px); opacity: 0.72; }
+
+.coc-grid-layer {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 6;
+}
+.coc-tile-cell {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.025);
+  box-sizing: border-box;
+}
+.coc-footprint-box {
+  position: absolute;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 11;
+  border: 2px solid rgba(76, 175, 80, 0.92);
+  background: rgba(76, 175, 80, 0.24);
+  box-shadow: inset 0 0 12px rgba(76, 175, 80, 0.35);
+  transition: left 0.06s ease-out, top 0.06s ease-out, background 0.12s, border-color 0.12s;
+}
+.coc-footprint-box.invalid {
+  border-color: rgba(244, 67, 54, 0.95);
+  background: rgba(244, 67, 54, 0.28);
+  box-shadow: inset 0 0 12px rgba(244, 67, 54, 0.4);
+}
+.wall-connector {
+  position: absolute;
+  pointer-events: none;
+  z-index: 13;
+  transform-origin: 0 50%;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #bf360c 0%, #8d6e63 45%, #5d4037 100%);
+  border: 1.5px solid rgba(40, 20, 10, 0.75);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+.wall-connector.tier4 {
+  background: linear-gradient(180deg, #4dd0e1 0%, #455a64 45%, #263238 100%);
+}
 
 .range-ring {
   position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
@@ -58,9 +93,9 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 
 .building { position: absolute; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.42)); z-index: 15; }
 .building.clickable { pointer-events: auto; cursor: pointer; }
-.building.edit-mode { outline: 2px dashed rgba(0, 230, 118, 0.85); border-radius: 14px; touch-action: none; }
+.building.edit-mode { outline: 2px dashed rgba(0, 230, 118, 0.85); border-radius: 14px; touch-action: none; cursor: grab; }
+.building.edit-mode.dragging { cursor: grabbing; z-index: 80; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.75)) brightness(1.12); transition: none; }
 .building.selected-ring { outline: 2px solid #ffd54f; border-radius: 14px; }
-.building.dragging { z-index: 80; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.75)) brightness(1.12); transition: none; }
 .building.destroyed { opacity: 0.15; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bPop { 0% { transform: scale(0.35) translateY(24px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
@@ -141,6 +176,9 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.error { border-color: #ff3b30; }
 .toast.success { border-color: #4caf50; }
+</style>
+</head>
+<body>
 #screen-search .search-hud { position: fixed; top: 0; left: 0; right: 0; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; z-index: 150; pointer-events: none; }
 #screen-search .search-hud > * { pointer-events: auto; }
 .back-pill { background: linear-gradient(180deg, rgba(20,10,0,0.92), rgba(0,0,0,0.95)); border-radius: 10px; padding: 8px 14px; color: white; font-weight: 900; font-size: 13px; cursor: pointer; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
@@ -478,7 +516,10 @@ var db = firebase.firestore();
 var currentUser = null, currentNC = 0, currentTrophies = 0;
 var currentVillage = null, currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
+var isDraggingBuilding = false;
 var MAP_W = 1800, MAP_H = 1350;
+var TILE_SIZE = 44;
+var GRID_HALF = 13;
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
   search: { x: 0, y: 0, scale: 1 },
@@ -495,19 +536,19 @@ var WALL_RANGE = 120;
 
 var BUILDING_DATA = {
   ncvault: {
-    icon: '🏦', name: 'NC Deposu', baseHp: 700,
+    icon: '🏦', name: 'NC Deposu', baseHp: 700, tiles: 3,
     upgradeCost: [0, 250, 550, 1000, 1750, 2800, 4200, 6200, 9000, 13000],
     buildCost: 150,
     capByLv: [2500, 5500, 10000, 17000, 27000, 42000, 62000, 90000, 130000, 200000],
     maxCount: 1, hiddenInBuild: true
   },
   shahi: {
-    icon: '💣', name: 'Şahi Topu', baseHp: 750,
+    icon: '💣', name: 'Şahi Topu', baseHp: 750, tiles: 2,
     upgradeCost: [0, 300, 650, 1150, 1900, 3000, 4600, 6800, 9800, 14000],
     buildCost: 220, baseDmg: 85, range: SHAHI_RANGE, maxCount: 20
   },
   wall: {
-    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460,
+    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
     buildCost: 75, range: WALL_RANGE, maxCount: 30
   }
@@ -525,15 +566,89 @@ function getVaultCapacity() {
 }
 
 function getBuildingSize(type) {
-  if (type === 'ncvault') return 116;
-  if (type === 'wall') return 64;
-  return 86;
+  var tiles = getBuildingTileSpan(type);
+  return tiles * TILE_SIZE;
+}
+
+function getBuildingTileSpan(type) {
+  if (type === 'ncvault') return 3;
+  if (type === 'wall') return 1;
+  return 2;
 }
 
 function getBuildingFootprintRadius(type) {
-  if (type === 'ncvault') return 74;
-  if (type === 'wall') return 36;
-  return 54;
+  return (getBuildingTileSpan(type) * TILE_SIZE) * 0.48;
+}
+
+function clampGridCoord(g) {
+  return Math.max(-GRID_HALF, Math.min(GRID_HALF, Math.round(g)));
+}
+
+function gridToWorld(gx, gy) {
+  return {
+    x: MAP_W / 2 + gx * TILE_SIZE,
+    y: MAP_H / 2 + gy * TILE_SIZE
+  };
+}
+
+function worldToGrid(wx, wy) {
+  return {
+    gx: clampGridCoord(Math.round((wx - MAP_W / 2) / TILE_SIZE)),
+    gy: clampGridCoord(Math.round((wy - MAP_H / 2) / TILE_SIZE))
+  };
+}
+
+function getOccupiedCells(gx, gy, type) {
+  var span = getBuildingTileSpan(type);
+  var startOffset = -Math.floor((span - 1) / 2);
+  var cells = [];
+  for (var dx = 0; dx < span; dx++) {
+    for (var dy = 0; dy < span; dy++) {
+      cells.push({ x: gx + startOffset + dx, y: gy + startOffset + dy });
+    }
+  }
+  return cells;
+}
+
+function isPlacementValid(existingList, movingIdx, gx, gy, type) {
+  var myCells = getOccupiedCells(gx, gy, type);
+  for (var i = 0; i < myCells.length; i++) {
+    if (Math.abs(myCells[i].x) > GRID_HALF || Math.abs(myCells[i].y) > GRID_HALF) return false;
+  }
+  for (var idx = 0; idx < existingList.length; idx++) {
+    if (idx === movingIdx) continue;
+    var other = existingList[idx];
+    var ogx = Number.isFinite(Number(other.gx)) ? Number(other.gx) : Math.round((other.ox || 0) / TILE_SIZE);
+    var ogy = Number.isFinite(Number(other.gy)) ? Number(other.gy) : Math.round((other.oy || 0) / TILE_SIZE);
+    var otherCells = getOccupiedCells(ogx, ogy, other.type);
+    for (var a = 0; a < myCells.length; a++) {
+      for (var b = 0; b < otherCells.length; b++) {
+        if (myCells[a].x === otherCells[b].x && myCells[a].y === otherCells[b].y) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function snapToValidGrid(existingList, movingIdx, targetGx, targetGy, type) {
+  var baseGx = clampGridCoord(targetGx);
+  var baseGy = clampGridCoord(targetGy);
+  if (isPlacementValid(existingList, movingIdx, baseGx, baseGy, type)) {
+    return { gx: baseGx, gy: baseGy, valid: true };
+  }
+  for (var r = 1; r <= 8; r++) {
+    for (var dx = -r; dx <= r; dx++) {
+      for (var dy = -r; dy <= r; dy++) {
+        if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+        var cgx = clampGridCoord(baseGx + dx);
+        var cgy = clampGridCoord(baseGy + dy);
+        if (isPlacementValid(existingList, movingIdx, cgx, cgy, type)) {
+          return { gx: cgx, gy: cgy, valid: true };
+        }
+      }
+    }
+  }
+  return { gx: baseGx, gy: baseGy, valid: false };
 }
 
 function applyCamera(mode) {
@@ -579,12 +694,12 @@ function initViewportPanZoom(mode, onTapMap) {
   var lastPan = null, lastPinchDist = null, movedDist = 0, downPos = null;
 
   vp.addEventListener('pointerdown', function(e) {
-    if (e.target.closest('.building.edit-mode')) return;
+    if (mode === 'home' && (editMode || isDraggingBuilding || e.target.closest('.building'))) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     movedDist = 0;
     if (pointers.size === 1) {
       lastPan = { x: e.clientX, y: e.clientY };
-      downPos = { x: e.clientX, y: e.clientY, clientX: e.clientX, clientY: e.clientY };
+      downPos = { x: e.clientX, y: e.clientY, clientX: e.clientX, y: e.clientY };
       lastPinchDist = null;
     } else if (pointers.size === 2) {
       var pts = Array.from(pointers.values());
@@ -594,6 +709,7 @@ function initViewportPanZoom(mode, onTapMap) {
   });
 
   vp.addEventListener('pointermove', function(e) {
+    if (mode === 'home' && isDraggingBuilding) return;
     if (!pointers.has(e.pointerId)) return;
     var prev = pointers.get(e.pointerId);
     var cur = { x: e.clientX, y: e.clientY };
@@ -639,7 +755,6 @@ function initViewportPanZoom(mode, onTapMap) {
     setZoom(mode, cameras[mode].scale + (e.deltaY < 0 ? 0.14 : -0.14), e.clientX, e.clientY);
   }, { passive: false });
 }
-
 function getBuildingSvg(type, lv) {
   lv = Math.min(10, Math.max(1, Number(lv) || 1));
   var tier = lv >= 10 ? 4 : (lv >= 7 ? 3 : (lv >= 4 ? 2 : 1));
@@ -731,6 +846,7 @@ var TROOP_SVGS = {
     '<path d="M33 22 Q41 14 43 5 Q37 12 32 20 Z" fill="#eceff1" stroke="#455a64" stroke-width="1.1"/>' +
     '</g></g></g></svg>'
 };
+
 function normalizeArmy(army) {
   var total = 0;
   if (army) { for (var k in army) total += (army[k] || 0); }
@@ -743,28 +859,26 @@ function normalizeBuildings(buildings) {
     buildings.forEach(function(b) {
       if (!b || !b.type) return;
       var lv = Math.min(10, Math.max(1, Number(b.level) || 1));
+      var rawOx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 0;
+      var rawOy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 0;
+      var gx = Number.isFinite(Number(b.gx)) ? clampGridCoord(Number(b.gx)) : clampGridCoord(Math.round(rawOx / TILE_SIZE));
+      var gy = Number.isFinite(Number(b.gy)) ? clampGridCoord(Number(b.gy)) : clampGridCoord(Math.round(rawOy / TILE_SIZE));
       if (b.type === 'ncvault') {
-        var rawVx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 0;
-        var rawVy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : -48;
-        list.push({ type: 'ncvault', level: lv, ox: Math.round(rawVx), oy: Math.round(rawVy) });
+        list.push({ type: 'ncvault', level: lv, gx: gx, gy: gy, ox: gx * TILE_SIZE, oy: gy * TILE_SIZE });
       } else if (b.type === 'shahi' || b.type === 'artillery' || b.type === 'cannon') {
-        var rawSx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 96;
-        var rawSy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 48;
-        list.push({ type: 'shahi', level: lv, ox: Math.round(rawSx), oy: Math.round(rawSy) });
+        list.push({ type: 'shahi', level: lv, gx: gx, gy: gy, ox: gx * TILE_SIZE, oy: gy * TILE_SIZE });
       } else if (b.type === 'wall') {
-        var rawWx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : -96;
-        var rawWy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 48;
-        list.push({ type: 'wall', level: lv, ox: Math.round(rawWx), oy: Math.round(rawWy) });
+        list.push({ type: 'wall', level: lv, gx: gx, gy: gy, ox: gx * TILE_SIZE, oy: gy * TILE_SIZE });
       }
     });
   }
   var vaultCount = list.filter(function(b) { return b.type === 'ncvault'; }).length;
-  if (vaultCount === 0) list.unshift({ type: 'ncvault', level: 1, ox: 0, oy: -48 });
+  if (vaultCount === 0) list.unshift({ type: 'ncvault', level: 1, gx: 0, gy: -1, ox: 0, oy: -TILE_SIZE });
   else if (vaultCount > 1) {
     var seenVault = false;
     list = list.filter(function(b) { if (b.type !== 'ncvault') return true; if (!seenVault) { seenVault = true; return true; } return false; });
   }
-  if (!list.some(function(b) { return b.type === 'shahi'; })) list.push({ type: 'shahi', level: 1, ox: 96, oy: 48 });
+  if (!list.some(function(b) { return b.type === 'shahi'; })) list.push({ type: 'shahi', level: 1, gx: 2, gy: 1, ox: 2 * TILE_SIZE, oy: TILE_SIZE });
   return list;
 }
 
@@ -786,7 +900,7 @@ function loadUserData() {
     var d = doc.data();
     currentNC = d.balance || 0; currentTrophies = d.trophies || 0;
     incomingAttacksCache = Array.isArray(d.incomingAttacks) ? d.incomingAttacks.slice() : [];
-    if (!editMode && !isSavingVillage && Date.now() > savedVillageLockUntil) {
+    if (!editMode && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil) {
       var parsedVil = d.village ? JSON.parse(JSON.stringify(d.village)) : getDefaultVillage();
       parsedVil.army = normalizeArmy(parsedVil.army);
       parsedVil.buildings = normalizeBuildings(parsedVil.buildings);
@@ -805,8 +919,8 @@ function loadUserData() {
 function getDefaultVillage() {
   return {
     buildings: [
-      { type: 'ncvault', level: 1, ox: 0, oy: -48 },
-      { type: 'shahi',   level: 1, ox: 96, oy: 48 }
+      { type: 'ncvault', level: 1, gx: 0, gy: -1, ox: 0, oy: -TILE_SIZE },
+      { type: 'shahi',   level: 1, gx: 2, gy: 1,  ox: 2 * TILE_SIZE, oy: TILE_SIZE }
     ],
     army: { janissary: 3 }
   };
@@ -828,7 +942,7 @@ function persistVillageNow() {
 function saveVillage() {
   if (!currentUser || !currentVillage) return;
   if (saveTimeout) clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(function() { persistVillageNow(); }, 250);
+  saveTimeout = setTimeout(function() { persistVillageNow(); }, 200);
 }
 
 function showToast(msg, type) {
@@ -859,29 +973,52 @@ function backToHome() {
   document.getElementById('search-map').innerHTML = '';
   buildHomeVillage();
 }
+function renderCocGrid(mapEl) {
+  var gridLayer = document.createElement('div');
+  gridLayer.className = 'coc-grid-layer';
+  var spanTiles = GRID_HALF * 2 + 1;
+  var totalPx = spanTiles * TILE_SIZE;
+  gridLayer.style.width = totalPx + 'px';
+  gridLayer.style.height = totalPx + 'px';
+  for (var r = 0; r < spanTiles; r++) {
+    for (var c = 0; c < spanTiles; c++) {
+      var cell = document.createElement('div');
+      cell.className = 'coc-tile-cell';
+      cell.style.left = (c * TILE_SIZE) + 'px';
+      cell.style.top = (r * TILE_SIZE) + 'px';
+      cell.style.width = TILE_SIZE + 'px';
+      cell.style.height = TILE_SIZE + 'px';
+      gridLayer.appendChild(cell);
+    }
+  }
+  mapEl.appendChild(gridLayer);
+}
 
-function resolveBuildingOverlap(existingList, movingIdx, targetOx, targetOy, type) {
-  var ox = Math.max(-720, Math.min(720, Math.round(targetOx)));
-  var oy = Math.max(-520, Math.min(520, Math.round(targetOy)));
-  var myR = getBuildingFootprintRadius(type);
-  for (var iter = 0; iter < 6; iter++) {
-    for (var i = 0; i < existingList.length; i++) {
-      if (i === movingIdx) continue;
-      var other = existingList[i];
-      var minDist = myR + getBuildingFootprintRadius(other.type);
-      var dx = ox - other.ox, dy = oy - other.oy;
-      var d = Math.hypot(dx, dy);
-      if (d < minDist) {
-        if (d < 0.001) { dx = 1; dy = 0.5; d = Math.hypot(dx, dy); }
-        var push = (minDist - d) + 2;
-        ox += (dx / d) * push;
-        oy += (dy / d) * push;
-        ox = Math.max(-720, Math.min(720, ox));
-        oy = Math.max(-520, Math.min(520, oy));
+function renderWallConnections(mapEl, bList) {
+  var cx = MAP_W / 2, cy = MAP_H / 2;
+  var walls = bList.filter(function(b) { return b.type === 'wall'; });
+  for (var i = 0; i < walls.length; i++) {
+    for (var j = i + 1; j < walls.length; j++) {
+      var w1 = walls[i], w2 = walls[j];
+      var dx = (w2.gx || 0) - (w1.gx || 0);
+      var dy = (w2.gy || 0) - (w1.gy || 0);
+      var gDist = Math.hypot(dx, dy);
+      if (gDist <= 1.5) {
+        var p1x = cx + w1.ox, p1y = cy + w1.oy - TILE_SIZE * 0.28;
+        var p2x = cx + w2.ox, p2y = cy + w2.oy - TILE_SIZE * 0.28;
+        var len = Math.hypot(p2x - p1x, p2y - p1y);
+        var ang = Math.atan2(p2y - p1y, p2x - p1x) * 180 / Math.PI;
+        var conn = document.createElement('div');
+        var maxLv = Math.max(w1.level || 1, w2.level || 1);
+        conn.className = 'wall-connector' + (maxLv >= 10 ? ' tier4' : '');
+        conn.style.left = p1x + 'px';
+        conn.style.top = (p1y - 7) + 'px';
+        conn.style.width = len + 'px';
+        conn.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+        mapEl.appendChild(conn);
       }
     }
   }
-  return { ox: Math.round(ox), oy: Math.round(oy) };
 }
 
 function renderRangeRing(mapEl, b) {
@@ -897,9 +1034,26 @@ function renderRangeRing(mapEl, b) {
   mapEl.appendChild(ring);
 }
 
+function updateFootprintIndicator(mapEl, gx, gy, type, valid) {
+  var box = mapEl.querySelector('.coc-footprint-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'coc-footprint-box';
+    mapEl.appendChild(box);
+  }
+  var span = getBuildingTileSpan(type);
+  var startOffset = -Math.floor((span - 1) / 2);
+  var leftPx = MAP_W / 2 + (gx + startOffset) * TILE_SIZE;
+  var topPx = MAP_H / 2 + (gy + startOffset) * TILE_SIZE;
+  box.style.left = leftPx + 'px';
+  box.style.top = topPx + 'px';
+  box.style.width = (span * TILE_SIZE) + 'px';
+  box.style.height = (span * TILE_SIZE) + 'px';
+  box.classList.toggle('invalid', !valid);
+}
+
 function drawVillage(mapEl, villageData, isHome) {
   mapEl.innerHTML = '';
-  mapEl.classList.toggle('edit-active-bg', !!(isHome && editMode));
   var cx = MAP_W / 2, cy = MAP_H / 2;
 
   for (var i = 0; i < 65; i++) {
@@ -913,7 +1067,7 @@ function drawVillage(mapEl, villageData, isHome) {
     var isTree = Math.random() > 0.42, deco = document.createElement('div');
     deco.className = isTree ? 'tree' : 'rock';
     var x, y, tries = 0;
-    do { x = Math.random() * MAP_W; y = Math.random() * MAP_H; tries++; } while (Math.hypot(x - cx, y - cy) < 360 && tries < 40);
+    do { x = Math.random() * MAP_W; y = Math.random() * MAP_H; tries++; } while (Math.hypot(x - cx, y - cy) < 420 && tries < 40);
     deco.style.left = x + 'px'; deco.style.top = y + 'px';
     deco.style.width = (isTree ? 64 : 38) + 'px'; deco.style.height = (isTree ? 74 : 30) + 'px';
     deco.innerHTML = isTree
@@ -922,8 +1076,14 @@ function drawVillage(mapEl, villageData, isHome) {
     mapEl.appendChild(deco);
   }
 
+  if (isHome && editMode) {
+    renderCocGrid(mapEl);
+  }
+
   var bList = normalizeBuildings(villageData && villageData.buildings);
   if (isHome && currentVillage) currentVillage.buildings = bList;
+
+  renderWallConnections(mapEl, bList);
 
   if (isHome && activeRingIdx !== null && bList[activeRingIdx]) {
     renderRangeRing(mapEl, bList[activeRingIdx]);
@@ -947,7 +1107,7 @@ function drawVillage(mapEl, villageData, isHome) {
       '<div class="b-hp ' + (isHome ? '' : 'visible') + '" style="--hp:100%"></div>' + (isHome ? '<div class="b-level">Lv ' + lv + '</div>' : '') + '</div>';
 
     if (isHome) {
-      if (editMode) attachDragHandler(el, b, idx, bList, cx, cy);
+      if (editMode) attachCocDragHandler(el, b, idx, bList, cx, cy);
       else (function(targetIdx, bObj) {
         el.addEventListener('click', function(e) {
           e.stopPropagation();
@@ -963,29 +1123,54 @@ function drawVillage(mapEl, villageData, isHome) {
   });
 }
 
-function attachDragHandler(el, b, idx, bList, cx, cy) {
-  var dragging = false, startClientX = 0, startClientY = 0, origOx = b.ox, origOy = b.oy;
+function attachCocDragHandler(el, b, idx, bList, cx, cy) {
+  var dragging = false, startClientX = 0, startClientY = 0;
+  var origGx = Number.isFinite(Number(b.gx)) ? Number(b.gx) : Math.round((b.ox || 0) / TILE_SIZE);
+  var origGy = Number.isFinite(Number(b.gy)) ? Number(b.gy) : Math.round((b.oy || 0) / TILE_SIZE);
+  var origOx = origGx * TILE_SIZE, origOy = origGy * TILE_SIZE;
+  var currentValid = true;
+
   el.addEventListener('pointerdown', function(e) {
-    e.stopPropagation(); dragging = true;
-    startClientX = e.clientX; startClientY = e.clientY;
-    origOx = b.ox; origOy = b.oy;
+    e.preventDefault();
+    e.stopPropagation();
+    dragging = true;
+    isDraggingBuilding = true;
+    startClientX = e.clientX;
+    startClientY = e.clientY;
+    origGx = Number.isFinite(Number(b.gx)) ? Number(b.gx) : Math.round((b.ox || 0) / TILE_SIZE);
+    origGy = Number.isFinite(Number(b.gy)) ? Number(b.gy) : Math.round((b.oy || 0) / TILE_SIZE);
+    origOx = origGx * TILE_SIZE;
+    origOy = origGy * TILE_SIZE;
+
     if (b.type === 'shahi' || b.type === 'wall') {
       activeRingIdx = idx;
-      buildHomeVillage();
-      var freshEl = document.getElementById('home-map').querySelectorAll('.building')[idx];
-      if (freshEl) { el = freshEl; el.classList.add('dragging'); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
-      return;
     }
     el.classList.add('dragging');
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    updateFootprintIndicator(document.getElementById('home-map'), origGx, origGy, b.type, true);
   });
+
   el.addEventListener('pointermove', function(e) {
     if (!dragging) return;
+    e.preventDefault();
     var sc = cameras.home.scale || 1;
-    var dx = (e.clientX - startClientX) / sc, dy = (e.clientY - startClientY) / sc;
-    var resolved = resolveBuildingOverlap(bList, idx, origOx + dx, origOy + dy, b.type);
-    b.ox = resolved.ox; b.oy = resolved.oy;
-    el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
+    var dx = (e.clientX - startClientX) / sc;
+    var dy = (e.clientY - startClientY) / sc;
+    var rawX = origOx + dx;
+    var rawY = origOy + dy;
+    var snappedGx = clampGridCoord(Math.round(rawX / TILE_SIZE));
+    var snappedGy = clampGridCoord(Math.round(rawY / TILE_SIZE));
+    currentValid = isPlacementValid(bList, idx, snappedGx, snappedGy, b.type);
+
+    b.gx = snappedGx;
+    b.gy = snappedGy;
+    b.ox = snappedGx * TILE_SIZE;
+    b.oy = snappedGy * TILE_SIZE;
+
+    el.style.left = (cx + b.ox) + 'px';
+    el.style.top = (cy + b.oy) + 'px';
+    updateFootprintIndicator(document.getElementById('home-map'), snappedGx, snappedGy, b.type, currentValid);
+
     if (activeRingIdx === idx) {
       var ring = document.getElementById('home-map').querySelector('.range-ring');
       if (ring) {
@@ -994,17 +1179,33 @@ function attachDragHandler(el, b, idx, bList, cx, cy) {
       }
     }
   });
-  el.addEventListener('pointerup', function() {
-    if (!dragging) return; dragging = false; el.classList.remove('dragging');
-    var resolved = resolveBuildingOverlap(bList, idx, b.ox, b.oy, b.type);
-    b.ox = resolved.ox; b.oy = resolved.oy;
-    el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
+
+  function finishDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    isDraggingBuilding = false;
+    el.classList.remove('dragging');
+    try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+
+    var finalSpot = snapToValidGrid(bList, idx, b.gx, b.gy, b.type);
+    b.gx = finalSpot.gx;
+    b.gy = finalSpot.gy;
+    b.ox = finalSpot.gx * TILE_SIZE;
+    b.oy = finalSpot.gy * TILE_SIZE;
+    if (!finalSpot.valid) {
+      showToast('Bu kare dolu! En yakın uygun yere taşındı.', 'error');
+    }
+    buildHomeVillage();
     saveVillage();
-  });
+  }
+
+  el.addEventListener('pointerup', finishDrag);
+  el.addEventListener('pointercancel', finishDrag);
 }
 
 function toggleEditMode() {
   editMode = !editMode;
+  isDraggingBuilding = false;
   var btn = document.getElementById('btn-edit-mode');
   btn.classList.toggle('active-edit', editMode);
   btn.innerText = editMode ? '✅ BİTİR' : '📐 DÜZENLE';
@@ -1012,11 +1213,11 @@ function toggleEditMode() {
     activeRingIdx = null;
     persistVillageNow().then(function() {
       buildHomeVillage();
-      showToast('İmparatorluk tasarımı kaydedildi!', 'success');
+      showToast('İmparatorluk ızgara düzeni kaydedildi!', 'success');
     });
   } else {
     buildHomeVillage();
-    showToast('Yapıları serbestçe istediğin yere sürükle, BİTİR de!', 'success');
+    showToast('Clash of Clans ızgarası aktif: sürükle ve kareye oturt!', 'success');
   }
 }
 
@@ -1086,10 +1287,12 @@ function buildNewStructure(type) {
   var d = BUILDING_DATA[type], count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length;
   if (count >= d.maxCount) { showToast('Bu yapıdan en fazla ' + d.maxCount + ' adet kurabilirsin!', 'error'); return; }
   if (currentNC < d.buildCost) { showToast('Yetersiz NC!', 'error'); return; }
-  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = (type === 'wall' ? 115 : 155) + (count % 5) * 70;
-  var resolved = resolveBuildingOverlap(currentVillage.buildings, -1, Math.cos(angle) * radius, Math.sin(angle) * radius, type);
+  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = (type === 'wall' ? 3 : 4) + (count % 5) * 1.5;
+  var targetGx = Math.round(Math.cos(angle) * radius);
+  var targetGy = Math.round(Math.sin(angle) * radius);
+  var snapped = snapToValidGrid(currentVillage.buildings, -1, targetGx, targetGy, type);
   currentNC -= d.buildCost;
-  currentVillage.buildings.push({ type: type, level: 1, ox: resolved.ox, oy: resolved.oy });
+  currentVillage.buildings.push({ type: type, level: 1, gx: snapped.gx, gy: snapped.gy, ox: snapped.gx * TILE_SIZE, oy: snapped.gy * TILE_SIZE });
   activeRingIdx = currentVillage.buildings.length - 1;
   savedVillageLockUntil = Date.now() + 2500;
   db.collection("users").doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-d.buildCost), village: currentVillage })
@@ -1337,6 +1540,7 @@ function getFallbackEnemy() {
   var botBal = 250;
   return { uid: 'bot_nahyec_outpost', name: 'Sınır Karakolu', balance: botBal, trophies: Math.max(10, currentTrophies + 15), hasShield: false, shieldMins: 0, village: getDefaultVillage(), ncReward: getEnemyLootNC(botBal) };
 }
+
 function findNextEnemy() {
   var loading = document.getElementById('search-loading');
   loading.classList.remove('hidden'); loading.innerText = '🔍 Hedef aranıyor...';
@@ -1386,7 +1590,6 @@ function startAttackMode() {
   resetCamera('battle');
   buildBattleVillage(); showScreen('screen-battle'); startBattleTimer();
 }
-
 function buildBattleVillage() {
   var map = document.getElementById('battle-map'); drawVillage(map, battle.enemyVillage, false);
   applyCamera('battle');
@@ -1572,6 +1775,7 @@ function gameLoop(time) {
   if (alive.length === 0 && leftToDeploy === 0 && battle.projectiles.length === 0) { endBattle(); return; }
   requestAnimationFrame(gameLoop);
 }
+
 function findNearestBuilding(t) {
   var nearest = null, minDist = Infinity;
   battle.buildings.forEach(function(b) { if (b.destroyed) return; var d = Math.hypot(b.x - t.x, b.y - t.y); if (d < minDist) { minDist = d; nearest = b; } });
