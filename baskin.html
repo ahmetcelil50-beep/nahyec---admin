@@ -23,10 +23,11 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .map::before {
   content: ''; position: absolute; inset: 0;
   background-image:
-    radial-gradient(circle at 10% 20%, rgba(255,255,255,0.09) 0 3px, transparent 4px),
-    radial-gradient(circle at 80% 60%, rgba(0,0,0,0.11) 0 4px, transparent 5px),
-    radial-gradient(circle at 40% 80%, rgba(255,255,255,0.07) 0 2px, transparent 3px);
-  background-size: 140px 140px, 180px 180px, 120px 120px;
+    linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px),
+    radial-gradient(circle at 10% 20%, rgba(255,255,255,0.08) 0 3px, transparent 4px),
+    radial-gradient(circle at 80% 60%, rgba(0,0,0,0.10) 0 4px, transparent 5px);
+  background-size: 48px 48px, 48px 48px, 140px 140px, 180px 180px;
   pointer-events: none;
 }
 .map::after {
@@ -52,19 +53,23 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-vault-badge { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 50px 56px; transition: transform 0.08s linear; }
 
-.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3)); }
-.tree svg, .rock svg { width: 100%; height: 100%; }
+.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); }
+.tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
 .troop { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.45)); transition: filter 0.2s; }
 .troop svg { width: 100%; height: 100%; overflow: visible; }
 .troop .t-anim { animation: tBob 0.6s infinite alternate ease-in-out; }
-.troop .t-sword { transform-box: fill-box; transform-origin: 30px 26px; transition: transform 0.14s ease-out; }
+.troop .t-aim { transform-box: fill-box; transform-origin: 22px 24px; transition: transform 0.1s linear; }
+.troop .t-sword { transform-box: fill-box; transform-origin: 28px 24px; transition: transform 0.13s ease-out; }
 @keyframes tBob { to { transform: translateY(-3px); } }
-.troop.attacking .t-anim { animation: tAtk 0.32s ease-out; }
-.troop.attacking .t-sword { transform: rotate(68deg) translate(3px, -2px); filter: drop-shadow(0 0 6px #ffd54f); }
-@keyframes tAtk { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22) rotate(-8deg); } }
+.troop.attacking .t-anim { animation: tAtk 0.3s ease-out; }
+.troop.attacking .t-sword { transform: rotate(56deg) translate(3px, -1px); filter: drop-shadow(0 0 5px #ffd54f); }
+@keyframes tAtk { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18) rotate(-6deg); } }
 .troop.dying .t-anim { animation: tDie 0.6s forwards; }
 @keyframes tDie { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0) rotate(180deg) translateY(20px); } }
+
+.spark { position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 65; transform: translate(-50%, -50%); background: radial-gradient(circle, #fffde7 0%, #ffd54f 45%, #ff6d00 75%, transparent 100%); border-radius: 50%; animation: sparkPop 0.26s ease-out forwards; }
+@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); } }
 
 .dmg-text { position: absolute; font-weight: 900; font-size: 16px; color: #fff; text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; z-index: 60; animation: dmgFloat 0.8s forwards; transform: translate(-50%, -50%); }
 @keyframes dmgFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); } 30% { transform: translate(-50%, -80%) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
@@ -116,15 +121,19 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 #screen-search .search-hud { position: fixed; top: 0; left: 0; right: 0; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; z-index: 150; pointer-events: none; }
 #screen-search .search-hud > * { pointer-events: auto; }
 .back-pill { background: linear-gradient(180deg, rgba(20,10,0,0.92), rgba(0,0,0,0.95)); border-radius: 10px; padding: 8px 14px; color: white; font-weight: 900; font-size: 13px; cursor: pointer; border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.6); }
-.enemy-banner { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(30,20,10,0.95), rgba(0,0,0,0.95)); border: 3px solid #ffcc00; border-radius: 16px; padding: 10px 20px; text-align: center; z-index: 150; min-width: 230px; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
-.enemy-banner .eb-name { font-weight: 900; font-size: 15px; color: white; margin-bottom: 4px; }
-.enemy-banner .eb-info { font-size: 11px; color: #aaa; margin-bottom: 6px; }
+.enemy-banner { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, rgba(30,20,10,0.95), rgba(0,0,0,0.95)); border: 3px solid #ffcc00; border-radius: 16px; padding: 10px 18px; text-align: center; z-index: 150; min-width: 245px; max-width: 92vw; box-shadow: 0 8px 24px rgba(0,0,0,0.7); }
+.enemy-banner .eb-name { font-weight: 900; font-size: 15px; color: white; margin-bottom: 3px; }
+.enemy-banner .eb-info { font-size: 11px; color: #bbb; margin-bottom: 4px; }
+.enemy-banner .eb-shield { font-size: 11.5px; font-weight: 900; margin-bottom: 6px; }
+.enemy-banner .eb-shield.active-shield { color: #4fc3f7; }
+.enemy-banner .eb-shield.no-shield { color: #81c784; }
 .enemy-banner .eb-loot { display: flex; justify-content: center; gap: 10px; font-size: 14px; font-weight: 900; color: #ffcc00; }
 .search-bottom { position: fixed; bottom: 0; left: 0; right: 0; padding: 14px; z-index: 150; display: flex; gap: 10px; pointer-events: none; }
 .search-bottom > * { pointer-events: auto; }
 .btn-next, .btn-attack-now { flex: 1; padding: 15px; border-radius: 14px; border: none; font-family: inherit; font-weight: 900; font-size: 14px; cursor: pointer; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); transition: transform 0.1s, box-shadow 0.1s; }
 .btn-next { background: linear-gradient(180deg, #78909c, #37474f); color: white; border: 2px solid #b0bec5; box-shadow: 0 5px 0 #263238; }
 .btn-attack-now { flex: 1.3; background: linear-gradient(180deg, #f44336, #b71c1c); color: white; border: 2px solid #ff7979; box-shadow: 0 5px 0 #7f0000; }
+.btn-attack-now:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
 .btn-next:active, .btn-attack-now:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
 .search-loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.9); padding: 20px 30px; border-radius: 16px; font-weight: 900; font-size: 15px; z-index: 220; border: 3px solid #ffcc00; box-shadow: 0 8px 24px rgba(0,0,0,0.8); text-align: center; }
 .search-loading.hidden { display: none; }
@@ -165,7 +174,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .modal-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.7), rgba(0,0,0,0.95)); z-index: 500; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(8px); }
 .modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.modal-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 20px; padding: 22px 20px; max-width: 370px; width: 100%; color: white; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,204,0,0.08); animation: pIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); max-height: 85vh; overflow-y: auto; }
+.modal-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 20px; padding: 22px 20px; max-width: 390px; width: 100%; color: white; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,204,0,0.08); animation: pIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); max-height: 85vh; overflow-y: auto; }
 @keyframes pIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .modal-box .mtitle { font-size: 20px; font-weight: 900; color: #ffcc00; margin-bottom: 4px; letter-spacing: 1px; }
 .modal-box .msub { font-size: 12px; color: #aaa; margin-bottom: 14px; }
@@ -201,11 +210,20 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .log-item .li-stars .star { color: rgba(255,255,255,0.2); }
 .log-item .li-stars .star.earned { color: #ffcc00; }
 
-.top100-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 8px 11px; margin-bottom: 6px; border: 1px solid rgba(255,204,0,0.18); text-align: left; }
+.top100-item { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: rgba(0,0,0,0.45); border-radius: 9px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid rgba(255,204,0,0.18); text-align: left; }
 .top100-item.me { border-color: #00e676; background: rgba(0,230,118,0.12); }
-.top100-rank { width: 28px; font-weight: 900; font-size: 13px; color: #ffcc00; }
-.top100-name { flex: 1; font-size: 12.5px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
-.top100-trophies { font-size: 12.5px; font-weight: 900; color: #42a5f5; }
+.top100-rank { width: 26px; font-weight: 900; font-size: 12.5px; color: #ffcc00; flex-shrink: 0; }
+.top100-meta { flex: 1; min-width: 0; }
+.top100-name { font-size: 12px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top100-sub { display: flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; margin-top: 2px; }
+.top100-trophies { color: #42a5f5; }
+.top100-shield.on { color: #4fc3f7; }
+.top100-shield.off { color: #81c784; }
+.top100-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.t100-act-btn { border: none; border-radius: 7px; padding: 5px 7px; font-size: 10px; font-weight: 900; cursor: pointer; color: #fff; }
+.t100-act-btn.visit { background: linear-gradient(180deg, #455a64, #263238); border: 1px solid #90a4ae; }
+.t100-act-btn.raid { background: linear-gradient(180deg, #f44336, #b71c1c); border: 1px solid #ff8a80; }
+.t100-act-btn:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
 
 .result-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.75), rgba(0,0,0,0.95)); z-index: 3000; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(10px); }
 .result-overlay.active { display: flex; animation: fadeIn 0.3s; }
@@ -278,6 +296,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="enemy-banner" id="enemy-banner">
     <div class="eb-name" id="enemy-banner-name">Hedef aranıyor...</div>
     <div class="eb-info" id="enemy-banner-info">-</div>
+    <div class="eb-shield no-shield" id="enemy-banner-shield">⚔️ Saldırılabilir</div>
     <div class="eb-loot"><span id="enemy-banner-nc">🪙 0 NC</span></div>
   </div>
   <div class="search-loading hidden" id="search-loading">🔍 Hedef aranıyor...</div>
@@ -377,8 +396,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">🏅</div>
     <div class="mtitle">İLK 100 SIRALAMA</div>
-    <div class="msub">En yüksek kupaya sahip oyuncular</div>
-    <div id="top100-list" style="max-height:380px;overflow-y:auto">
+    <div class="msub">Köyleri gez, kalkan kontrol et veya saldır</div>
+    <div id="top100-list" style="max-height:390px;overflow-y:auto">
       <div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>
     </div>
     <button class="m-btn secondary" onclick="closeModal('modal-top100')">Kapat</button>
@@ -425,9 +444,9 @@ var auth = firebase.auth();
 var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
-var currentVillage = null, currentEnemy = null, battle = null, timerId = null;
+var currentVillage = null, currentEnemy = null, battle = null, timerId = null, top100Cache = [];
 var selectedTroopType = 'janissary', selectedBuilding = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
-var MAP_W = 1800, MAP_H = 1350;
+var MAP_W = 1800, MAP_H = 1350, GRID_SIZE = 48;
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
   search: { x: 0, y: 0, scale: 1 },
@@ -463,6 +482,18 @@ function getVaultCapacity() {
     }
   });
   return totalCap > 0 ? totalCap : 2500;
+}
+
+function snapToGrid(val) {
+  return Math.round(val / GRID_SIZE) * GRID_SIZE;
+}
+
+function getBuildingSize(type) {
+  return type === 'ncvault' ? 116 : 86;
+}
+
+function getBuildingFootprintRadius(type) {
+  return type === 'ncvault' ? 88 : 66;
 }
 
 function applyCamera(mode) {
@@ -588,6 +619,7 @@ function getBuildingSvg(type, lv) {
     var s9 = lv >= 9 ? '<circle cx="50" cy="72" r="5" fill="#ff9800" stroke="#fff" stroke-width="1.2"/>' : '';
     var s10 = lv >= 10 ? '<circle cx="50" cy="54" r="39" fill="none" stroke="#7ef9ff" stroke-width="2.4" stroke-dasharray="8 4"/><circle cx="50" cy="54" r="33" fill="none" stroke="#ffd54f" stroke-width="1.2" opacity="0.7"/>' : '';
     return '<svg viewBox="0 0 100 100">' + s10 +
+      '<rect x="14" y="54" width="72" height="36" rx="8" fill="rgba(0,0,0,0.22)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" stroke-dasharray="4 3"/>' +
       '<ellipse cx="50" cy="89" rx="40" ry="8" fill="rgba(0,0,0,0.44)"/>' + s6 +
       '<polygon points="20,82 35,58 65,58 80,82" fill="' + body + '" stroke="' + trim + '" stroke-width="2.2"/>' +
       '<circle cx="27" cy="83" r="10.5" fill="#27272a" stroke="' + trim + '" stroke-width="2.2"/>' +
@@ -602,17 +634,33 @@ function getBuildingSvg(type, lv) {
       '</g></svg>';
   }
 
-  var spire = lv >= 2 ? '<polygon points="50,6 64,22 36,22" fill="' + trim + '"/>' : '';
-  var buttress = lv >= 4 ? '<rect x="10" y="52" width="8" height="34" rx="2" fill="' + trim + '"/><rect x="82" y="52" width="8" height="34" rx="2" fill="' + trim + '"/>' : '';
-  var wings = lv >= 7 ? '<polygon points="15,44 4,53 15,62" fill="' + trim + '"/><polygon points="85,44 96,53 85,62" fill="' + trim + '"/>' : '';
-  var gem = lv >= 10 ? '<polygon points="50,53 61,66 50,79 39,66" fill="#7ef9ff" stroke="#fff" stroke-width="1.6"/>' : '<circle cx="50" cy="66" r="13" fill="#ffca28" stroke="#ff8f00" stroke-width="2"/><circle cx="50" cy="66" r="5" fill="#fff8e1"/>';
+  var spire = lv >= 2 ? '<polygon points="50,5 66,22 34,22" fill="' + trim + '"/>' : '';
+  var buttress = lv >= 4 ? '<rect x="8" y="48" width="10" height="40" rx="2" fill="' + trim + '"/><rect x="82" y="48" width="10" height="40" rx="2" fill="' + trim + '"/>' : '';
+  var wings = lv >= 7 ? '<polygon points="14,42 2,53 14,64" fill="' + trim + '"/><polygon points="86,42 98,53 86,64" fill="' + trim + '"/>' : '';
+  var gem = lv >= 10 ? '<polygon points="50,51 63,66 50,81 37,66" fill="#7ef9ff" stroke="#fff" stroke-width="1.8"/>' : '<circle cx="50" cy="66" r="14" fill="#ffca28" stroke="#ff8f00" stroke-width="2.2"/><circle cx="50" cy="66" r="5.5" fill="#fff8e1"/>';
   return '<svg viewBox="0 0 100 100">' +
-    '<ellipse cx="50" cy="91" rx="44" ry="8" fill="rgba(0,0,0,0.4)"/>' +
+    '<rect x="8" y="46" width="84" height="46" rx="10" fill="rgba(255,204,0,0.14)" stroke="rgba(255,204,0,0.35)" stroke-width="1.4" stroke-dasharray="5 3"/>' +
+    '<ellipse cx="50" cy="92" rx="46" ry="8.5" fill="rgba(0,0,0,0.45)"/>' +
     wings + buttress +
-    '<rect x="15" y="43" width="70" height="45" rx="6" fill="' + body + '" stroke="' + trim + '" stroke-width="' + (1.5 + Math.floor(lv / 2) * 0.4) + '"/>' +
-    '<rect x="22" y="50" width="56" height="32" rx="4" fill="#3e2723" stroke="' + trim + '" stroke-width="1"/>' +
+    '<rect x="13" y="41" width="74" height="48" rx="7" fill="' + body + '" stroke="' + trim + '" stroke-width="' + (1.8 + Math.floor(lv / 2) * 0.4) + '"/>' +
+    '<rect x="21" y="49" width="58" height="33" rx="4" fill="#3e2723" stroke="' + trim + '" stroke-width="1.2"/>' +
     gem +
-    '<polygon points="50,18 85,44 15,44" fill="' + trim + '"/>' + spire + '</svg>';
+    '<polygon points="50,16 87,43 13,43" fill="' + trim + '"/>' + spire + '</svg>';
+}
+
+function getTreeSvg() {
+  return '<svg viewBox="0 0 64 74">' +
+    '<ellipse cx="32" cy="68" rx="18" ry="4.5" fill="rgba(0,0,0,0.34)"/>' +
+    '<path d="M28 45 L36 45 L38 68 L26 68 Z" fill="#5d3a1a" stroke="#3e2723" stroke-width="1.4"/>' +
+    '<path d="M32 54 L22 46" stroke="#5d3a1a" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<path d="M33 51 L43 44" stroke="#5d3a1a" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<circle cx="32" cy="36" r="18" fill="#1b5e20"/>' +
+    '<circle cx="21" cy="33" r="13" fill="#2e7d32"/>' +
+    '<circle cx="43" cy="33" r="13" fill="#2e7d32"/>' +
+    '<circle cx="32" cy="24" r="14" fill="#43a047"/>' +
+    '<circle cx="26" cy="19" r="8" fill="#66bb6a" opacity="0.75"/>' +
+    '<circle cx="38" cy="28" r="6" fill="#81c784" opacity="0.45"/>' +
+    '</svg>';
 }
 
 var TROOP_SVGS = {
@@ -626,10 +674,10 @@ var TROOP_SVGS = {
     '<path d="M13 13 L27 13 L30 4 L10 4 Z" fill="#fafafa" stroke="#d32f2f" stroke-width="1.6"/>' +
     '<path d="M27 5 L35 2" stroke="#ffd54f" stroke-width="2" stroke-linecap="round"/>' +
     '<circle cx="17.5" cy="16.5" r="1.3" fill="#1a1a1a"/><circle cx="22.5" cy="16.5" r="1.3" fill="#1a1a1a"/>' +
-    '<g class="t-sword">' +
-    '<line x1="29" y1="26" x2="35" y2="23" stroke="#ffca28" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path d="M34 23 Q41 14 42 5 Q37 12 33 21 Z" fill="#eceff1" stroke="#455a64" stroke-width="1"/>' +
-    '</g></g></svg>'
+    '<g class="t-aim"><g class="t-sword">' +
+    '<line x1="27" y1="25" x2="34" y2="22" stroke="#ffca28" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M33 22 Q41 14 43 5 Q37 12 32 20 Z" fill="#eceff1" stroke="#455a64" stroke-width="1.1"/>' +
+    '</g></g></g></svg>'
 };
 function normalizeArmy(army) {
   var total = 0;
@@ -644,19 +692,23 @@ function normalizeBuildings(buildings) {
       if (!b || !b.type) return;
       var lv = Math.min(10, Math.max(1, Number(b.level) || 1));
       if (b.type === 'ncvault') {
-        list.push({ type: 'ncvault', level: lv, ox: Number.isFinite(Number(b.ox)) ? Number(b.ox) : 0, oy: Number.isFinite(Number(b.oy)) ? Number(b.oy) : -45 });
+        var rawVx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 0;
+        var rawVy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : -48;
+        list.push({ type: 'ncvault', level: lv, ox: snapToGrid(rawVx), oy: snapToGrid(rawVy) });
       } else if (b.type === 'shahi' || b.type === 'artillery' || b.type === 'cannon') {
-        list.push({ type: 'shahi', level: lv, ox: Number.isFinite(Number(b.ox)) ? Number(b.ox) : 95, oy: Number.isFinite(Number(b.oy)) ? Number(b.oy) : 40 });
+        var rawSx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 96;
+        var rawSy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 48;
+        list.push({ type: 'shahi', level: lv, ox: snapToGrid(rawSx), oy: snapToGrid(rawSy) });
       }
     });
   }
   var vaultCount = list.filter(function(b) { return b.type === 'ncvault'; }).length;
-  if (vaultCount === 0) list.unshift({ type: 'ncvault', level: 1, ox: 0, oy: -45 });
+  if (vaultCount === 0) list.unshift({ type: 'ncvault', level: 1, ox: 0, oy: -48 });
   else if (vaultCount > 1) {
     var seenVault = false;
     list = list.filter(function(b) { if (b.type !== 'ncvault') return true; if (!seenVault) { seenVault = true; return true; } return false; });
   }
-  if (!list.some(function(b) { return b.type === 'shahi'; })) list.push({ type: 'shahi', level: 1, ox: 95, oy: 40 });
+  if (!list.some(function(b) { return b.type === 'shahi'; })) list.push({ type: 'shahi', level: 1, ox: 96, oy: 48 });
   return list;
 }
 
@@ -696,8 +748,8 @@ function loadUserData() {
 function getDefaultVillage() {
   return {
     buildings: [
-      { type: 'ncvault', level: 1, ox: 0, oy: -45 },
-      { type: 'shahi',   level: 1, ox: 95, oy: 40 }
+      { type: 'ncvault', level: 1, ox: 0, oy: -48 },
+      { type: 'shahi',   level: 1, ox: 96, oy: 48 }
     ],
     army: { janissary: 3 }
   };
@@ -745,6 +797,31 @@ function goToSearch() {
 
 function backToHome() { showScreen('screen-home'); document.getElementById('search-map').innerHTML = ''; buildHomeVillage(); }
 
+function findFreeGridSpot(existingList, movingIdx, targetOx, targetOy, minGap) {
+  var baseX = snapToGrid(targetOx), baseY = snapToGrid(targetOy);
+  function isClear(tx, ty) {
+    if (Math.abs(tx) > 672 || Math.abs(ty) > 480) return false;
+    for (var i = 0; i < existingList.length; i++) {
+      if (i === movingIdx) continue;
+      var other = existingList[i];
+      var needDist = minGap + getBuildingFootprintRadius(other.type);
+      if (Math.hypot(tx - other.ox, ty - other.oy) < needDist) return false;
+    }
+    return true;
+  }
+  if (isClear(baseX, baseY)) return { ox: baseX, oy: baseY };
+  for (var ring = 1; ring <= 14; ring++) {
+    for (var gx = -ring; gx <= ring; gx++) {
+      for (var gy = -ring; gy <= ring; gy++) {
+        if (Math.abs(gx) !== ring && Math.abs(gy) !== ring) continue;
+        var cx = baseX + gx * GRID_SIZE, cy = baseY + gy * GRID_SIZE;
+        if (isClear(cx, cy)) return { ox: cx, oy: cy };
+      }
+    }
+  }
+  return { ox: baseX, oy: baseY };
+}
+
 function drawVillage(mapEl, villageData, isHome) {
   mapEl.innerHTML = '';
   var cx = MAP_W / 2, cy = MAP_H / 2;
@@ -757,15 +834,15 @@ function drawVillage(mapEl, villageData, isHome) {
     mapEl.appendChild(g);
   }
   for (var j = 0; j < 34; j++) {
-    var isTree = Math.random() > 0.45, deco = document.createElement('div');
+    var isTree = Math.random() > 0.42, deco = document.createElement('div');
     deco.className = isTree ? 'tree' : 'rock';
     var x, y, tries = 0;
-    do { x = Math.random() * MAP_W; y = Math.random() * MAP_H; tries++; } while (Math.hypot(x - cx, y - cy) < 340 && tries < 40);
+    do { x = Math.random() * MAP_W; y = Math.random() * MAP_H; tries++; } while (Math.hypot(x - cx, y - cy) < 360 && tries < 40);
     deco.style.left = x + 'px'; deco.style.top = y + 'px';
-    deco.style.width = (isTree ? 52 : 34) + 'px'; deco.style.height = (isTree ? 62 : 28) + 'px';
+    deco.style.width = (isTree ? 64 : 38) + 'px'; deco.style.height = (isTree ? 74 : 30) + 'px';
     deco.innerHTML = isTree
-      ? '<svg viewBox="0 0 50 60"><ellipse cx="25" cy="55" rx="14" ry="3" fill="rgba(0,0,0,0.3)"/><rect x="23" y="38" width="4" height="18" fill="#5d3a1a"/><circle cx="25" cy="30" r="14" fill="#388e3c"/><circle cx="18" cy="26" r="10" fill="#43a047"/><circle cx="32" cy="26" r="10" fill="#2e7d32"/><circle cx="25" cy="20" r="10" fill="#4caf50"/></svg>'
-      : '<svg viewBox="0 0 32 26"><ellipse cx="16" cy="22" rx="14" ry="3" fill="rgba(0,0,0,0.3)"/><ellipse cx="16" cy="14" rx="14" ry="9" fill="#757575"/><ellipse cx="12" cy="11" rx="8" ry="5" fill="#9e9e9e"/></svg>';
+      ? getTreeSvg()
+      : '<svg viewBox="0 0 36 28"><ellipse cx="18" cy="24" rx="15" ry="3.5" fill="rgba(0,0,0,0.34)"/><path d="M4 21 L9 10 L21 7 L32 14 L30 22 Z" fill="#616161" stroke="#424242" stroke-width="1.2"/><path d="M10 11 L20 8 L24 14 L12 16 Z" fill="#9e9e9e"/></svg>';
     mapEl.appendChild(deco);
   }
 
@@ -774,7 +851,7 @@ function drawVillage(mapEl, villageData, isHome) {
 
   bList.forEach(function(b, idx) {
     var lv = Math.min(10, Math.max(1, Number(b.level) || 1));
-    var size = b.type === 'shahi' ? 78 : 72;
+    var size = getBuildingSize(b.type);
     var el = document.createElement('div');
     el.className = 'building';
     if (isHome) { el.classList.add('clickable'); if (editMode) el.classList.add('edit-mode'); }
@@ -786,7 +863,7 @@ function drawVillage(mapEl, villageData, isHome) {
       '<div class="b-hp ' + (isHome ? '' : 'visible') + '" style="--hp:100%"></div>' + (isHome ? '<div class="b-level">Lv ' + lv + '</div>' : '') + '</div>';
 
     if (isHome) {
-      if (editMode) attachDragHandler(el, b, cx, cy);
+      if (editMode) attachDragHandler(el, b, idx, bList, cx, cy);
       else (function(targetIdx) {
         el.addEventListener('click', function(e) { e.stopPropagation(); openBuildingInfo(targetIdx); });
       })(idx);
@@ -795,7 +872,7 @@ function drawVillage(mapEl, villageData, isHome) {
   });
 }
 
-function attachDragHandler(el, b, cx, cy) {
+function attachDragHandler(el, b, idx, bList, cx, cy) {
   var dragging = false, startClientX = 0, startClientY = 0, origOx = b.ox, origOy = b.oy;
   el.addEventListener('pointerdown', function(e) {
     e.stopPropagation(); dragging = true;
@@ -807,12 +884,18 @@ function attachDragHandler(el, b, cx, cy) {
     if (!dragging) return;
     var sc = cameras.home.scale || 1;
     var dx = (e.clientX - startClientX) / sc, dy = (e.clientY - startClientY) / sc;
-    b.ox = Math.max(-720, Math.min(720, Math.round(origOx + dx)));
-    b.oy = Math.max(-520, Math.min(520, Math.round(origOy + dy)));
+    var rawX = Math.max(-672, Math.min(672, origOx + dx));
+    var rawY = Math.max(-480, Math.min(480, origOy + dy));
+    b.ox = snapToGrid(rawX);
+    b.oy = snapToGrid(rawY);
     el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
   });
   el.addEventListener('pointerup', function() {
-    if (!dragging) return; dragging = false; el.classList.remove('dragging'); saveVillage();
+    if (!dragging) return; dragging = false; el.classList.remove('dragging');
+    var spot = findFreeGridSpot(bList, idx, b.ox, b.oy, getBuildingFootprintRadius(b.type));
+    b.ox = spot.ox; b.oy = spot.oy;
+    el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
+    saveVillage();
   });
 }
 
@@ -828,7 +911,7 @@ function toggleEditMode() {
     });
   } else {
     buildHomeVillage();
-    showToast('Toplu veya tek tek yapıları taşıyıp BİTİR de!', 'success');
+    showToast('Kareli alanda yapıları taşıyıp BİTİR de!', 'success');
   }
 }
 
@@ -897,9 +980,10 @@ function buildNewStructure(type) {
   var d = BUILDING_DATA[type], count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length;
   if (count >= d.maxCount) { showToast('Bu yapıdan en fazla ' + d.maxCount + ' adet kurabilirsin!', 'error'); return; }
   if (currentNC < d.buildCost) { showToast('Yetersiz NC!', 'error'); return; }
-  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = 110 + (count % 5) * 75 + Math.random() * 35;
+  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = 144 + (count % 5) * 96;
+  var spot = findFreeGridSpot(currentVillage.buildings, -1, Math.cos(angle) * radius, Math.sin(angle) * radius, getBuildingFootprintRadius(type));
   currentNC -= d.buildCost;
-  currentVillage.buildings.push({ type: type, level: 1, ox: Math.round(Math.cos(angle) * radius), oy: Math.round(Math.sin(angle) * radius) });
+  currentVillage.buildings.push({ type: type, level: 1, ox: spot.ox, oy: spot.oy });
   savedVillageLockUntil = Date.now() + 2500;
   db.collection("users").doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-d.buildCost), village: currentVillage })
     .then(function() { showToast(d.name + ' inşa edildi!', 'success'); buildHomeVillage(); openBuildModal(); });
@@ -950,37 +1034,117 @@ function openLog() {
   });
 }
 
+function buildEnemyObjectFromDoc(uid, data) {
+  var d = data || {};
+  var bal = Number(d.balance) || 0;
+  var shieldUntil = Number(d.shieldUntil) || 0;
+  var now = Date.now();
+  var hasShield = shieldUntil > now;
+  var shieldMins = hasShield ? Math.ceil((shieldUntil - now) / 60000) : 0;
+  var enemyVil = d.village ? { buildings: normalizeBuildings(d.village.buildings), army: normalizeArmy(d.village.army) } : getDefaultVillage();
+  var displayName = d.username || d.name || (d.email ? d.email.split('@')[0] : 'hedef');
+  return {
+    uid: uid,
+    name: displayName,
+    balance: bal,
+    trophies: Number(d.trophies) || 0,
+    shieldUntil: shieldUntil,
+    hasShield: hasShield,
+    shieldMins: shieldMins,
+    village: enemyVil,
+    ncReward: getEnemyLootNC(bal)
+  };
+}
+
+function renderSearchEnemyBanner(enemy) {
+  document.getElementById('enemy-banner-name').innerText = '🛡️ ' + enemy.name;
+  document.getElementById('enemy-banner-info').innerText = '🏆 ' + enemy.trophies + ' kupa';
+  var shEl = document.getElementById('enemy-banner-shield');
+  var atkBtn = document.getElementById('btn-attack-now');
+  if (enemy.hasShield) {
+    shEl.className = 'eb-shield active-shield';
+    shEl.innerText = '🛡️ Kalkan Var (' + enemy.shieldMins + 'dk)';
+    atkBtn.disabled = true;
+    atkBtn.innerText = '🛡️ KALKANLI';
+  } else {
+    shEl.className = 'eb-shield no-shield';
+    shEl.innerText = '⚔️ Kalkan Yok · Saldırılabilir';
+    atkBtn.disabled = false;
+    atkBtn.innerText = '⚔️ BASKIN YAP';
+  }
+  document.getElementById('enemy-banner-nc').innerText = '🪙 ' + enemy.ncReward + ' NC';
+}
+
 function openTop100() {
   var listEl = document.getElementById('top100-list');
   listEl.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>';
   document.getElementById('modal-top100').classList.add('active');
   db.collection("users").get().then(function(snap) {
-    var players = [];
+    var players = [], now = Date.now();
     snap.forEach(function(doc) {
       var d = doc.data() || {};
       var rawName = d.username || d.name || (d.email ? d.email.split('@')[0] : 'Oyuncu');
+      var shUntil = Number(d.shieldUntil) || 0;
       players.push({
         uid: doc.id,
         name: rawName,
-        trophies: Number(d.trophies) || 0
+        trophies: Number(d.trophies) || 0,
+        hasShield: shUntil > now,
+        shieldMins: shUntil > now ? Math.ceil((shUntil - now) / 60000) : 0,
+        enemyObj: buildEnemyObjectFromDoc(doc.id, d)
       });
     });
     players.sort(function(a, b) { return b.trophies - a.trophies; });
-    var top = players.slice(0, 100);
-    if (!top.length) {
+    top100Cache = players.slice(0, 100);
+    if (!top100Cache.length) {
       listEl.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Henüz oyuncu yok</div>';
       return;
     }
     var html = '';
-    top.forEach(function(p, idx) {
+    top100Cache.forEach(function(p, idx) {
       var isMe = currentUser && p.uid === currentUser.uid;
       var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '#' + (idx + 1)));
-      html += '<div class="top100-item ' + (isMe ? 'me' : '') + '"><div class="top100-rank">' + medal + '</div><div class="top100-name">' + p.name + (isMe ? ' (Sen)' : '') + '</div><div class="top100-trophies">🏆 ' + p.trophies + '</div></div>';
+      var shText = p.hasShield ? ('<span class="top100-shield on">🛡️ Kalkan (' + p.shieldMins + 'dk)</span>') : '<span class="top100-shield off">⚔️ Kalkan Yok</span>';
+      var canRaid = !isMe && !p.hasShield;
+      html += '<div class="top100-item ' + (isMe ? 'me' : '') + '">' +
+        '<div class="top100-rank">' + medal + '</div>' +
+        '<div class="top100-meta"><div class="top100-name">' + p.name + (isMe ? ' (Sen)' : '') + '</div><div class="top100-sub"><span class="top100-trophies">🏆 ' + p.trophies + '</span>' + shText + '</div></div>' +
+        '<div class="top100-actions">' +
+        '<button class="t100-act-btn visit" onclick="visitTop100Village(' + idx + ')">👁️ Köy</button>' +
+        '<button class="t100-act-btn raid" ' + (canRaid ? '' : 'disabled') + ' onclick="raidTop100Village(' + idx + ')">⚔️</button>' +
+        '</div></div>';
     });
     listEl.innerHTML = html;
   }).catch(function() {
     listEl.innerHTML = '<div style="color:#ff8a80;padding:20px;text-align:center">Sıralama yüklenemedi.</div>';
   });
+}
+
+function visitTop100Village(idx) {
+  var item = top100Cache[idx];
+  if (!item) return;
+  if (editMode) toggleEditMode();
+  currentEnemy = item.enemyObj;
+  closeModal('modal-top100');
+  resetCamera('search');
+  showScreen('screen-search');
+  document.getElementById('search-loading').classList.add('hidden');
+  document.getElementById('btn-next').disabled = false;
+  drawVillage(document.getElementById('search-map'), currentEnemy.village, false);
+  applyCamera('search');
+  renderSearchEnemyBanner(currentEnemy);
+}
+
+function raidTop100Village(idx) {
+  var item = top100Cache[idx];
+  if (!item) return;
+  if (currentUser && item.uid === currentUser.uid) { showToast('Kendi köyüne saldıramazsın!', 'error'); return; }
+  if (item.hasShield) { showToast('Bu oyuncunun kalkanı var!', 'error'); return; }
+  var total = (currentVillage && currentVillage.army && currentVillage.army.janissary) || 0;
+  if (total === 0) { showToast('Yeniçeri yok! Önce Yeniçeri eğit.', 'error'); closeModal('modal-top100'); openBarracks(); return; }
+  currentEnemy = item.enemyObj;
+  closeModal('modal-top100');
+  startAttackMode();
 }
 
 function getEnemyLootNC(balance) {
@@ -989,7 +1153,7 @@ function getEnemyLootNC(balance) {
 
 function getFallbackEnemy() {
   var botBal = 250;
-  return { uid: 'bot_nahyec_outpost', name: 'Sınır Karakolu', balance: botBal, trophies: Math.max(10, currentTrophies + 15), village: getDefaultVillage(), ncReward: getEnemyLootNC(botBal) };
+  return { uid: 'bot_nahyec_outpost', name: 'Sınır Karakolu', balance: botBal, trophies: Math.max(10, currentTrophies + 15), hasShield: false, shieldMins: 0, village: getDefaultVillage(), ncReward: getEnemyLootNC(botBal) };
 }
 function findNextEnemy() {
   var loading = document.getElementById('search-loading');
@@ -1003,29 +1167,28 @@ function findNextEnemy() {
     else {
       var picked, attempts = 0;
       do { picked = arr[Math.floor(Math.random() * arr.length)]; attempts++; } while (arr.length > 1 && currentEnemy && picked.id === currentEnemy.uid && attempts < 15);
-      var bal = picked.data.balance || 0;
-      var enemyVil = picked.data.village ? { buildings: normalizeBuildings(picked.data.village.buildings), army: normalizeArmy(picked.data.village.army) } : getDefaultVillage();
-      currentEnemy = { uid: picked.id, name: (picked.data.email || 'hedef@nahyec.com').split('@')[0], balance: bal, trophies: picked.data.trophies || 0, village: enemyVil, ncReward: getEnemyLootNC(bal) };
+      currentEnemy = buildEnemyObjectFromDoc(picked.id, picked.data);
     }
     drawVillage(document.getElementById('search-map'), currentEnemy.village, false);
     applyCamera('search');
-    document.getElementById('enemy-banner-name').innerText = '🛡️ ' + currentEnemy.name;
-    document.getElementById('enemy-banner-info').innerText = '🏆 ' + currentEnemy.trophies + ' kupa';
-    document.getElementById('enemy-banner-nc').innerText = '🪙 ' + currentEnemy.ncReward + ' NC';
-    loading.classList.add('hidden'); document.getElementById('btn-next').disabled = false; document.getElementById('btn-attack-now').disabled = false;
+    renderSearchEnemyBanner(currentEnemy);
+    loading.classList.add('hidden'); document.getElementById('btn-next').disabled = false;
   }).catch(function() {
     currentEnemy = getFallbackEnemy();
     drawVillage(document.getElementById('search-map'), currentEnemy.village, false);
     applyCamera('search');
-    document.getElementById('enemy-banner-name').innerText = '🛡️ ' + currentEnemy.name;
-    document.getElementById('enemy-banner-info').innerText = '🏆 ' + currentEnemy.trophies + ' kupa';
-    document.getElementById('enemy-banner-nc').innerText = '🪙 ' + currentEnemy.ncReward + ' NC';
-    loading.classList.add('hidden'); document.getElementById('btn-next').disabled = false; document.getElementById('btn-attack-now').disabled = false;
+    renderSearchEnemyBanner(currentEnemy);
+    loading.classList.add('hidden'); document.getElementById('btn-next').disabled = false;
   });
 }
 
 function startAttackMode() {
   if (!currentEnemy) return;
+  if (currentUser && currentEnemy.uid === currentUser.uid) { showToast('Kendi köyüne saldıramazsın!', 'error'); return; }
+  if (currentEnemy.hasShield || (currentEnemy.shieldUntil && currentEnemy.shieldUntil > Date.now())) {
+    showToast('Bu hedefin aktif kalkanı var!', 'error');
+    return;
+  }
   currentVillage.army = normalizeArmy(currentVillage.army);
   var total = currentVillage.army.janissary || 0;
   if (total === 0) { showToast('Yeniçeri yok!', 'error'); return; }
@@ -1049,10 +1212,10 @@ function buildBattleVillage() {
   battle.buildings = [];
   var bList = normalizeBuildings(battle.enemyVillage && battle.enemyVillage.buildings);
   bList.forEach(function(b, idx) {
-    var data = BUILDING_DATA[b.type] || BUILDING_DATA.ncvault, size = b.type === 'shahi' ? 78 : 72;
+    var data = BUILDING_DATA[b.type] || BUILDING_DATA.ncvault, size = getBuildingSize(b.type);
     var lv = Math.min(10, Math.max(1, Number(b.level) || 1));
     var hp = data.baseHp * (1 + (lv - 1) * 0.35), dmg = (data.baseDmg || 0) * (1 + (lv - 1) * 0.28);
-    battle.buildings.push({ id: idx, type: b.type, el: null, barrelEl: null, hp: hp, maxHp: hp, dmg: dmg, x: cx + b.ox, y: cy + b.oy, size: size, destroyed: false, attackCooldown: 0, aimAngle: 0 });
+    battle.buildings.push({ id: idx, type: b.type, el: null, barrelEl: null, hp: hp, maxHp: hp, dmg: dmg, x: cx + b.ox, y: cy + b.oy, size: size, padRadius: getBuildingFootprintRadius(b.type), destroyed: false, attackCooldown: 0, aimAngle: 0 });
   });
   var buildingEls = map.querySelectorAll('.building');
   battle.buildings.forEach(function(b, i) {
@@ -1072,6 +1235,39 @@ function clientToMapCoords(mode, clientX, clientY) {
   return { x: (clientX - rect.left) / sc, y: (clientY - rect.top) / sc };
 }
 
+function pushOutsideBuildings(x, y, troopPad) {
+  if (!battle || !battle.buildings) return { x: x, y: y };
+  var px = x, py = y;
+  for (var pass = 0; pass < 3; pass++) {
+    battle.buildings.forEach(function(b) {
+      if (b.destroyed) return;
+      var anchorY = b.y - b.size * 0.35;
+      var minR = (b.padRadius || 68) + (troopPad || 18);
+      var dx = px - b.x, dy = py - anchorY;
+      var d = Math.hypot(dx, dy);
+      if (d < minR) {
+        if (d < 0.001) { dx = 0; dy = 1; d = 1; }
+        px = b.x + (dx / d) * minR;
+        py = anchorY + (dy / d) * minR;
+      }
+    });
+  }
+  return { x: px, y: py };
+}
+
+function spawnSwordSpark(x, y) {
+  var map = document.getElementById('battle-map');
+  if (!map) return;
+  for (var i = 0; i < 2; i++) {
+    var sp = document.createElement('div');
+    sp.className = 'spark';
+    sp.style.left = (x + (Math.random() - 0.5) * 14) + 'px';
+    sp.style.top = (y + (Math.random() - 0.5) * 14) + 'px';
+    map.appendChild(sp);
+    setTimeout((function(el) { return function() { el.remove(); }; })(sp), 270);
+  }
+}
+
 initViewportPanZoom('home', null);
 initViewportPanZoom('search', null);
 initViewportPanZoom('battle', function(tapInfo) {
@@ -1083,16 +1279,19 @@ initViewportPanZoom('battle', function(tapInfo) {
 
 function deployTroop(type, x, y) {
   if (!battle || battle.finished || (currentVillage.army.janissary || 0) <= 0) return;
+  var safePos = pushOutsideBuildings(x, y, 20);
+  x = safePos.x; y = safePos.y;
   currentVillage.army.janissary--; document.getElementById('cnt-janissary').innerText = 'x' + currentVillage.army.janissary;
   if (currentVillage.army.janissary <= 0) {
     document.querySelector('.troop-btn[data-type="janissary"]').classList.add('empty');
   }
   var stats = TROOP_STATS.janissary, el = document.createElement('div');
   el.className = 'troop janissary'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.innerHTML = TROOP_SVGS.janissary;
+  var aimEl = el.querySelector('.t-aim');
   document.getElementById('battle-map').appendChild(el);
   var burst = document.createElement('div'); burst.className = 'explosion'; burst.style.left = x + 'px'; burst.style.top = y + 'px'; burst.style.width = '30px'; burst.style.height = '30px';
   document.getElementById('battle-map').appendChild(burst); setTimeout(function() { burst.remove(); }, 500);
-  battle.activeTroops.push({ el: el, x: x, y: y, type: 'janissary', hp: stats.hp, maxHp: stats.hp, speed: stats.speed, dmg: stats.dmg, range: stats.range, cooldown: stats.cooldown, attackCooldown: 0, target: null, dead: false });
+  battle.activeTroops.push({ el: el, aimEl: aimEl, x: x, y: y, type: 'janissary', hp: stats.hp, maxHp: stats.hp, speed: stats.speed, dmg: stats.dmg, range: stats.range, cooldown: stats.cooldown, attackCooldown: 0, target: null, dead: false });
   if (!battle.started) { battle.started = true; document.getElementById('hint').classList.add('hidden'); startGameLoop(); }
 }
 
@@ -1122,11 +1321,26 @@ function gameLoop(time) {
     if (t.dead) return;
     if (!t.target || t.target.destroyed) t.target = findNearestBuilding(t);
     if (!t.target) return;
-    var dx = t.target.x - t.x, dy = t.target.y - t.y, dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > t.range) { var mv = t.speed * dt * 60; t.x += (dx / dist) * mv; t.y += (dy / dist) * mv; t.el.style.left = t.x + 'px'; t.el.style.top = t.y + 'px'; }
-    else if (t.attackCooldown <= 0) {
-      t.attackCooldown = t.cooldown; t.el.classList.add('attacking');
-      setTimeout((function(el) { return function() { el.classList.remove('attacking'); }; })(t.el), 320);
+    var targetY = t.target.y - t.target.size * 0.35;
+    var dx = t.target.x - t.x, dy = targetY - t.y, dist = Math.hypot(dx, dy);
+    var edgeDist = Math.max(0, dist - (t.target.padRadius || 42) * 0.55);
+    var deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (t.aimEl) {
+      var clampedDeg = Math.max(-75, Math.min(75, deg));
+      t.aimEl.style.transform = 'rotate(' + clampedDeg.toFixed(1) + 'deg)';
+    }
+    if (edgeDist > t.range) {
+      var mv = t.speed * dt * 60;
+      var nextPos = pushOutsideBuildings(t.x + (dx / dist) * mv, t.y + (dy / dist) * mv, 14);
+      t.x = nextPos.x; t.y = nextPos.y;
+      t.el.style.left = t.x + 'px'; t.el.style.top = t.y + 'px';
+    } else if (t.attackCooldown <= 0) {
+      t.attackCooldown = t.cooldown;
+      t.el.classList.add('attacking');
+      var hitX = t.x + (dx / Math.max(1, dist)) * 22;
+      var hitY = t.y + (dy / Math.max(1, dist)) * 16;
+      spawnSwordSpark(hitX, hitY);
+      setTimeout((function(el) { return function() { el.classList.remove('attacking'); }; })(t.el), 300);
       damageBuilding(t.target, t.dmg);
     }
     if (t.attackCooldown > 0) t.attackCooldown -= dt;
