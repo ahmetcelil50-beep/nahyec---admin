@@ -76,15 +76,18 @@
             padding: 15px 0 25px 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); 
             z-index: 10; border-top-left-radius: 20px; border-top-right-radius: 20px;
         }
-        .nav-item { text-align: center; color: var(--text-muted); font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: none; width: 16.6%; transition: 0.2s; position: relative;}
+        /* 7 sekme olduğu için genişliği biraz daralttık */
+        .nav-item { text-align: center; color: var(--text-muted); font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: none; width: 14.2%; transition: 0.2s; position: relative;}
         .nav-item.active { color: #121212; transform: translateY(-3px); }
         .nav-item.active i { color: var(--primary); }
-        .nav-item i { display: block; font-size: 22px; margin-bottom: 6px; font-style: normal; color: #C2CBD4; transition: 0.2s;}
+        .nav-item i { display: block; font-size: 20px; margin-bottom: 6px; font-style: normal; color: #C2CBD4; transition: 0.2s;}
+        
+        /* Baskın Oyunu İkonu İçin Özel Renk */
+        .nav-item.game-tab i { color: #FF3B30; }
 
         /* --- LİDERLİK TABLOSU --- */
         .lb-timer { background: linear-gradient(135deg, #FFF3CD 0%, #FFE69C 100%); color: #856404; padding: 15px; border-radius: 16px; text-align: center; font-weight: 800; margin-bottom: 20px; border: 1px solid #FFEEBA; box-shadow: 0 4px 10px rgba(255,230,156,0.3);}
         
-        /* YENİ: ÖDÜL LİSTESİ TASARIMI */
         .reward-showcase { background: white; border-radius: 20px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 2px solid #FFD700; }
         .reward-showcase h3 { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 15px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px;}
         .reward-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -244,16 +247,14 @@
                 </div>
             </div>
 
-            <!-- LİDERLİK TABLOSU (ÖDÜL GÖSTERİMLİ) -->
+            <!-- LİDERLİK TABLOSU -->
             <div id="leaderboard-tab" class="page-section">
                 <div class="section-title">🏆 Aylık Liderlik Tablosu</div>
                 <div class="lb-timer" id="countdown-timer">Sıfırlanmaya Kalan Süre: Hesaplanıyor...</div>
                 
-                <!-- YENİ: AY SONU ÖDÜLLERİ GÖSTERİM ALANI -->
                 <div class="reward-showcase">
                     <h3>🎁 Ay Sonu Ödülleri</h3>
                     <div class="reward-badges" id="rewards-display">
-                        <!-- JavaScript ile buraya ödüller gelecek -->
                         <span style="color: var(--text-muted); font-size: 13px; font-weight: 600;">Yükleniyor...</span>
                     </div>
                 </div>
@@ -296,13 +297,14 @@
             </div>
         </div>
 
-        <!-- ALT MENÜ -->
+        <!-- ALT MENÜ (7 Sekme - Baskın Eklendi) -->
         <div class="bottom-nav">
             <button class="nav-item active" onclick="sekmeDegistirUser('tasks-tab', this)"><i>📋</i>Görevler</button>
             <button class="nav-item" onclick="sekmeDegistirUser('giveaways-tab', this)"><i>🎁</i>Çekiliş</button>
             <button class="nav-item" onclick="sekmeDegistirUser('store-tab', this)"><i>🛒</i>Mağaza</button>
             <button class="nav-item" onclick="sekmeDegistirUser('inventory-tab', this)"><i>🎒</i>Envanter</button>
             <button class="nav-item" onclick="sekmeDegistirUser('leaderboard-tab', this)"><i>🏆</i>Sıralama</button>
+            <button class="nav-item game-tab" onclick="window.location.href='baskin.html'"><i>⚔️</i>Baskın</button>
             <button class="nav-item" onclick="sekmeDegistirUser('profile-tab', this)"><i>👤</i>Profil</button>
         </div>
     </div>
@@ -351,7 +353,7 @@
             <button class="chat-send-btn" onclick="mesajGonder()">➤</button>
         </div>
     </div>
-<!-- Firebase Kütüphaneleri -->
+    <!-- Firebase Kütüphaneleri -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
@@ -374,6 +376,10 @@
     var countdownInterval = null;
     var chatUnsubscribe = null;
 
+    // --- SÜRE TAKİBİ DEĞİŞKENLERİ ---
+    var sessionStartTime = null;
+    var timeInterval = null;
+
     var seciliGorev = "";
     var seciliOdul = 0;
     var seciliCekilisId = null;
@@ -392,6 +398,7 @@
             document.getElementById('login-area').style.display = 'none';
             document.getElementById('app-area').style.display = 'flex';
             
+            // Kullanıcının anlık verilerini dinle
             db.collection("users").doc(user.uid).onSnapshot(function(doc) {
                 if (doc.exists) { 
                     var data = doc.data();
@@ -404,7 +411,7 @@
                     }
                 }
                 else { 
-                    db.collection("users").doc(user.uid).set({ email: user.email, balance: 0, taskCount: 0 }); 
+                    db.collection("users").doc(user.uid).set({ email: user.email, balance: 0, taskCount: 0, totalTimeSpent: 0 }); 
                     document.getElementById('user-balance').innerText = "0 NC"; 
                 }
             });
@@ -415,14 +422,61 @@
             sonSatinAlimlariYukle();
             liderlikTablosunuYukleUser();
             geriSayimiBaslat();
+            sureTakibiniBaslat(user); // Süre takibini başlat
         } else {
             document.getElementById('login-area').style.display = 'flex';
             document.getElementById('app-area').style.display = 'none';
             detayKapat();
             if(countdownInterval) clearInterval(countdownInterval);
             if(chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
+            sureTakibiniDurdur(); // Çıkışta süre takibini durdur
         }
     });
+
+    // --- SÜRE TAKİBİ MANTIĞI ---
+    function sureTakibiniBaslat(user) {
+        if(!sessionStartTime) {
+            sessionStartTime = new Date().getTime();
+            
+            // Her 60 saniyede bir süreyi veritabanına kaydet
+            timeInterval = setInterval(function() {
+                var now = new Date().getTime();
+                var timeSpentSeconds = Math.floor((now - sessionStartTime) / 1000);
+                
+                if(timeSpentSeconds > 0 && currentUser) {
+                    db.collection("users").doc(currentUser.uid).update({
+                        totalTimeSpent: firebase.firestore.FieldValue.increment(timeSpentSeconds)
+                    }).then(function() {
+                        sessionStartTime = new Date().getTime();
+                    }).catch(function(error) {
+                        console.log("Süre kaydedilemedi: ", error);
+                    });
+                }
+            }, 60000); 
+        }
+    }
+
+    function sureTakibiniDurdur() {
+        if(timeInterval) {
+            clearInterval(timeInterval);
+            timeInterval = null;
+            sessionStartTime = null;
+        }
+    }
+
+    // Sayfa kapatılırken son süreyi kaydetmeye çalış (opsiyonel)
+    window.addEventListener('beforeunload', function (e) {
+        if(currentUser && sessionStartTime) {
+            var now = new Date().getTime();
+            var timeSpentSeconds = Math.floor((now - sessionStartTime) / 1000);
+            if(timeSpentSeconds > 0) {
+                 db.collection("users").doc(currentUser.uid).update({
+                    totalTimeSpent: firebase.firestore.FieldValue.increment(timeSpentSeconds)
+                });
+            }
+        }
+    });
+
 
     function sekmeDegistirUser(targetId, btn) {
         var navs = document.querySelectorAll('.nav-item');
@@ -794,6 +848,22 @@
                     list.innerHTML += `<div class="history-item"><div style="display:flex; justify-content:space-between; align-items:center;"><b>${tip}: ${data.taskTitle}</b>${durumText}</div></div>`;
                 });
             });
+        }
+
+        function destekTalebiAc() {
+            var mesaj = prompt("Lütfen sorununuzu yazın:");
+            if (mesaj && mesaj.trim() !== "") {
+                db.collection("tickets").add({ userEmail: currentUser.email, message: "DESTEK: " + mesaj, status: "open", createdAt: new Date() })
+                .then(function() { alert("Talebiniz iletildi."); });
+            }
+        }
+
+        function hesabiSil() {
+            if (confirm("Hesabınızı silmek istediğinize emin misiniz?")) {
+                db.collection("users").doc(currentUser.uid).delete().then(function() {
+                    currentUser.delete().then(function() { window.location.reload(); });
+                });
+            }
         }
 
         // --- DETAY SAYFASI VE KANIT İŞLEMLERİ ---
