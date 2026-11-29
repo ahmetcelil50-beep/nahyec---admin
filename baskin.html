@@ -20,21 +20,19 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
         
-        html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; }
+        html, body { height: 100%; overflow: hidden; background-color: var(--bg-color); color: var(--text-main); display: flex; flex-direction: column; }
         
-        /* Üst Bar */
         .header { background: linear-gradient(135deg, #121212 0%, #2a2a2a 100%); padding: 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 20px rgba(0,0,0,0.2); z-index: 10; flex-shrink: 0; border-bottom: 2px solid var(--primary);}
         .header h1 { font-size: 22px; color: var(--primary); font-weight: 800; display: flex; align-items: center; gap: 10px;}
         .back-btn { background: rgba(255,255,255,0.1); border: none; color: white; font-size: 20px; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center;}
         
         .balance-box { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; font-weight: 800; background: rgba(255, 204, 0, 0.15); padding: 8px 12px; border-radius: 12px; color: var(--primary);}
         
-        .content { flex: 1; padding: 20px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 50px; min-height: 0; }
+        .content { flex: 1; padding: 20px; overflow-y: auto; padding-bottom: 50px; min-height: 0; }
 
-        .section-title { font-size: 20px; font-weight: 800; margin-bottom: 5px; color: var(--text-main); }
+        .section-title { font-size: 20px; font-weight: 800; margin-bottom: 5px; }
         .section-desc { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; font-weight: 600; }
         
-        /* Rakip Kartları */
         .enemy-card { 
             background: var(--card-bg); border-radius: 20px; padding: 20px; margin-bottom: 15px; 
             box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #eee;
@@ -43,7 +41,7 @@
         }
         .enemy-card::before { content: ''; position: absolute; top: 0; left: 0; width: 5px; height: 100%; background: var(--danger); }
         
-        .enemy-info h3 { font-size: 16px; font-weight: 800; color: var(--text-main); margin-bottom: 5px;}
+        .enemy-info h3 { font-size: 16px; font-weight: 800; margin-bottom: 5px;}
         .enemy-info p { font-size: 13px; color: var(--text-muted); font-weight: 600;}
         .enemy-wealth { font-size: 15px; color: var(--success); font-weight: 800; margin-top: 8px; display: flex; align-items: center; gap: 5px;}
         
@@ -53,15 +51,12 @@
             transition: 0.2s; box-shadow: 0 4px 10px rgba(255,59,48,0.3);
         }
         .attack-btn:active { transform: scale(0.95); }
-        .attack-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed;}
 
-        /* Yükleniyor / Boş Ekran */
         .loading-text { text-align: center; color: var(--text-muted); font-weight: 600; margin-top: 30px; }
 
-        /* Sonuç Modalı (Popup) */
         .modal-overlay { 
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-            background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; 
+            background: rgba(0,0,0,0.8); z-index: 4000; justify-content: center; align-items: center; 
             backdrop-filter: blur(5px);
         }
         .modal-content { 
@@ -79,47 +74,298 @@
             background: var(--dark); color: white; border: none; padding: 14px 20px; 
             border-radius: 14px; font-weight: 800; font-size: 16px; cursor: pointer; width: 100%;
         }
+        
+        /* ============ BATTLE SCREEN ============ */
+        .battle-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 3000;
+            flex-direction: column;
+            padding: 10px 12px;
+            overflow-y: auto;
+        }
+        
+        .battle-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .battle-title-center { text-align: center; flex: 1; }
+        .battle-title-center h2 { font-size: 17px; font-weight: 800; color: var(--primary); letter-spacing: 1px;}
+        .battle-title-center p { font-size: 11px; color: rgba(255,255,255,0.6); font-weight: 600; margin-top: 2px;}
+        
+        .battle-badge {
+            background: rgba(255,255,255,0.1);
+            padding: 5px 10px;
+            border-radius: 10px;
+            color: white;
+            font-size: 11px;
+            font-weight: 800;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        
+        .battle-arena {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 4px;
+            gap: 6px;
+            min-height: 280px;
+        }
+        
+        .our-soldiers {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: flex-start;
+        }
+        
+        .soldier-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            transition: opacity 0.3s;
+        }
+        .soldier-unit .soldier-icon {
+            font-size: 26px;
+            filter: drop-shadow(0 0 8px rgba(100,200,255,0.6));
+            transition: transform 0.15s;
+        }
+        .soldier-unit.dead { opacity: 0.25; filter: grayscale(100%); }
+        .soldier-unit.attacking .soldier-icon { animation: lungeRight 0.4s ease-out; }
+        @keyframes lungeRight {
+            0% { transform: translateX(0); }
+            45% { transform: translateX(22px) scale(1.25); }
+            100% { transform: translateX(0); }
+        }
+        
+        .hp-bar {
+            width: 38px;
+            height: 6px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 3px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00C853, #76FF03);
+            transition: width 0.35s ease-out;
+        }
+        .soldier-unit.dead .hp-fill,
+        .enemy-unit.dead .hp-fill { background: #555; }
+        
+        .enemy-village {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            max-width: 55vw;
+            max-height: 55vw;
+            background: linear-gradient(135deg, #5d3a1a 0%, #8b5a2b 100%);
+            border-radius: 22px;
+            border: 3px solid rgba(0,0,0,0.5);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.6);
+            flex-shrink: 0;
+        }
+        .enemy-village::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 19px;
+            background-image: 
+                radial-gradient(circle at 22% 32%, rgba(0,0,0,0.15) 3px, transparent 3px),
+                radial-gradient(circle at 72% 62%, rgba(0,0,0,0.15) 3px, transparent 3px),
+                radial-gradient(circle at 42% 82%, rgba(0,0,0,0.15) 3px, transparent 3px),
+                radial-gradient(circle at 60% 20%, rgba(0,0,0,0.1) 2px, transparent 2px);
+            pointer-events: none;
+        }
+        
+        .storage {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 44px;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,0.6));
+            transition: all 0.3s;
+            z-index: 2;
+            line-height: 1;
+        }
+        .storage.lootable {
+            animation: storagePulse 0.9s infinite;
+            cursor: pointer;
+        }
+        @keyframes storagePulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); filter: drop-shadow(0 0 15px gold); }
+            50% { transform: translate(-50%, -50%) scale(1.18); filter: drop-shadow(0 0 28px gold); }
+        }
+        
+        .storage-label {
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: var(--primary);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 6px;
+            white-space: nowrap;
+            border: 1px solid rgba(255,204,0,0.3);
+        }
+        
+        .enemy-unit {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            transition: opacity 0.3s;
+        }
+        .enemy-unit .soldier-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 0 8px rgba(255,80,80,0.6));
+            transition: transform 0.15s;
+        }
+        .enemy-unit.dead { opacity: 0.25; filter: grayscale(100%); }
+        .enemy-unit.attacking .soldier-icon { animation: lungeLeft 0.4s ease-out; }
+        @keyframes lungeLeft {
+            0% { transform: translateX(0); }
+            45% { transform: translateX(-22px) scale(1.25); }
+            100% { transform: translateX(0); }
+        }
+        
+        .enemy-unit.top    { top: 6px;    left: 50%; transform: translateX(-50%); }
+        .enemy-unit.bottom { bottom: 6px; left: 50%; transform: translateX(-50%); }
+        .enemy-unit.left   { left: 6px;   top: 50%;  transform: translateY(-50%); }
+        .enemy-unit.right  { right: 6px;  top: 50%;  transform: translateY(-50%); }
+        
+        .battle-log {
+            background: rgba(0,0,0,0.55);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            margin: 6px 0;
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            flex-shrink: 0;
+        }
+        
+        .battle-controls {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+            padding-bottom: 8px;
+        }
+        
+        .btn-start-battle {
+            flex: 2;
+            background: linear-gradient(135deg, #FF6B00, #FF3B30);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255,59,48,0.4);
+            transition: transform 0.15s;
+        }
+        .btn-start-battle:active { transform: scale(0.97); }
+        .btn-start-battle:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .btn-flee {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 15px;
+            border-radius: 14px;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+        }
     </style>
-</head>
+    </head>
 <body>
 
-    <!-- ÜST BAR -->
     <div class="header">
         <div style="display: flex; align-items: center; gap: 15px;">
             <button class="back-btn" onclick="window.location.href='user.html'">←</button>
             <h1>⚔️ Baskın</h1>
         </div>
-        <div class="balance-box">
-            <span id="game-balance">0 NC</span>
-        </div>
+        <div class="balance-box"><span id="game-balance">0 NC</span></div>
     </div>
 
-    <!-- İÇERİK ALANI -->
     <div class="content">
         <div class="section-title">Hedeflerini Seç</div>
-        <div class="section-desc">Aşağıdaki zayıf hedeflere saldırarak NC kazan. Ama dikkat et, kaybedersen ceza yersin!</div>
-
-        <!-- Rakiplerin Listeleneceği Alan -->
+        <div class="section-desc">Zayıf hedeflere saldır, askerlerini savaşa gönder. Kazanırsan depoyu yağmalarsın!</div>
         <div id="enemy-list">
             <p class="loading-text">Rakipler aranıyor... ⏳</p>
         </div>
     </div>
 
-    <!-- SONUÇ MODALI (Gizli Başlar, JS ile Açılır) -->
+    <!-- SONUÇ MODALI -->
     <div id="result-modal" class="modal-overlay">
         <div class="modal-content">
             <div class="modal-icon" id="result-icon">⚔️</div>
             <div class="modal-title" id="result-title">Savaş Bitti!</div>
-            <div class="modal-desc" id="result-desc">Kazandın ve 50 NC kopardın!</div>
+            <div class="modal-desc" id="result-desc">Kazandın!</div>
             <button class="btn-close-modal" onclick="sonucKapat()">Tamam</button>
         </div>
     </div>
 
-    <!-- Firebase Kütüphaneleri -->
+    <!-- ==================== SAVAŞ EKRANI ==================== -->
+    <div id="battle-modal" class="battle-overlay">
+        <div class="battle-top">
+            <div class="battle-badge" id="our-army-badge">🛡️ 4 Asker</div>
+            <div class="battle-title-center">
+                <h2>⚔️ BASKIN</h2>
+                <p id="battle-enemy-name">-</p>
+            </div>
+            <div class="battle-badge" id="enemy-army-badge">⚔️ 4 Asker</div>
+        </div>
+
+        <div class="battle-arena">
+            <div class="our-soldiers" id="our-soldiers"></div>
+
+            <div class="enemy-village" id="enemy-village">
+                <div class="storage" id="storage" onclick="lootStorage()">💰
+                    <div class="storage-label" id="battle-storage-text">0 NC</div>
+                </div>
+                <div class="enemy-unit top"    id="enemy-0"><div class="soldier-icon">⚔️</div><div class="hp-bar"><div class="hp-fill"></div></div></div>
+                <div class="enemy-unit right"  id="enemy-1"><div class="soldier-icon">⚔️</div><div class="hp-bar"><div class="hp-fill"></div></div></div>
+                <div class="enemy-unit bottom" id="enemy-2"><div class="soldier-icon">⚔️</div><div class="hp-bar"><div class="hp-fill"></div></div></div>
+                <div class="enemy-unit left"   id="enemy-3"><div class="soldier-icon">⚔️</div><div class="hp-bar"><div class="hp-fill"></div></div></div>
+            </div>
+        </div>
+
+        <div class="battle-log" id="battle-log">Hazır mısın? Askerlerini gönder!</div>
+
+        <div class="battle-controls">
+            <button class="btn-start-battle" id="btn-start-battle" onclick="startBattle()">⚔️ Askerleri Gönder</button>
+            <button class="btn-flee" id="btn-flee" onclick="fleeBattle()">🏃 Kaç</button>
+        </div>
+    </div>
+
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-        <!-- OYUN MANTIĞI VE FIREBASE BAĞLANTISI -->
+
     <script>
         var firebaseConfig = {
             apiKey: "AIzaSyDPv-tO0JDpsoWctNXKPkEyYejJogS8xqs",
@@ -136,12 +382,11 @@
         var db = firebase.firestore();
         var currentUser = null;
         var currentUserBalance = 0;
+        var battleData = null;
 
-        // Kullanıcı giriş kontrolü
         auth.onAuthStateChanged(function(user) {
             if (user) {
                 currentUser = user;
-                // Anlık bakiyeyi dinle
                 db.collection("users").doc(user.uid).onSnapshot(function(doc) {
                     if (doc.exists) {
                         currentUserBalance = doc.data().balance || 0;
@@ -150,30 +395,22 @@
                 });
                 rakipleriYukle();
             } else {
-                // Giriş yapmamışsa ana sayfaya at
                 window.location.href = "user.html";
             }
         });
 
-        // Rastgele rakip bulma
         function rakipleriYukle() {
             var list = document.getElementById('enemy-list');
             list.innerHTML = '<p class="loading-text">Rakipler aranıyor... ⏳</p>';
 
             db.collection("users").get().then(function(querySnapshot) {
                 var rakipler = [];
-                
-                // Kendisi hariç herkesi listeye al
                 querySnapshot.forEach(function(doc) {
                     if (doc.id !== currentUser.uid) {
                         rakipler.push({ id: doc.id, data: doc.data() });
                     }
                 });
-
-                // Listeyi karıştır (Rastgelelik için)
                 rakipler.sort(function() { return 0.5 - Math.random(); });
-
-                // İlk 5 kişiyi göster
                 var gosterilecekRakipler = rakipler.slice(0, 5);
                 list.innerHTML = '';
 
@@ -183,9 +420,9 @@
                 }
 
                 gosterilecekRakipler.forEach(function(rakip) {
-                    var maskedEmail = rakip.data.email.substring(0, 3) + "***" + rakip.data.email.substring(rakip.data.email.indexOf('@'));
+                    var email = rakip.data.email || "gizli@x.com";
+                    var maskedEmail = email.substring(0, 3) + "***" + email.substring(email.indexOf('@'));
                     var rakipBakiye = rakip.data.balance || 0;
-                    
                     list.innerHTML += `
                     <div class="enemy-card">
                         <div class="enemy-info">
@@ -193,57 +430,250 @@
                             <p>Görev Sayısı: ${rakip.data.taskCount || 0}</p>
                             <div class="enemy-wealth">🪙 Hazine: ${rakipBakiye} NC</div>
                         </div>
-                        <button class="attack-btn" onclick="saldir('${rakip.id}', '${maskedEmail}', ${rakipBakiye})">⚔️ Saldır</button>
+                        <button class="attack-btn" onclick="saldir(this, '${rakip.id}', '${maskedEmail}', ${rakipBakiye})">⚔️ Saldır</button>
                     </div>`;
                 });
             });
         }
 
-        // SALDIRI MANTIĞI (Clash of Clans Tarzı)
-        function saldir(enemyUid, enemyName, enemyBalance) {
+        /* ==================== SAVAŞA GİRİŞ ==================== */
+        function saldir(btn, enemyUid, enemyName, enemyBalance) {
             if (currentUserBalance < 20) {
-                alert("Saldırmak için cüzdanında en az 20 NC olmalı! Kaybedersen ceza yiyebilirsin.");
+                alert("Saldırmak için cüzdanında en az 20 NC olmalı!");
                 return;
             }
 
-            if (confirm(enemyName + " kullanıcısına saldırmak istediğine emin misin?\n\nKazanırsan: +50 NC\nKaybedersen: -20 NC")) {
-                
-                // Butonları geçici olarak kilitle (spam engelleme)
-                var btn = event.target;
-                btn.innerText = "Savaşılıyor...";
-                btn.disabled = true;
+            battleData = {
+                enemyUid: enemyUid,
+                enemyName: enemyName,
+                enemyBalance: enemyBalance,
+                ourHP: [100, 100, 100, 100],
+                enemyHP: [100, 100, 100, 100],
+                started: false,
+                finished: false,
+                won: false,
+                looted: false
+            };
 
-                setTimeout(function() {
-                    // %50 Kazanma Şansı
-                    var sans = Math.random() >= 0.5; 
-
-                    if (sans) {
-                        // KAZANDI
-                        var calinanMiktar = enemyBalance >= 50 ? 50 : enemyBalance; // Rakibin 50'den az NC'si varsa ne varsa çalar.
-                        
-                        var batch = db.batch();
-                        // Saldıranın bakiyesini artır
-                        batch.update(db.collection("users").doc(currentUser.uid), { balance: firebase.firestore.FieldValue.increment(calinanMiktar) });
-                        // Kurbanın bakiyesini azalt
-                        batch.update(db.collection("users").doc(enemyUid), { balance: firebase.firestore.FieldValue.increment(-calinanMiktar) });
-
-                        batch.commit().then(function() {
-                            sonucGoster("🏆", "ZAFER!", enemyName + " adlı kullanıcıyı yendin ve kasasından <b>" + calinanMiktar + " NC</b> çaldın!");
-                            rakipleriYukle(); // Listeyi yenile
-                        });
-                    } else {
-                        // KAYBETTİ
-                        db.collection("users").doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-20) })
-                        .then(function() {
-                            sonucGoster("💀", "YENİLGİ!", "Askerlerin yenildi ve kaçarken <b>20 NC</b> kaybettin. Hemen görev yapıp yaralarını sar!");
-                            rakipleriYukle(); // Listeyi yenile
-                        });
-                    }
-                }, 1000); // 1 saniye bekleme (heyecan için)
-            }
+            document.getElementById('battle-enemy-name').innerText = enemyName;
+            document.getElementById('battle-storage-text').innerText = enemyBalance + " NC";
+            document.getElementById('battle-log').innerText = "Hazır mısın? Askerlerini gönder!";
+            
+            var startBtn = document.getElementById('btn-start-battle');
+            startBtn.innerText = "⚔️ Askerleri Gönder";
+            startBtn.disabled = false;
+            startBtn.style.display = "block";
+            startBtn.onclick = startBattle;
+            
+            document.getElementById('btn-flee').style.display = "block";
+            document.getElementById('storage').classList.remove('lootable');
+            
+            renderBattlefield();
+            document.getElementById('battle-modal').style.display = 'flex';
         }
 
-        // Sonuç Ekranı Kontrolleri
+        function renderBattlefield() {
+            var ourHTML = '';
+            for (var i = 0; i < 4; i++) {
+                ourHTML += `
+                    <div class="soldier-unit" id="our-${i}">
+                        <div class="soldier-icon">🛡️</div>
+                        <div class="hp-bar"><div class="hp-fill" style="width:${Math.max(0, battleData.ourHP[i])}%"></div></div>
+                    </div>`;
+            }
+            document.getElementById('our-soldiers').innerHTML = ourHTML;
+
+            for (var i = 0; i < 4; i++) {
+                var el = document.getElementById('enemy-' + i);
+                if (el) {
+                    el.classList.remove('dead', 'attacking');
+                    el.querySelector('.hp-fill').style.width = Math.max(0, battleData.enemyHP[i]) + '%';
+                }
+            }
+            updateArmyBadges();
+        }
+
+        function updateHP() {
+            for (var i = 0; i < 4; i++) {
+                var ourEl = document.getElementById('our-' + i);
+                if (ourEl) {
+                    ourEl.querySelector('.hp-fill').style.width = Math.max(0, battleData.ourHP[i]) + '%';
+                    ourEl.classList.toggle('dead', battleData.ourHP[i] <= 0);
+                }
+                var enemyEl = document.getElementById('enemy-' + i);
+                if (enemyEl) {
+                    enemyEl.querySelector('.hp-fill').style.width = Math.max(0, battleData.enemyHP[i]) + '%';
+                    enemyEl.classList.toggle('dead', battleData.enemyHP[i] <= 0);
+                }
+            }
+            updateArmyBadges();
+        }
+
+        function updateArmyBadges() {
+            var ourAlive = battleData.ourHP.filter(function(h) { return h > 0; }).length;
+            var enemyAlive = battleData.enemyHP.filter(function(h) { return h > 0; }).length;
+            document.getElementById('our-army-badge').innerText = "🛡️ " + ourAlive + " Asker";
+            document.getElementById('enemy-army-badge').innerText = "⚔️ " + enemyAlive + " Asker";
+        }
+
+        function animateAttack(el, cls) {
+            if (!el) return;
+            el.classList.add(cls);
+            setTimeout(function() { el.classList.remove(cls); }, 400);
+        }
+        
+        /* ==================== SAVAŞ BAŞLAT ==================== */
+        function startBattle() {
+            if (!battleData || battleData.started) return;
+            battleData.started = true;
+            
+            document.getElementById('btn-start-battle').disabled = true;
+            document.getElementById('btn-start-battle').innerText = "Savaş Sürüyor...";
+            document.getElementById('btn-flee').style.display = "none";
+            document.getElementById('battle-log').innerText = "⚔️ Askerler ilerliyor!";
+            
+            setTimeout(battleRound, 700);
+        }
+
+        function battleRound() {
+            if (!battleData || battleData.finished) return;
+
+            if (battleData.enemyHP.every(function(h) { return h <= 0; })) { battleWin(); return; }
+            if (battleData.ourHP.every(function(h) { return h <= 0; })) { battleLose(); return; }
+
+            // Bizim askerler saldırıyor
+            for (var i = 0; i < 4; i++) {
+                if (battleData.ourHP[i] <= 0) continue;
+                var livingEnemies = [];
+                for (var j = 0; j < 4; j++) {
+                    if (battleData.enemyHP[j] > 0) livingEnemies.push(j);
+                }
+                if (livingEnemies.length === 0) break;
+                var target = livingEnemies[Math.floor(Math.random() * livingEnemies.length)];
+                animateAttack(document.getElementById('our-' + i), 'attacking');
+                battleData.enemyHP[target] = Math.max(0, battleData.enemyHP[target] - 50);
+            }
+
+            setTimeout(function() {
+                updateHP();
+
+                setTimeout(function() {
+                    if (battleData.enemyHP.every(function(h) { return h <= 0; })) { battleWin(); return; }
+
+                    // Düşmanlar karşı saldırı
+                    for (var i = 0; i < 4; i++) {
+                        if (battleData.enemyHP[i] <= 0) continue;
+                        var livingOurs = [];
+                        for (var j = 0; j < 4; j++) {
+                            if (battleData.ourHP[j] > 0) livingOurs.push(j);
+                        }
+                        if (livingOurs.length === 0) break;
+                        var target = livingOurs[Math.floor(Math.random() * livingOurs.length)];
+                        animateAttack(document.getElementById('enemy-' + i), 'attacking');
+                        battleData.ourHP[target] = Math.max(0, battleData.ourHP[target] - 50);
+                    }
+
+                    setTimeout(function() {
+                        updateHP();
+                        setTimeout(battleRound, 350);
+                    }, 400);
+                }, 250);
+            }, 400);
+        }
+
+        /* ==================== KAZANMA / KAYBETME ==================== */
+        function battleWin() {
+            if (battleData.finished) return;
+            battleData.finished = true;
+            battleData.won = true;
+
+            document.getElementById('battle-log').innerText = "🏆 ZAFER! Depoyu yağmala!";
+            document.getElementById('storage').classList.add('lootable');
+
+            var btn = document.getElementById('btn-start-battle');
+            btn.innerText = "💰 DEPOYU YAĞMALA";
+            btn.disabled = false;
+            btn.style.display = "block";
+            btn.onclick = lootStorage;
+        }
+
+        function battleLose() {
+            if (battleData.finished) return;
+            battleData.finished = true;
+            battleData.won = false;
+
+            document.getElementById('battle-log').innerText = "💀 TÜM ASKERLER YOK EDİLDİ!";
+            document.getElementById('btn-start-battle').style.display = "none";
+
+            setTimeout(function() {
+                db.collection("users").doc(currentUser.uid).update({
+                    balance: firebase.firestore.FieldValue.increment(-20)
+                }).then(function() {
+                    var enemyName = battleData.enemyName;
+                    closeBattle();
+                    sonucGoster("💀", "YENİLGİ!", enemyName + " adlı kullanıcıya yenildin ve <b>20 NC</b> kaybettin. Hemen görev yapıp yaralarını sar!");
+                    rakipleriYukle();
+                }).catch(function(err) {
+                    console.error(err);
+                    closeBattle();
+                });
+            }, 1400);
+        }
+
+        /* ==================== DEPO YAĞMASI ==================== */
+        function lootStorage() {
+            if (!battleData || !battleData.finished || !battleData.won || battleData.looted) return;
+            battleData.looted = true;
+
+            var enemyName = battleData.enemyName;
+            var enemyUid = battleData.enemyUid;
+
+            var attackerRef = db.collection("users").doc(currentUser.uid);
+            var targetRef = db.collection("users").doc(enemyUid);
+
+            db.runTransaction(function(transaction) {
+                return transaction.get(targetRef).then(function(targetDoc) {
+                    var enemyBalance = (targetDoc.exists && targetDoc.data().balance) || 0;
+                    var loot = Math.min(50, enemyBalance);
+
+                    transaction.update(attackerRef, {
+                        balance: firebase.firestore.FieldValue.increment(loot)
+                    });
+                    if (loot > 0) {
+                        transaction.update(targetRef, {
+                            balance: firebase.firestore.FieldValue.increment(-loot)
+                        });
+                    }
+                    return loot;
+                });
+            }).then(function(loot) {
+                closeBattle();
+                sonucGoster("🏆", "ZAFER!", enemyName + " adlı kullanıcıyı yendin ve kasasından <b>" + loot + " NC</b> yağmaladın!");
+                rakipleriYukle();
+            }).catch(function(err) {
+                console.error(err);
+                closeBattle();
+                sonucGoster("⚠️", "HATA!", "Savaşı kazandın ama ganimet alınamadı.");
+            });
+        }
+
+        function fleeBattle() {
+            if (!battleData) { closeBattle(); return; }
+            if (battleData.started && !battleData.finished) {
+                if (!confirm("Savaştan kaçmak istediğine emin misin? 20 NC kaybedeceksin!")) return;
+                db.collection("users").doc(currentUser.uid).update({
+                    balance: firebase.firestore.FieldValue.increment(-20)
+                });
+            }
+            closeBattle();
+        }
+
+        function closeBattle() {
+            document.getElementById('battle-modal').style.display = 'none';
+            battleData = null;
+        }
+
+        /* ==================== SONUÇ MODALI ==================== */
         function sonucGoster(icon, title, desc) {
             document.getElementById('result-icon').innerText = icon;
             document.getElementById('result-title').innerText = title;
