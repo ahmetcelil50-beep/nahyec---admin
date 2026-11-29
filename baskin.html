@@ -36,15 +36,15 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .grass { position: absolute; width: 28px; height: 14px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.5px); opacity: 0.72; }
 
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
-.coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.025); }
+.coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.025); }
 .coc-footprint-box {
-  position: absolute; border-radius: 6px; pointer-events: none; z-index: 11;
-  border: 2.5px solid rgba(0,230,118,0.95); background: rgba(0,230,118,0.22);
-  box-shadow: inset 0 0 12px rgba(0,230,118,0.3);
+  position: absolute; border-radius: 2px; pointer-events: none; z-index: 11;
+  border: 2.5px solid rgba(0,230,118,0.98); background: rgba(0,230,118,0.18);
+  box-shadow: inset 0 0 10px rgba(0,230,118,0.3);
 }
 .coc-footprint-box.invalid {
-  border-color: rgba(244,67,54,0.95); background: rgba(244,67,54,0.25);
-  box-shadow: inset 0 0 12px rgba(244,67,54,0.35);
+  border-color: rgba(244,67,54,0.98); background: rgba(244,67,54,0.24);
+  box-shadow: inset 0 0 10px rgba(244,67,54,0.35);
 }
 
 .range-ring {
@@ -63,12 +63,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
 
 .building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.42)); z-index: 15; }
-.building.wall-passable { z-index: 14; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.32)); }
+.building.wall-passable { z-index: 14; filter: none; }
 .building.clickable { pointer-events: auto; cursor: pointer; }
-.building.edit-mode { outline: 2px dashed rgba(0,230,118,0.85); border-radius: 6px; touch-action: none; cursor: grab; }
-.building.wall-passable.edit-mode { border-radius: 4px; outline-width: 1.5px; }
+.building.edit-mode { outline: 2px dashed rgba(0,230,118,0.9); border-radius: 3px; touch-action: none; cursor: grab; }
+.building.wall-passable.edit-mode { border-radius: 0px; outline-width: 1.5px; }
 .building.edit-mode.dragging { cursor: grabbing; z-index: 95; filter: drop-shadow(0 18px 26px rgba(0,0,0,0.8)) brightness(1.12); transition: none; }
-.building.selected-ring { outline: 2.5px solid #ffd54f; border-radius: 6px; }
+.building.selected-ring { outline: 2.5px solid #ffd54f; border-radius: 3px; }
 .building.destroyed { opacity: 0.15; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bPop { 0% { transform: scale(0.45); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -77,13 +77,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.2s; }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .building .b-level { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 5px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
-.building.wall-passable .b-level { font-size: 7.5px; padding: 0px 4px; bottom: -3px; border-radius: 4px; }
+.building.wall-passable .b-level { font-size: 7px; padding: 0px 3px; bottom: -2px; border-radius: 3px; }
 .building.hit { animation: bShake 0.25s; }
 @keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 25% { transform: translate(-50%, -50%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -50%) rotate(3deg) translateX(3px); } }
 .building .b-vault-badge { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-.shahi-rotator { transform-box: view-box; transform-origin: 50px 50px; transition: transform 0.08s linear; }
+.shahi-rotator { transform-box: view-box; transform-origin: 44px 44px; transition: transform 0.08s linear; }
 
-/* CoC Düzenleme Çubuğu (Alttan Seç & Sıfırdan Tasarla) */
 .coc-editor-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
   display: none; flex-direction: column; gap: 7px; padding: 8px 10px 10px;
@@ -344,7 +343,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
     <button class="zoom-btn" onclick="stepZoom('home', -0.2)">−</button>
   </div>
 
-  <!-- Clash of Clans Düzenleme Modu Alt Çubuğu -->
   <div class="coc-editor-dock" id="coc-editor-dock">
     <div class="coc-editor-top">
       <div class="coc-editor-title" id="coc-editor-hint">📐 KÖY DÜZENLEME: Seçili parçayı yerleştir veya sürükle</div>
@@ -447,7 +445,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">🔨</div>
     <div class="mtitle">YENİ YAPI</div>
-    <div class="msub" id="build-sub">Şahi Topu ve Osmanlı Kale Duvarı inşa et</div>
+    <div class="msub" id="build-sub">Şahi Topu ve Kale Duvarı inşa et</div>
     <div id="build-list"></div>
     <button class="m-btn secondary" onclick="closeModal('modal-build')">Kapat</button>
   </div>
@@ -535,16 +533,17 @@ var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
 var currentVillage = { buildings: [], army: { janissary: 6 } };
-var editorStash = []; // Düzenleme modunda sahadan kaldırılan / alttan seçilen yapılar
-var selectedStashType = null; // 'wall' | 'shahi' | 'ncvault' | null
+var editorStash = [];
+var selectedStashType = null;
 var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
 
-// Her bir kare tam 1 duvar boyutundadır (44x44px)
+// Her bir kare 44x44px; grid 28x28 kare (-14..+13) -> tam simetrik kare sınırları
 var TILE_SIZE = 44;
-var GRID_HALF = 14;
+var GRID_MIN = -14;
+var GRID_MAX = 13;
 
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
@@ -560,10 +559,6 @@ var TROOP_STATS = {
 var SHAHI_RANGE = 300;
 var WALL_RANGE = 120;
 
-// Kare boyutlarına tam oranlı binalar:
-// wall: 1x1 kare (44px) -> 1 kareye tam 1 duvar sığar
-// shahi: 2x2 kare (88px)
-// ncvault: 3x3 kare (132px)
 var BUILDING_DATA = {
   ncvault: {
     icon: '🏦', name: 'NC Kasası', baseHp: 750, tiles: 3,
@@ -682,13 +677,12 @@ function setupMapPanZoom(mode) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     movedDuringTouch = false;
 
-    // Düzenleme modunda alttan seçili bir yapı varsa (özellikle duvar veya tekli yerleştirme)
     if (mode === 'home' && editMode && selectedStashType && pointers.size === 1) {
       var pt = screenToMapWorld('home', e.clientX, e.clientY);
       var placed = tryPlaceFromStashAtWorld(pt.x, pt.y, selectedStashType);
       if (placed && selectedStashType === 'wall') {
         isPaintingWalls = true;
-        var t = worldToTile(pt.x, pt.y);
+        var t = worldToTile(pt.x, pt.y, 'wall');
         lastPaintedTileKey = t.gx + ',' + t.gy;
       }
       return;
@@ -712,10 +706,9 @@ function setupMapPanZoom(mode) {
     if (Math.hypot(dx, dy) > 4) movedDuringTouch = true;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Duvar çizerken parmak/imleç sürükledikçe kare kare duvar döşe
     if (mode === 'home' && editMode && isPaintingWalls && selectedStashType === 'wall' && pointers.size === 1) {
       var pt = screenToMapWorld('home', e.clientX, e.clientY);
-      var t = worldToTile(pt.x, pt.y);
+      var t = worldToTile(pt.x, pt.y, 'wall');
       var key = t.gx + ',' + t.gy;
       if (key !== lastPaintedTileKey) {
         lastPaintedTileKey = key;
@@ -770,7 +763,6 @@ function setupMapPanZoom(mode) {
   vp._wasPanning = function() { return movedDuringTouch; };
 }
 
-// Her bir grid karesi TILE_SIZE (44px) boyutundadır
 function getBuildingTiles(type) {
   if (type === 'wall') return 1;
   var d = BUILDING_DATA[type];
@@ -783,36 +775,62 @@ function getBuildingSize(type) {
   return { w: px, h: px };
 }
 
-function tileToWorld(gx, gy) {
-  return { x: MAP_W / 2 + gx * TILE_SIZE, y: MAP_H / 2 + gy * TILE_SIZE };
+// Grid hücreleri gx in [GRID_MIN..GRID_MAX]: hücre [gx, gx+1] sol üstü MAP_W/2 + gx*TILE_SIZE
+// Tek sayılı span (1, 3): merkez hücre gx -> MAP_W/2 + (gx + 0.5)*TILE_SIZE
+// Çift sayılı span (2): 2x2 blok [gx, gx+2] -> merkez MAP_W/2 + (gx + 1.0)*TILE_SIZE (tam kare çizgisi kesişimi!)
+function anchorToWorld(gx, gy, type) {
+  var span = getBuildingTiles(type);
+  var halfSpan = span * 0.5;
+  return {
+    x: MAP_W / 2 + (gx + halfSpan) * TILE_SIZE,
+    y: MAP_H / 2 + (gy + halfSpan) * TILE_SIZE
+  };
+}
+
+function worldToAnchor(x, y, type) {
+  var span = getBuildingTiles(type);
+  var halfSpan = span * 0.5;
+  var rawGx = Math.round((x - MAP_W / 2) / TILE_SIZE - halfSpan);
+  var rawGy = Math.round((y - MAP_H / 2) / TILE_SIZE - halfSpan);
+  var minA = GRID_MIN;
+  var maxA = GRID_MAX + 1 - span;
+  return {
+    gx: Math.max(minA, Math.min(maxA, rawGx)),
+    gy: Math.max(minA, Math.min(maxA, rawGy))
+  };
+}
+
+// Duvar komşuluk kontrolü için duvarın kapladığı tek kare koordinatı (0-tabanlı hücre indeksi)
+function getWallCellIndex(x, y) {
+  return {
+    gx: Math.round((x - MAP_W / 2) / TILE_SIZE - 0.5),
+    gy: Math.round((y - MAP_H / 2) / TILE_SIZE - 0.5)
+  };
 }
 
 function worldToTile(x, y) {
-  var gx = Math.round((x - MAP_W / 2) / TILE_SIZE);
-  var gy = Math.round((y - MAP_H / 2) / TILE_SIZE);
+  var c = getWallCellIndex(x, y);
   return {
-    gx: Math.max(-GRID_HALF, Math.min(GRID_HALF, gx)),
-    gy: Math.max(-GRID_HALF, Math.min(GRID_HALF, gy))
+    gx: Math.max(GRID_MIN, Math.min(GRID_MAX, c.gx)),
+    gy: Math.max(GRID_MIN, Math.min(GRID_MAX, c.gy))
   };
 }
 
 function snapToGrid(x, y, type) {
-  var t = worldToTile(x, y);
-  var wPos = tileToWorld(t.gx, t.gy);
-  return { x: wPos.x, y: wPos.y, gx: t.gx, gy: t.gy };
+  var a = worldToAnchor(x, y, type);
+  var wPos = anchorToWorld(a.gx, a.gy, type);
+  return { x: wPos.x, y: wPos.y, gx: a.gx, gy: a.gy };
 }
 
 function getOccupiedKeys(gx, gy, type) {
   var span = getBuildingTiles(type);
-  var halfFloor = Math.floor((span - 1) / 2);
-  var halfCeil = Math.ceil((span - 1) / 2);
+  if (gx < GRID_MIN || gy < GRID_MIN || gx + span > GRID_MAX + 1 || gy + span > GRID_MAX + 1) {
+    return null;
+  }
   var keys = [];
-  for (var dx = -halfFloor; dx <= halfCeil; dx++) {
-    for (var dy = -halfFloor; dy <= halfCeil; dy++) {
-      var nx = gx + dx;
-      var ny = gy + dy;
-      if (nx < -GRID_HALF || nx > GRID_HALF || ny < -GRID_HALF || ny > GRID_HALF) return null;
-      keys.push(nx + ',' + ny);
+  for (var dx = 0; dx < span; dx++) {
+    for (var dy = 0; dy < span; dy++) {
+      keys.push((gx + dx) + ',' + (gy + dy));
     }
   }
   return keys;
@@ -826,8 +844,8 @@ function isPlacementValid(buildings, candidate, ignoreIdx) {
     if (i === ignoreIdx) continue;
     var other = buildings[i];
     if (other.destroyed) continue;
-    var ot = worldToTile(other.x, other.y);
-    var otherKeys = getOccupiedKeys(ot.gx, ot.gy, other.type);
+    var oa = worldToAnchor(other.x, other.y, other.type);
+    var otherKeys = getOccupiedKeys(oa.gx, oa.gy, other.type);
     if (!otherKeys) continue;
     for (var a = 0; a < candKeys.length; a++) {
       if (otherKeys.indexOf(candKeys[a]) !== -1) return false;
@@ -837,30 +855,36 @@ function isPlacementValid(buildings, candidate, ignoreIdx) {
 }
 
 function findFreeTileNear(buildings, startGx, startGy, type) {
-  for (var r = 0; r <= GRID_HALF * 2; r++) {
+  var span = getBuildingTiles(type);
+  var minA = GRID_MIN;
+  var maxA = GRID_MAX + 1 - span;
+  var cx = Math.max(minA, Math.min(maxA, startGx));
+  var cy = Math.max(minA, Math.min(maxA, startGy));
+
+  for (var r = 0; r <= (GRID_MAX - GRID_MIN); r++) {
     for (var dx = -r; dx <= r; dx++) {
       for (var dy = -r; dy <= r; dy++) {
-        var gx = Math.max(-GRID_HALF, Math.min(GRID_HALF, startGx + dx));
-        var gy = Math.max(-GRID_HALF, Math.min(GRID_HALF, startGy + dy));
-        var wp = tileToWorld(gx, gy);
+        var gx = Math.max(minA, Math.min(maxA, cx + dx));
+        var gy = Math.max(minA, Math.min(maxA, cy + dy));
+        var wp = anchorToWorld(gx, gy, type);
         var cand = { type: type, x: wp.x, y: wp.y, gx: gx, gy: gy };
         if (isPlacementValid(buildings, cand, -1)) return cand;
       }
     }
   }
-  var fallback = tileToWorld(startGx, startGy);
-  return { type: type, x: fallback.x, y: fallback.y, gx: startGx, gy: startGy };
+  var fallback = anchorToWorld(cx, cy, type);
+  return { type: type, x: fallback.x, y: fallback.y, gx: cx, gy: cy };
 }
 
 function createDefaultVillage() {
-  var v = tileToWorld(0, 0);
-  var s1 = tileToWorld(-4, -2);
-  var s2 = tileToWorld(4, -2);
-  var w1 = tileToWorld(-2, 3);
-  var w2 = tileToWorld(-1, 3);
-  var w3 = tileToWorld(0, 3);
-  var w4 = tileToWorld(1, 3);
-  var w5 = tileToWorld(2, 3);
+  var v  = anchorToWorld(-1, -1, 'ncvault'); // 3x3 kare: [-1..+1, -1..+1]
+  var s1 = anchorToWorld(-4, -2, 'shahi');   // 2x2 kare: [-4..-2, -2..0]
+  var s2 = anchorToWorld(2,  -2, 'shahi');   // 2x2 kare: [+2..+4, -2..0]
+  var w1 = anchorToWorld(-2,  3, 'wall');
+  var w2 = anchorToWorld(-1,  3, 'wall');
+  var w3 = anchorToWorld(0,   3, 'wall');
+  var w4 = anchorToWorld(1,   3, 'wall');
+  var w5 = anchorToWorld(2,   3, 'wall');
   return {
     buildings: [
       { type: 'ncvault', level: 1, x: v.x, y: v.y },
@@ -913,13 +937,13 @@ function normalizeVillage(raw) {
 }
 
 function getWallNeighbors(b, allBuildings) {
-  var t = worldToTile(b.x, b.y);
+  var t = getWallCellIndex(b.x, b.y);
   var res = { n: false, s: false, e: false, w: false };
   if (!Array.isArray(allBuildings)) return res;
   for (var i = 0; i < allBuildings.length; i++) {
     var o = allBuildings[i];
     if (!o || o === b || o.type !== 'wall' || o.destroyed) continue;
-    var ot = worldToTile(o.x, o.y);
+    var ot = getWallCellIndex(o.x, o.y);
     var dx = ot.gx - t.gx;
     var dy = ot.gy - t.gy;
     if (dx === 0 && dy === -1) res.n = true;
@@ -930,7 +954,7 @@ function getWallNeighbors(b, allBuildings) {
   return res;
 }
 
-// 132x132 (3x3 kare) NC Kasası, 88x88 (2x2 kare) Şahi Topu, 44x44 (1x1 kare) Kale Duvarı
+// Duvar kare ile 1:1 aynı boyutta (0..44) tam dolar; kenar çizgisi kare çizgisine oturur
 function getBuildingSVG(type, level, neighbors) {
   level = level || 1;
   if (type === 'ncvault') {
@@ -975,7 +999,7 @@ function getBuildingSVG(type, level, neighbors) {
     '</svg>';
   }
 
-  // Tam 1 kareye (44x44) sığan duvar + komşulara birleşik sur hatları
+  // Tam 44x44 kare boyutunda (0..44) duvar bloğu
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var wTier4 = level >= 4;
   var mainCol = wTier4 ? '#546e7a' : '#8d6e63';
@@ -984,32 +1008,21 @@ function getBuildingSVG(type, level, neighbors) {
   var trimCol = wTier4 ? '#4dd0e1' : '#ffcc80';
 
   var svg = '<svg class="b-svg" viewBox="0 0 44 44">';
+  svg += '<rect x="0" y="0" width="44" height="44" fill="' + mainCol + '"/>';
+  svg += '<rect x="2" y="2" width="40" height="8" fill="' + topCol + '" opacity="0.72"/>';
+  svg += '<rect x="2" y="34" width="40" height="8" fill="' + darkCol + '" opacity="0.32"/>';
+  svg += '<rect x="3" y="12" width="38" height="20" fill="' + trimCol + '" opacity="0.22"/>';
+  svg += '<circle cx="22" cy="22" r="7" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.8"/>';
+  svg += '<circle cx="22" cy="22" r="3" fill="' + darkCol + '"/>';
 
-  if (nb.w || nb.e) {
-    var hx1 = nb.w ? 0 : 12;
-    var hx2 = nb.e ? 44 : 32;
-    var hw  = hx2 - hx1;
-    svg += '<rect x="' + hx1 + '" y="13" width="' + hw + '" height="18" fill="' + mainCol + '"/>';
-    svg += '<rect x="' + hx1 + '" y="10" width="' + hw + '" height="5" fill="' + topCol + '"/>';
-    svg += '<rect x="' + hx1 + '" y="15" width="' + hw + '" height="2.5" fill="' + trimCol + '"/>';
-    svg += '<line x1="' + hx1 + '" y1="10" x2="' + hx2 + '" y2="10" stroke="' + darkCol + '" stroke-width="2"/>';
-    svg += '<line x1="' + hx1 + '" y1="31" x2="' + hx2 + '" y2="31" stroke="' + darkCol + '" stroke-width="2"/>';
-  }
+  // Komşulara birleşik hat göstergeleri
+  if (nb.w) svg += '<rect x="0" y="13" width="6" height="18" fill="' + trimCol + '" opacity="0.55"/>';
+  if (nb.e) svg += '<rect x="38" y="13" width="6" height="18" fill="' + trimCol + '" opacity="0.55"/>';
+  if (nb.n) svg += '<rect x="13" y="0" width="18" height="6" fill="' + trimCol + '" opacity="0.55"/>';
+  if (nb.s) svg += '<rect x="13" y="38" width="18" height="6" fill="' + trimCol + '" opacity="0.55"/>';
 
-  if (nb.n || nb.s) {
-    var vy1 = nb.n ? 0 : 12;
-    var vy2 = nb.s ? 44 : 32;
-    var vh  = vy2 - vy1;
-    svg += '<rect x="13" y="' + vy1 + '" width="18" height="' + vh + '" fill="' + mainCol + '"/>';
-    svg += '<rect x="13" y="' + vy1 + '" width="5" height="' + vh + '" fill="' + topCol + '"/>';
-    svg += '<rect x="18" y="' + vy1 + '" width="2.5" height="' + vh + '" fill="' + trimCol + '"/>';
-    svg += '<line x1="13" y1="' + vy1 + '" x2="13" y2="' + vy2 + '" stroke="' + darkCol + '" stroke-width="2"/>';
-    svg += '<line x1="31" y1="' + vy1 + '" x2="31" y2="' + vy2 + '" stroke="' + darkCol + '" stroke-width="2"/>';
-  }
-
-  svg += '<rect x="11" y="11" width="22" height="22" rx="4" fill="' + mainCol + '" stroke="' + darkCol + '" stroke-width="2.2"/>';
-  svg += '<rect x="14" y="14" width="16" height="16" rx="2.5" fill="' + topCol + '" opacity="0.55"/>';
-  svg += '<circle cx="22" cy="22" r="4.5" fill="' + trimCol + '" stroke="' + darkCol + '" stroke-width="1.5"/>';
+  // Dış kare kenar çizgisi duvarla birebir aynı hizada
+  svg += '<rect x="0.75" y="0.75" width="42.5" height="42.5" fill="none" stroke="' + darkCol + '" stroke-width="1.5"/>';
   svg += '</svg>';
   return svg;
 }
@@ -1076,18 +1089,18 @@ function renderCocGrid(mapEl, showGrid) {
   if (!showGrid) return;
   var layer = document.createElement('div');
   layer.className = 'coc-grid-layer';
-  var spanTiles = GRID_HALF * 2 + 1;
+  var spanTiles = GRID_MAX - GRID_MIN + 1;
   var totalPx = spanTiles * TILE_SIZE;
   layer.style.width = totalPx + 'px';
   layer.style.height = totalPx + 'px';
-  for (var gy = -GRID_HALF; gy <= GRID_HALF; gy++) {
-    for (var gx = -GRID_HALF; gx <= GRID_HALF; gx++) {
+  for (var gy = GRID_MIN; gy <= GRID_MAX; gy++) {
+    for (var gx = GRID_MIN; gx <= GRID_MAX; gx++) {
       var cell = document.createElement('div');
       cell.className = 'coc-tile-cell';
       cell.style.width = TILE_SIZE + 'px';
       cell.style.height = TILE_SIZE + 'px';
-      cell.style.left = ((gx + GRID_HALF) * TILE_SIZE) + 'px';
-      cell.style.top = ((gy + GRID_HALF) * TILE_SIZE) + 'px';
+      cell.style.left = ((gx - GRID_MIN) * TILE_SIZE) + 'px';
+      cell.style.top = ((gy - GRID_MIN) * TILE_SIZE) + 'px';
       layer.appendChild(cell);
     }
   }
@@ -1121,7 +1134,6 @@ function refreshAllWallSVGs(buildings, mapEl) {
   }
 }
 
-// Alttan seçili yapı türünü (duvar / şahi / kasa) haritadaki kareye yerleştirir
 function tryPlaceFromStashAtWorld(worldX, worldY, type) {
   if (!editMode || !type) return false;
   var stashIdx = -1;
@@ -1145,7 +1157,6 @@ function tryPlaceFromStashAtWorld(worldX, worldY, type) {
   return true;
 }
 
-// Sahadaki tüm yapıları alttaki envantere (editorStash) kaldırıp sıfırdan tasarım yapmayı sağlar
 function clearVillageToStash() {
   if (!editMode) return;
   if (currentVillage.buildings.length === 0) {
@@ -1168,7 +1179,6 @@ function clearVillageToStash() {
   showToast('Tüm yapılar kaldırıldı! Alttan seçip sıfırdan diz.', 'success');
 }
 
-// Düzenleme modundan çıkarken kalan envanter parçalarını otomatik boş karelere yerleştirir
 function flushStashToVillage() {
   while (editorStash.length > 0) {
     var item = editorStash.shift();
@@ -1200,7 +1210,7 @@ function renderEditorDock() {
       var dSel = BUILDING_DATA[selectedStashType];
       hint.textContent = (dSel ? dSel.icon + ' ' + dSel.name : 'Yapı') + ' seçili: Haritada kareye dokun veya mevcut yapıyı sürükle';
     } else {
-      hint.textContent = '📐 KÖY DÜZENLEME: Yapıları sürükle, "Hepsini Kaldır" ile sıfırla';
+      hint.textContent = '📐 KÖY DÜZENLEME: Yapıları sıfıra sıfır sürükle veya "Hepsini Kaldır" ile sıfırla';
     }
   }
 
@@ -1276,8 +1286,8 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
     grabOffsetX = b.x - pt.x;
     grabOffsetY = b.y - pt.y;
 
-    var t = worldToTile(b.x, b.y);
-    updateFootprintAt(b, isPlacementValid(buildings, { type: b.type, gx: t.gx, gy: t.gy }, idx));
+    var a = worldToAnchor(b.x, b.y, b.type);
+    updateFootprintAt(b, isPlacementValid(buildings, { type: b.type, gx: a.gx, gy: a.gy }, idx));
   });
 
   window.addEventListener('pointermove', function(e) {
@@ -1287,11 +1297,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
     var targetX = pt.x + grabOffsetX;
     var targetY = pt.y + grabOffsetY;
 
-    var maxBound = GRID_HALF * TILE_SIZE;
-    var clampedX = Math.max(MAP_W / 2 - maxBound, Math.min(MAP_W / 2 + maxBound, targetX));
-    var clampedY = Math.max(MAP_H / 2 - maxBound, Math.min(MAP_H / 2 + maxBound, targetY));
-
-    var snapped = snapToGrid(clampedX, clampedY, buildings[idx].type);
+    var snapped = snapToGrid(targetX, targetY, buildings[idx].type);
     buildings[idx].x = snapped.x;
     buildings[idx].y = snapped.y;
     el.style.left = snapped.x + 'px';
@@ -1321,7 +1327,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
       b.y = freeSpot.y;
       el.style.left = b.x + 'px';
       el.style.top = b.y + 'px';
-      showToast('Bu kare dolu, en yakın boş kareye yerleştirildi!', 'error');
+      showToast('Bu alanda başka yapı var, en yakın boş kareye oturdu!', 'error');
     } else {
       b.x = snapped.x;
       b.y = snapped.y;
@@ -1461,7 +1467,7 @@ function openBuildModal() {
     var span = getBuildingTiles(type);
     var statText = type === 'shahi'
       ? ('Alan: ' + span + 'x' + span + ' kare | Hasar: ' + d.baseDmg)
-      : ('Alan: ' + span + 'x' + span + ' kare | Sur');
+      : ('Alan: ' + span + 'x' + span + ' kare | Duvar');
     html += '<div class="train-row">' +
       '<div class="tr-icon">' + d.icon + '</div>' +
       '<div class="tr-info">' +
@@ -1531,7 +1537,7 @@ function openBuildingModal(idx) {
   } else if (b.type === 'shahi') {
     document.getElementById('mb-stat').textContent = 'Hasar: ' + getBuildingDmg(b.type, lvl) + ' | Menzil: ' + d.range + 'px';
   } else {
-    document.getElementById('mb-stat').textContent = '1x1 Kare Kale Duvarı';
+    document.getElementById('mb-stat').textContent = '1x1 Kare Duvar';
   }
   document.getElementById('mb-next-hp').textContent = cost ? (nextHp + ' HP') : 'Maksimum Seviye';
 
@@ -1927,12 +1933,12 @@ function getFallbackEnemy() {
   var botBal = 320;
   var vil = {
     buildings: [
-      { type: 'ncvault', level: 1, x: tileToWorld(0, 0).x, y: tileToWorld(0, 0).y },
-      { type: 'shahi',   level: 1, x: tileToWorld(-3, -2).x, y: tileToWorld(-3, -2).y },
-      { type: 'shahi',   level: 1, x: tileToWorld(3, -2).x, y: tileToWorld(3, -2).y },
-      { type: 'wall',    level: 1, x: tileToWorld(-1, 3).x, y: tileToWorld(-1, 3).y },
-      { type: 'wall',    level: 1, x: tileToWorld(0, 3).x, y: tileToWorld(0, 3).y },
-      { type: 'wall',    level: 1, x: tileToWorld(1, 3).x, y: tileToWorld(1, 3).y }
+      { type: 'ncvault', level: 1, x: anchorToWorld(-1, -1, 'ncvault').x, y: anchorToWorld(-1, -1, 'ncvault').y },
+      { type: 'shahi',   level: 1, x: anchorToWorld(-4, -2, 'shahi').x,   y: anchorToWorld(-4, -2, 'shahi').y },
+      { type: 'shahi',   level: 1, x: anchorToWorld(2,  -2, 'shahi').x,   y: anchorToWorld(2,  -2, 'shahi').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(-1,  3, 'wall').x,    y: anchorToWorld(-1,  3, 'wall').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(0,   3, 'wall').x,    y: anchorToWorld(0,   3, 'wall').y },
+      { type: 'wall',    level: 1, x: anchorToWorld(1,   3, 'wall').x,    y: anchorToWorld(1,   3, 'wall').y }
     ],
     army: { janissary: 6 }
   };
