@@ -23,12 +23,17 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .map::before {
   content: ''; position: absolute; inset: 0;
   background-image:
-    linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px),
     radial-gradient(circle at 10% 20%, rgba(255,255,255,0.08) 0 3px, transparent 4px),
-    radial-gradient(circle at 80% 60%, rgba(0,0,0,0.10) 0 4px, transparent 5px);
-  background-size: 48px 48px, 48px 48px, 140px 140px, 180px 180px;
+    radial-gradient(circle at 80% 60%, rgba(0,0,0,0.10) 0 4px, transparent 5px),
+    radial-gradient(circle at 35% 75%, rgba(255,255,255,0.05) 0 2px, transparent 3px);
+  background-size: 160px 160px, 210px 210px, 120px 120px;
   pointer-events: none;
+}
+.map.edit-active-bg::before {
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px;
 }
 .map::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -36,10 +41,26 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 .grass { position: absolute; width: 28px; height: 14px; pointer-events: none; background: radial-gradient(ellipse at 30% 50%, #43a047 30%, transparent 70%); filter: blur(0.5px); opacity: 0.72; }
 
-.building { position: absolute; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.42)); }
+.range-ring {
+  position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; z-index: 12;
+  border: 2.5px dashed rgba(255, 213, 79, 0.9);
+  background: radial-gradient(circle, rgba(255, 152, 0, 0.14) 0%, rgba(255, 87, 34, 0.06) 72%, rgba(255, 213, 79, 0.22) 100%);
+  box-shadow: 0 0 18px rgba(255, 152, 0, 0.35), inset 0 0 14px rgba(255, 213, 79, 0.15);
+  animation: ringPulse 2.2s ease-in-out infinite;
+}
+.range-ring.wall-ring {
+  border-color: rgba(129, 212, 250, 0.78);
+  background: radial-gradient(circle, rgba(41, 182, 246, 0.08) 0%, rgba(41, 182, 246, 0.03) 75%, rgba(129, 212, 250, 0.16) 100%);
+  box-shadow: 0 0 12px rgba(41, 182, 246, 0.25);
+}
+@keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
+
+.building { position: absolute; transform: translate(-50%, -100%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.42)); z-index: 15; }
 .building.clickable { pointer-events: auto; cursor: pointer; }
-.building.edit-mode { outline: 2px dashed #00e676; border-radius: 14px; touch-action: none; }
-.building.dragging { z-index: 80; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.7)) brightness(1.12); transition: none; }
+.building.edit-mode { outline: 2px dashed rgba(0, 230, 118, 0.85); border-radius: 14px; touch-action: none; }
+.building.selected-ring { outline: 2px solid #ffd54f; border-radius: 14px; }
+.building.dragging { z-index: 80; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.75)) brightness(1.12); transition: none; }
 .building.destroyed { opacity: 0.15; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bPop { 0% { transform: scale(0.35) translateY(24px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
@@ -53,17 +74,19 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-vault-badge { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 9px; font-weight: 900; padding: 2px 8px; border-radius: 7px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 50px 56px; transition: transform 0.08s linear; }
 
-.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); }
+.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); z-index: 8; }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
-.troop { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); z-index: 20; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.45)); transition: filter 0.2s; }
+.troop { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 5px rgba(0,0,0,0.45)); transition: filter 0.2s; }
+.troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 34px; height: 5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
+.troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); transition: width 0.15s; }
 .troop svg { width: 100%; height: 100%; overflow: visible; }
 .troop .t-anim { animation: tBob 0.6s infinite alternate ease-in-out; }
-.troop .t-aim { transform-box: fill-box; transform-origin: 22px 24px; transition: transform 0.1s linear; }
-.troop .t-sword { transform-box: fill-box; transform-origin: 28px 24px; transition: transform 0.13s ease-out; }
+.troop .t-aim { transform-box: fill-box; transform-origin: 22px 24px; transition: transform 0.08s linear; }
+.troop .t-sword { transform-box: fill-box; transform-origin: 28px 24px; transition: transform 0.12s ease-out; }
 @keyframes tBob { to { transform: translateY(-3px); } }
 .troop.attacking .t-anim { animation: tAtk 0.3s ease-out; }
-.troop.attacking .t-sword { transform: rotate(56deg) translate(3px, -1px); filter: drop-shadow(0 0 5px #ffd54f); }
+.troop.attacking .t-sword { transform: rotate(58deg) translate(3px, -1px); filter: drop-shadow(0 0 5px #ffd54f); }
 @keyframes tAtk { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18) rotate(-6deg); } }
 .troop.dying .t-anim { animation: tDie 0.6s forwards; }
 @keyframes tDie { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0) rotate(180deg) translateY(20px); } }
@@ -366,7 +389,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">🔨</div>
     <div class="mtitle">YENİ YAPI</div>
-    <div class="msub" id="build-sub">Şahi Topu inşa et (En fazla 20 adet)</div>
+    <div class="msub" id="build-sub">Şahi Topu ve Osmanlı Kale Duvarı inşa et</div>
     <div id="build-list"></div>
     <button class="m-btn secondary" onclick="closeModal('modal-build')">Kapat</button>
   </div>
@@ -454,8 +477,8 @@ var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0;
 var currentVillage = null, currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
-var selectedTroopType = 'janissary', selectedBuilding = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
-var MAP_W = 1800, MAP_H = 1350, GRID_SIZE = 48;
+var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
+var MAP_W = 1800, MAP_H = 1350;
 var cameras = {
   home:   { x: 0, y: 0, scale: 1 },
   search: { x: 0, y: 0, scale: 1 },
@@ -464,8 +487,11 @@ var cameras = {
 
 var ARMY_CAPACITY = 24;
 var TROOP_STATS = {
-  janissary: { hp: 180, speed: 1.4, dmg: 75, range: 52, cooldown: 0.65, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
+  janissary: { hp: 180, speed: 1.45, dmg: 75, range: 48, cooldown: 0.65, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
 };
+
+var SHAHI_RANGE = 300;
+var WALL_RANGE = 120;
 
 var BUILDING_DATA = {
   ncvault: {
@@ -478,7 +504,12 @@ var BUILDING_DATA = {
   shahi: {
     icon: '💣', name: 'Şahi Topu', baseHp: 750,
     upgradeCost: [0, 300, 650, 1150, 1900, 3000, 4600, 6800, 9800, 14000],
-    buildCost: 220, baseDmg: 85, maxCount: 20
+    buildCost: 220, baseDmg: 85, range: SHAHI_RANGE, maxCount: 20
+  },
+  wall: {
+    icon: '🏯', name: 'Osmanlı Kale Duvarı', baseHp: 460,
+    upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
+    buildCost: 75, range: WALL_RANGE, maxCount: 30
   }
 };
 function getVaultCapacity() {
@@ -493,16 +524,16 @@ function getVaultCapacity() {
   return totalCap > 0 ? totalCap : 2500;
 }
 
-function snapToGrid(val) {
-  return Math.round(val / GRID_SIZE) * GRID_SIZE;
-}
-
 function getBuildingSize(type) {
-  return type === 'ncvault' ? 116 : 86;
+  if (type === 'ncvault') return 116;
+  if (type === 'wall') return 64;
+  return 86;
 }
 
 function getBuildingFootprintRadius(type) {
-  return type === 'ncvault' ? 88 : 66;
+  if (type === 'ncvault') return 74;
+  if (type === 'wall') return 36;
+  return 54;
 }
 
 function applyCamera(mode) {
@@ -617,6 +648,20 @@ function getBuildingSvg(type, lv) {
   var barrel = tier === 4 ? '#334155' : (tier === 3 ? '#581c87' : (tier === 2 ? '#78350f' : '#6b4423'));
   var bScale = (1 + (lv - 1) * 0.032).toFixed(3);
 
+  if (type === 'wall') {
+    var wStone = tier === 4 ? '#455a64' : (tier === 3 ? '#6d4c41' : (tier === 2 ? '#8d6e63' : '#a1887f'));
+    var wCap = tier === 4 ? '#4dd0e1' : (tier === 3 ? '#ffb74d' : (tier === 2 ? '#d84315' : '#bf360c'));
+    var wMerlon = tier === 4 ? '#263238' : '#5d4037';
+    return '<svg viewBox="0 0 100 100">' +
+      '<ellipse cx="50" cy="84" rx="38" ry="7" fill="rgba(0,0,0,0.4)"/>' +
+      '<polygon points="14,62 50,48 86,62 86,80 50,92 14,80" fill="' + wStone + '" stroke="' + wMerlon + '" stroke-width="2"/>' +
+      '<line x1="26" y1="58" x2="26" y2="83" stroke="' + wMerlon + '" stroke-width="1.3" opacity="0.65"/>' +
+      '<line x1="50" y1="49" x2="50" y2="91" stroke="' + wMerlon + '" stroke-width="1.5" opacity="0.7"/>' +
+      '<line x1="74" y1="58" x2="74" y2="83" stroke="' + wMerlon + '" stroke-width="1.3" opacity="0.65"/>' +
+      '<path d="M16 54 L24 51 L24 57 L34 53 L34 47 L42 44 L42 50 L50 47 L58 50 L58 44 L66 47 L66 53 L76 57 L76 51 L84 54 L84 62 L50 74 L16 62 Z" fill="' + wCap + '" stroke="' + wMerlon + '" stroke-width="1.5"/>' +
+      '</svg>';
+  }
+
   if (type === 'shahi') {
     var s2 = lv >= 2 ? '<rect x="49" y="43" width="4.5" height="22" rx="1.2" fill="' + trim + '"/>' : '';
     var s3 = lv >= 3 ? '<circle cx="38" cy="64" r="3" fill="' + trim + '"/><circle cx="62" cy="64" r="3" fill="' + trim + '"/>' : '';
@@ -628,7 +673,6 @@ function getBuildingSvg(type, lv) {
     var s9 = lv >= 9 ? '<circle cx="50" cy="72" r="5" fill="#ff9800" stroke="#fff" stroke-width="1.2"/>' : '';
     var s10 = lv >= 10 ? '<circle cx="50" cy="54" r="39" fill="none" stroke="#7ef9ff" stroke-width="2.4" stroke-dasharray="8 4"/><circle cx="50" cy="54" r="33" fill="none" stroke="#ffd54f" stroke-width="1.2" opacity="0.7"/>' : '';
     return '<svg viewBox="0 0 100 100">' + s10 +
-      '<rect x="14" y="54" width="72" height="36" rx="8" fill="rgba(0,0,0,0.22)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" stroke-dasharray="4 3"/>' +
       '<ellipse cx="50" cy="89" rx="40" ry="8" fill="rgba(0,0,0,0.44)"/>' + s6 +
       '<polygon points="20,82 35,58 65,58 80,82" fill="' + body + '" stroke="' + trim + '" stroke-width="2.2"/>' +
       '<circle cx="27" cy="83" r="10.5" fill="#27272a" stroke="' + trim + '" stroke-width="2.2"/>' +
@@ -648,7 +692,6 @@ function getBuildingSvg(type, lv) {
   var wings = lv >= 7 ? '<polygon points="14,42 2,53 14,64" fill="' + trim + '"/><polygon points="86,42 98,53 86,64" fill="' + trim + '"/>' : '';
   var gem = lv >= 10 ? '<polygon points="50,51 63,66 50,81 37,66" fill="#7ef9ff" stroke="#fff" stroke-width="1.8"/>' : '<circle cx="50" cy="66" r="14" fill="#ffca28" stroke="#ff8f00" stroke-width="2.2"/><circle cx="50" cy="66" r="5.5" fill="#fff8e1"/>';
   return '<svg viewBox="0 0 100 100">' +
-    '<rect x="8" y="46" width="84" height="46" rx="10" fill="rgba(255,204,0,0.14)" stroke="rgba(255,204,0,0.35)" stroke-width="1.4" stroke-dasharray="5 3"/>' +
     '<ellipse cx="50" cy="92" rx="46" ry="8.5" fill="rgba(0,0,0,0.45)"/>' +
     wings + buttress +
     '<rect x="13" y="41" width="74" height="48" rx="7" fill="' + body + '" stroke="' + trim + '" stroke-width="' + (1.8 + Math.floor(lv / 2) * 0.4) + '"/>' +
@@ -673,7 +716,7 @@ function getTreeSvg() {
 }
 
 var TROOP_SVGS = {
-  janissary: '<svg viewBox="0 0 44 44"><g class="t-anim" style="transform-origin:22px 37px">' +
+  janissary: '<div class="t-hp-bar" style="--thp:100%"></div><svg viewBox="0 0 44 44"><g class="t-anim" style="transform-origin:22px 37px">' +
     '<ellipse cx="20" cy="39" rx="10" ry="3" fill="rgba(0,0,0,0.42)"/>' +
     '<rect x="14" y="32" width="4.5" height="7" rx="1.5" fill="#3e2723"/>' +
     '<rect x="21.5" y="32" width="4.5" height="7" rx="1.5" fill="#3e2723"/>' +
@@ -703,11 +746,15 @@ function normalizeBuildings(buildings) {
       if (b.type === 'ncvault') {
         var rawVx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 0;
         var rawVy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : -48;
-        list.push({ type: 'ncvault', level: lv, ox: snapToGrid(rawVx), oy: snapToGrid(rawVy) });
+        list.push({ type: 'ncvault', level: lv, ox: Math.round(rawVx), oy: Math.round(rawVy) });
       } else if (b.type === 'shahi' || b.type === 'artillery' || b.type === 'cannon') {
         var rawSx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : 96;
         var rawSy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 48;
-        list.push({ type: 'shahi', level: lv, ox: snapToGrid(rawSx), oy: snapToGrid(rawSy) });
+        list.push({ type: 'shahi', level: lv, ox: Math.round(rawSx), oy: Math.round(rawSy) });
+      } else if (b.type === 'wall') {
+        var rawWx = Number.isFinite(Number(b.ox)) ? Number(b.ox) : -96;
+        var rawWy = Number.isFinite(Number(b.oy)) ? Number(b.oy) : 48;
+        list.push({ type: 'wall', level: lv, ox: Math.round(rawWx), oy: Math.round(rawWy) });
       }
     });
   }
@@ -781,7 +828,7 @@ function persistVillageNow() {
 function saveVillage() {
   if (!currentUser || !currentVillage) return;
   if (saveTimeout) clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(function() { persistVillageNow(); }, 200);
+  saveTimeout = setTimeout(function() { persistVillageNow(); }, 250);
 }
 
 function showToast(msg, type) {
@@ -798,6 +845,7 @@ function showScreen(id) {
 
 function goToSearch() {
   if (editMode) toggleEditMode();
+  activeRingIdx = null;
   var total = currentVillage.army.janissary || 0;
   if (total === 0) { showToast('Yeniçeri yok! Önce Yeniçeri eğit.', 'error'); openBarracks(); return; }
   resetCamera('search');
@@ -805,35 +853,53 @@ function goToSearch() {
   findNextEnemy();
 }
 
-function backToHome() { showScreen('screen-home'); document.getElementById('search-map').innerHTML = ''; buildHomeVillage(); }
+function backToHome() {
+  activeRingIdx = null;
+  showScreen('screen-home');
+  document.getElementById('search-map').innerHTML = '';
+  buildHomeVillage();
+}
 
-function findFreeGridSpot(existingList, movingIdx, targetOx, targetOy, minGap) {
-  var baseX = snapToGrid(targetOx), baseY = snapToGrid(targetOy);
-  function isClear(tx, ty) {
-    if (Math.abs(tx) > 672 || Math.abs(ty) > 480) return false;
+function resolveBuildingOverlap(existingList, movingIdx, targetOx, targetOy, type) {
+  var ox = Math.max(-720, Math.min(720, Math.round(targetOx)));
+  var oy = Math.max(-520, Math.min(520, Math.round(targetOy)));
+  var myR = getBuildingFootprintRadius(type);
+  for (var iter = 0; iter < 6; iter++) {
     for (var i = 0; i < existingList.length; i++) {
       if (i === movingIdx) continue;
       var other = existingList[i];
-      var needDist = minGap + getBuildingFootprintRadius(other.type);
-      if (Math.hypot(tx - other.ox, ty - other.oy) < needDist) return false;
-    }
-    return true;
-  }
-  if (isClear(baseX, baseY)) return { ox: baseX, oy: baseY };
-  for (var ring = 1; ring <= 14; ring++) {
-    for (var gx = -ring; gx <= ring; gx++) {
-      for (var gy = -ring; gy <= ring; gy++) {
-        if (Math.abs(gx) !== ring && Math.abs(gy) !== ring) continue;
-        var cx = baseX + gx * GRID_SIZE, cy = baseY + gy * GRID_SIZE;
-        if (isClear(cx, cy)) return { ox: cx, oy: cy };
+      var minDist = myR + getBuildingFootprintRadius(other.type);
+      var dx = ox - other.ox, dy = oy - other.oy;
+      var d = Math.hypot(dx, dy);
+      if (d < minDist) {
+        if (d < 0.001) { dx = 1; dy = 0.5; d = Math.hypot(dx, dy); }
+        var push = (minDist - d) + 2;
+        ox += (dx / d) * push;
+        oy += (dy / d) * push;
+        ox = Math.max(-720, Math.min(720, ox));
+        oy = Math.max(-520, Math.min(520, oy));
       }
     }
   }
-  return { ox: baseX, oy: baseY };
+  return { ox: Math.round(ox), oy: Math.round(oy) };
+}
+
+function renderRangeRing(mapEl, b) {
+  if (!b || (b.type !== 'shahi' && b.type !== 'wall')) return;
+  var cx = MAP_W / 2, cy = MAP_H / 2;
+  var radius = (b.type === 'shahi') ? SHAHI_RANGE : WALL_RANGE;
+  var ring = document.createElement('div');
+  ring.className = 'range-ring' + (b.type === 'wall' ? ' wall-ring' : '');
+  ring.style.left = (cx + b.ox) + 'px';
+  ring.style.top = (cy + b.oy - getBuildingSize(b.type) * 0.35) + 'px';
+  ring.style.width = (radius * 2) + 'px';
+  ring.style.height = (radius * 2) + 'px';
+  mapEl.appendChild(ring);
 }
 
 function drawVillage(mapEl, villageData, isHome) {
   mapEl.innerHTML = '';
+  mapEl.classList.toggle('edit-active-bg', !!(isHome && editMode));
   var cx = MAP_W / 2, cy = MAP_H / 2;
 
   for (var i = 0; i < 65; i++) {
@@ -859,12 +925,20 @@ function drawVillage(mapEl, villageData, isHome) {
   var bList = normalizeBuildings(villageData && villageData.buildings);
   if (isHome && currentVillage) currentVillage.buildings = bList;
 
+  if (isHome && activeRingIdx !== null && bList[activeRingIdx]) {
+    renderRangeRing(mapEl, bList[activeRingIdx]);
+  }
+
   bList.forEach(function(b, idx) {
     var lv = Math.min(10, Math.max(1, Number(b.level) || 1));
     var size = getBuildingSize(b.type);
     var el = document.createElement('div');
     el.className = 'building';
-    if (isHome) { el.classList.add('clickable'); if (editMode) el.classList.add('edit-mode'); }
+    if (isHome) {
+      el.classList.add('clickable');
+      if (editMode) el.classList.add('edit-mode');
+      if (activeRingIdx === idx) el.classList.add('selected-ring');
+    }
     el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
     el.style.width = size + 'px'; el.style.height = size + 'px';
 
@@ -874,9 +948,16 @@ function drawVillage(mapEl, villageData, isHome) {
 
     if (isHome) {
       if (editMode) attachDragHandler(el, b, idx, bList, cx, cy);
-      else (function(targetIdx) {
-        el.addEventListener('click', function(e) { e.stopPropagation(); openBuildingInfo(targetIdx); });
-      })(idx);
+      else (function(targetIdx, bObj) {
+        el.addEventListener('click', function(e) {
+          e.stopPropagation();
+          if (bObj.type === 'shahi' || bObj.type === 'wall') {
+            activeRingIdx = (activeRingIdx === targetIdx) ? null : targetIdx;
+            buildHomeVillage();
+          }
+          openBuildingInfo(targetIdx);
+        });
+      })(idx, b);
     }
     mapEl.appendChild(el);
   });
@@ -888,22 +969,35 @@ function attachDragHandler(el, b, idx, bList, cx, cy) {
     e.stopPropagation(); dragging = true;
     startClientX = e.clientX; startClientY = e.clientY;
     origOx = b.ox; origOy = b.oy;
-    el.classList.add('dragging'); el.setPointerCapture(e.pointerId);
+    if (b.type === 'shahi' || b.type === 'wall') {
+      activeRingIdx = idx;
+      buildHomeVillage();
+      var freshEl = document.getElementById('home-map').querySelectorAll('.building')[idx];
+      if (freshEl) { el = freshEl; el.classList.add('dragging'); try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+      return;
+    }
+    el.classList.add('dragging');
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
   });
   el.addEventListener('pointermove', function(e) {
     if (!dragging) return;
     var sc = cameras.home.scale || 1;
     var dx = (e.clientX - startClientX) / sc, dy = (e.clientY - startClientY) / sc;
-    var rawX = Math.max(-672, Math.min(672, origOx + dx));
-    var rawY = Math.max(-480, Math.min(480, origOy + dy));
-    b.ox = snapToGrid(rawX);
-    b.oy = snapToGrid(rawY);
+    var resolved = resolveBuildingOverlap(bList, idx, origOx + dx, origOy + dy, b.type);
+    b.ox = resolved.ox; b.oy = resolved.oy;
     el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
+    if (activeRingIdx === idx) {
+      var ring = document.getElementById('home-map').querySelector('.range-ring');
+      if (ring) {
+        ring.style.left = (cx + b.ox) + 'px';
+        ring.style.top = (cy + b.oy - getBuildingSize(b.type) * 0.35) + 'px';
+      }
+    }
   });
   el.addEventListener('pointerup', function() {
     if (!dragging) return; dragging = false; el.classList.remove('dragging');
-    var spot = findFreeGridSpot(bList, idx, b.ox, b.oy, getBuildingFootprintRadius(b.type));
-    b.ox = spot.ox; b.oy = spot.oy;
+    var resolved = resolveBuildingOverlap(bList, idx, b.ox, b.oy, b.type);
+    b.ox = resolved.ox; b.oy = resolved.oy;
     el.style.left = (cx + b.ox) + 'px'; el.style.top = (cy + b.oy) + 'px';
     saveVillage();
   });
@@ -915,13 +1009,14 @@ function toggleEditMode() {
   btn.classList.toggle('active-edit', editMode);
   btn.innerText = editMode ? '✅ BİTİR' : '📐 DÜZENLE';
   if (!editMode) {
+    activeRingIdx = null;
     persistVillageNow().then(function() {
       buildHomeVillage();
       showToast('İmparatorluk tasarımı kaydedildi!', 'success');
     });
   } else {
     buildHomeVillage();
-    showToast('Kareli alanda yapıları taşıyıp BİTİR de!', 'success');
+    showToast('Yapıları serbestçe istediğin yere sürükle, BİTİR de!', 'success');
   }
 }
 
@@ -936,7 +1031,7 @@ function openBuildingInfo(idx) {
   var b = list[idx];
   if (!b) return;
   selectedBuilding = idx;
-  var data = (b.type === 'shahi') ? BUILDING_DATA.shahi : BUILDING_DATA.ncvault;
+  var data = BUILDING_DATA[b.type] || BUILDING_DATA.ncvault;
   var level = Math.min(10, Math.max(1, Number(b.level) || 1)), nextLevel = level + 1, cost = data.upgradeCost[level] || 0;
   document.getElementById('mb-icon').innerHTML = getBuildingSvg(b.type, level);
   document.getElementById('mb-title').innerText = data.name;
@@ -945,7 +1040,8 @@ function openBuildingInfo(idx) {
 
   var statText = 'Savunma Yapısı';
   if (b.type === 'ncvault') statText = data.capByLv[level - 1] + ' NC Kapasite';
-  else if (b.type === 'shahi') statText = Math.round(data.baseDmg * (1 + (level - 1) * 0.28)) + ' Top Hasarı';
+  else if (b.type === 'shahi') statText = Math.round(data.baseDmg * (1 + (level - 1) * 0.28)) + ' Top Hasarı · ' + SHAHI_RANGE + ' Alan';
+  else if (b.type === 'wall') statText = 'Osmanlı Suru · ' + WALL_RANGE + ' Alan';
   document.getElementById('mb-stat').innerText = statText;
   document.getElementById('mb-cost').innerText = level >= 10 ? 'MAX (10)' : cost + ' NC';
   document.getElementById('mb-next-hp').innerText = level >= 10 ? '-' : Math.floor(data.baseHp * (1 + (nextLevel - 1) * 0.35));
@@ -961,7 +1057,7 @@ function upgradeBuilding() {
   if (selectedBuilding === null) return;
   var b = currentVillage.buildings[selectedBuilding];
   if (!b) return;
-  var data = (b.type === 'shahi') ? BUILDING_DATA.shahi : BUILDING_DATA.ncvault;
+  var data = BUILDING_DATA[b.type] || BUILDING_DATA.ncvault;
   var level = Math.min(10, Math.max(1, Number(b.level) || 1));
   if (level >= 10) return;
   var cost = data.upgradeCost[level];
@@ -990,10 +1086,11 @@ function buildNewStructure(type) {
   var d = BUILDING_DATA[type], count = currentVillage.buildings.filter(function(b) { return b.type === type; }).length;
   if (count >= d.maxCount) { showToast('Bu yapıdan en fazla ' + d.maxCount + ' adet kurabilirsin!', 'error'); return; }
   if (currentNC < d.buildCost) { showToast('Yetersiz NC!', 'error'); return; }
-  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = 144 + (count % 5) * 96;
-  var spot = findFreeGridSpot(currentVillage.buildings, -1, Math.cos(angle) * radius, Math.sin(angle) * radius, getBuildingFootprintRadius(type));
+  var angle = (count * 2.39996) + (Math.random() * 0.4), radius = (type === 'wall' ? 115 : 155) + (count % 5) * 70;
+  var resolved = resolveBuildingOverlap(currentVillage.buildings, -1, Math.cos(angle) * radius, Math.sin(angle) * radius, type);
   currentNC -= d.buildCost;
-  currentVillage.buildings.push({ type: type, level: 1, ox: spot.ox, oy: spot.oy });
+  currentVillage.buildings.push({ type: type, level: 1, ox: resolved.ox, oy: resolved.oy });
+  activeRingIdx = currentVillage.buildings.length - 1;
   savedVillageLockUntil = Date.now() + 2500;
   db.collection("users").doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-d.buildCost), village: currentVillage })
     .then(function() { showToast(d.name + ' inşa edildi!', 'success'); buildHomeVillage(); openBuildModal(); });
@@ -1323,11 +1420,11 @@ function clientToMapCoords(mode, clientX, clientY) {
 function pushOutsideBuildings(x, y, troopPad) {
   if (!battle || !battle.buildings) return { x: x, y: y };
   var px = x, py = y;
-  for (var pass = 0; pass < 3; pass++) {
+  for (var pass = 0; pass < 4; pass++) {
     battle.buildings.forEach(function(b) {
       if (b.destroyed) return;
       var anchorY = b.y - b.size * 0.35;
-      var minR = (b.padRadius || 68) + (troopPad || 18);
+      var minR = (b.padRadius || 54) + (troopPad || 22);
       var dx = px - b.x, dy = py - anchorY;
       var d = Math.hypot(dx, dy);
       if (d < minR) {
@@ -1353,7 +1450,21 @@ function spawnSwordSpark(x, y) {
   }
 }
 
-initViewportPanZoom('home', null);
+function updateTroopHpBar(t) {
+  if (!t || !t.el) return;
+  var bar = t.el.querySelector('.t-hp-bar');
+  if (bar) {
+    var pct = Math.max(0, Math.min(100, (t.hp / t.maxHp) * 100));
+    bar.style.setProperty('--thp', pct.toFixed(1) + '%');
+  }
+}
+
+initViewportPanZoom('home', function() {
+  if (!editMode && activeRingIdx !== null) {
+    activeRingIdx = null;
+    buildHomeVillage();
+  }
+});
 initViewportPanZoom('search', null);
 initViewportPanZoom('battle', function(tapInfo) {
   if (!battle || battle.finished || !tapInfo) return;
@@ -1364,7 +1475,7 @@ initViewportPanZoom('battle', function(tapInfo) {
 
 function deployTroop(type, x, y) {
   if (!battle || battle.finished || (currentVillage.army.janissary || 0) <= 0) return;
-  var safePos = pushOutsideBuildings(x, y, 22);
+  var safePos = pushOutsideBuildings(x, y, 24);
   x = safePos.x; y = safePos.y;
   currentVillage.army.janissary--; document.getElementById('cnt-janissary').innerText = 'x' + currentVillage.army.janissary;
   if (currentVillage.army.janissary <= 0) {
@@ -1406,12 +1517,11 @@ function gameLoop(time) {
     if (t.dead) return;
     if (!t.target || t.target.destroyed) t.target = findNearestBuilding(t);
     if (!t.target) return;
-    var targetY = t.target.y - t.target.size * 0.35;
+    var targetY = t.target.y - t.target.size * 0.22;
     var dx = t.target.x - t.x, dy = targetY - t.y, dist = Math.hypot(dx, dy);
     var deg = Math.atan2(dy, dx) * 180 / Math.PI;
     if (t.aimEl) {
-      var clampedDeg = Math.max(-75, Math.min(75, deg));
-      t.aimEl.style.transform = 'rotate(' + clampedDeg.toFixed(1) + 'deg)';
+      t.aimEl.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
     }
     if (dist > t.range) {
       var mv = t.speed * dt * 60;
@@ -1421,8 +1531,8 @@ function gameLoop(time) {
     } else if (t.attackCooldown <= 0) {
       t.attackCooldown = t.cooldown;
       t.el.classList.add('attacking');
-      var hitX = t.x + (dx / Math.max(1, dist)) * 22;
-      var hitY = t.y + (dy / Math.max(1, dist)) * 16;
+      var hitX = t.x + (dx / Math.max(1, dist)) * Math.min(dist, 26);
+      var hitY = t.y + (dy / Math.max(1, dist)) * Math.min(dist, 22);
       spawnSwordSpark(hitX, hitY);
       setTimeout((function(el) { return function() { el.classList.remove('attacking'); }; })(t.el), 300);
       damageBuilding(t.target, t.dmg);
@@ -1434,7 +1544,7 @@ function gameLoop(time) {
     if (b.destroyed || b.type !== 'shahi') return;
     var pivotY = b.y - b.size * 0.44;
     var nearest = null, minDist = Infinity;
-    battle.activeTroops.forEach(function(t) { if (t.dead) return; var d = Math.hypot(t.x - b.x, t.y - pivotY); if (d < 300 && d < minDist) { minDist = d; nearest = t; } });
+    battle.activeTroops.forEach(function(t) { if (t.dead) return; var d = Math.hypot(t.x - b.x, t.y - pivotY); if (d <= SHAHI_RANGE && d < minDist) { minDist = d; nearest = t; } });
     if (nearest) {
       var targetDeg = Math.atan2(nearest.y - pivotY, nearest.x - b.x) * 180 / Math.PI;
       var diff = ((targetDeg - b.aimAngle + 540) % 360) - 180;
@@ -1443,7 +1553,10 @@ function gameLoop(time) {
       if (b.attackCooldown <= 0 && Math.abs(diff) < 28) {
         b.attackCooldown = 1.45; var dmg = Math.round(b.dmg || 85);
         spawnProjectile(b.x, pivotY, nearest.x, nearest.y, '#ff5722', (function(tr, dm) { return function() {
-          if (tr.dead) return; tr.hp -= dm;
+          if (tr.dead) return; tr.hp = Math.max(0, tr.hp - dm);
+          updateTroopHpBar(tr);
+          var dTr = document.createElement('div'); dTr.className = 'dmg-text'; dTr.innerText = '-' + dm; dTr.style.left = tr.x + 'px'; dTr.style.top = (tr.y - 18) + 'px';
+          document.getElementById('battle-map').appendChild(dTr); setTimeout(function() { dTr.remove(); }, 750);
           var ex = document.createElement('div'); ex.className = 'explosion'; ex.style.left = tr.x + 'px'; ex.style.top = tr.y + 'px'; ex.style.width = '44px'; ex.style.height = '44px';
           document.getElementById('battle-map').appendChild(ex); setTimeout(function() { ex.remove(); }, 500);
           if (tr.hp <= 0) { tr.dead = true; tr.el.classList.add('dying'); setTimeout(function() { tr.el.remove(); }, 600); }
