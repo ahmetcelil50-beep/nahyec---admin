@@ -5351,6 +5351,77 @@ showToast = function (msg, type) {
   if (String(msg).indexOf('Hata kodu:') === 0) return;
   _origToast(msg, type);
 };
+/* ===== KALKAN GARANTİSİ ===== */
+
+/* Kalkan = shieldUntil ile raidShieldUntil'in büyüğü */
+function getShieldRemainingMinutes(userData) {
+  if (!userData) return 0;
+  var until = Math.max(
+    normalizeShieldUntilMs(userData.shieldUntil),
+    normalizeShieldUntilMs(userData.raidShieldUntil)
+  );
+  if (!until || until <= Date.now()) return 0;
+  return Math.ceil((until - Date.now()) / 60000);
+}
+
+/* Savaş bitince rakibe ayrı alana kalkan yaz ve sonucu göster */
+var _origFinishBattle = finishBattle;
+finishBattle = function () {
+  var enemy = battle && battle.enemy;
+  var alreadyEnded = battle && battle.ended;
+  _origFinishBattle();
+  if (!alreadyEnded && enemy && !enemy.isBot && enemy.uid && currentUser && currentUser.uid !== 'guest_demo') {
+    var ref = db.collection('users').doc(enemy.uid);
+    ref.set({ raidShieldUntil: Date.now() + SHIELD_DURATION_MS }, { merge: true })
+      .then(function () { return ref.get({ source: 'server' }); })
+      .then(function (doc) {
+        var m = getShieldRemainingMinutes(doc.data() || {});
+        showToast('Rakip kalkanı: ' + formatShieldDuration(m), m > 0 ? 'success' : 'error');
+      })
+      .catch(function (err) {
+        showToast('Kalkan yazılamadı: ' + ((err && (err.code || err.message)) || 'bilinmiyor'), 'error');
+      });
+  }
+};
+
+/* Kendi kalkanını kaldırınca ikisini de sıfırla */
+function confirmRemoveShield() {
+  currentShieldUntil = null;
+  savedVillageLockUntil = Date.now() + 2500;
+  renderShieldHUD(0);
+  closeModal('modal-shield');
+  if (currentUser && currentUser.uid !== 'guest_demo') {
+    db.collection('users').doc(currentUser.uid).set({
+      shieldUntil: null,
+      raidShieldUntil: null,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(function (err) { console.error('Kalkan kaldırılamadı:', err); });
+  }
+  showToast('Ada kalkanı kaldırıldı! Artık baskına açıksın.', 'success');
+}
+
+/* Kendi ekranında da iki alanın büyüğünü kullan */
+function applyRemoteUserSnapshot(d) {
+  if (!d || typeof d !== 'object') return;
+  if (isSavingVillage || Date.now() < savedVillageLockUntil) return;
+  currentNC = getUserNC(d);
+  currentTrophies = getUserTrophies(d);
+  currentShieldUntil = Math.max(normalizeShieldUntilMs(d.shieldUntil), normalizeShieldUntilMs(d.raidShieldUntil)) || null;
+  renderShieldHUD(getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }));
+  updateHomeHUD();
+
+  var activeScreen = document.querySelector('.screen.active');
+  var isHomeActive = activeScreen && activeScreen.id === 'screen-home';
+  if (editMode || isDraggingBuilding || activeDragState || !isHomeActive) { pendingServerSync = d; return; }
+
+  var normV = normalizeVillage(d.village);
+  currentVillage = { buildings: normV.buildings, army: normV.army, removedTrees: normV.removedTrees, stash: normV.stash };
+  editorStash = normV.stash.slice();
+  var nameEl = document.getElementById('home-village-name');
+  if (nameEl) nameEl.textContent = '🏝️ ' + (d.displayName || d.username || d.name || 'Ada İmparatorluğum');
+  renderHomeVillage();
+}
+/* ===== KALKAN GARANTİSİ SONU ===== */
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
