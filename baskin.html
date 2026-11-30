@@ -65,6 +65,41 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   box-shadow: inset 0 0 8px rgba(244,67,54,0.3);
 }
 
+.deploy-no-zone-layer {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+.deploy-no-zone-layer.flash {
+  opacity: 1;
+}
+.deploy-no-tile {
+  position: absolute;
+  background: rgba(244, 67, 54, 0.24);
+  border: 1px solid rgba(255, 82, 82, 0.35);
+}
+.deploy-blocked-ping {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid #ff5252;
+  background: rgba(244, 67, 54, 0.38);
+  pointer-events: none;
+  z-index: 85;
+  animation: blockedPing 0.45s ease-out forwards;
+}
+@keyframes blockedPing {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.55); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+}
+
 .range-ring {
   position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
   pointer-events: none; z-index: 12;
@@ -473,7 +508,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
       <div class="row" style="color:#fff"><span id="destroyed-count">0/0</span></div>
     </div>
   </div>
-  <div class="hint-banner" id="hint">Yeniçeri'yi seç, haritaya dokun! 👇</div>
+  <div class="hint-banner" id="hint">Yeniçeri'yi seç, kırmızı alan dışına dokun! 👇</div>
   <div class="battle-bottom">
     <div class="troop-picker" id="troop-picker">
       <button class="troop-btn selected" data-type="janissary" onclick="selectTroop(this,'janissary')">
@@ -986,6 +1021,88 @@ function getOccupiedKeys(gx, gy, type) {
     }
   }
   return keys;
+}
+
+function getDeploymentRestrictedKeys(buildings) {
+  var set = new Set();
+  if (!Array.isArray(buildings)) return set;
+  for (var i = 0; i < buildings.length; i++) {
+    var b = buildings[i];
+    if (!b || b.destroyed) continue;
+    var span = getBuildingTiles(b.type);
+    var a = worldToAnchor(b.x, b.y, b.type);
+    for (var dx = -1; dx <= span; dx++) {
+      for (var dy = -1; dy <= span; dy++) {
+        var gx = a.gx + dx;
+        var gy = a.gy + dy;
+        if (gx >= GRID_MIN - 2 && gx <= GRID_MAX + 2 && gy >= GRID_MIN - 2 && gy <= GRID_MAX + 2) {
+          set.add(gx + ',' + gy);
+        }
+      }
+    }
+  }
+  return set;
+}
+
+function renderDeployRestrictionOverlay(mapEl, buildings) {
+  var old = mapEl.querySelector('.deploy-no-zone-layer');
+  if (old) old.remove();
+  var restricted = getDeploymentRestrictedKeys(buildings);
+  var layer = document.createElement('div');
+  layer.className = 'deploy-no-zone-layer';
+  var spanTiles = GRID_MAX - GRID_MIN + 1;
+  var totalPx = spanTiles * TILE_SIZE;
+  layer.style.width = totalPx + 'px';
+  layer.style.height = totalPx + 'px';
+
+  restricted.forEach(function(key) {
+    var parts = key.split(',');
+    var gx = parseInt(parts[0], 10);
+    var gy = parseInt(parts[1], 10);
+    if (gx < GRID_MIN || gx > GRID_MAX || gy < GRID_MIN || gy > GRID_MAX) return;
+    var cell = document.createElement('div');
+    cell.className = 'deploy-no-tile';
+    cell.style.width = TILE_SIZE + 'px';
+    cell.style.height = TILE_SIZE + 'px';
+    cell.style.left = ((gx - GRID_MIN) * TILE_SIZE) + 'px';
+    cell.style.top = ((gy - GRID_MIN) * TILE_SIZE) + 'px';
+    layer.appendChild(cell);
+  });
+
+  mapEl.appendChild(layer);
+  return layer;
+}
+
+function flashDeployRestrictionZone(x, y) {
+  var mapEl = document.getElementById('battle-map');
+  if (!mapEl) return;
+  var layer = mapEl.querySelector('.deploy-no-zone-layer');
+  if (!layer && battle) {
+    layer = renderDeployRestrictionOverlay(mapEl, battle.buildings);
+  }
+  if (layer) {
+    layer.classList.add('flash');
+    clearTimeout(layer._hideTid);
+    layer._hideTid = setTimeout(function() {
+      layer.classList.remove('flash');
+    }, 650);
+  }
+  var ping = document.createElement('div');
+  ping.className = 'deploy-blocked-ping';
+  ping.style.left = x + 'px';
+  ping.style.top = y + 'px';
+  mapEl.appendChild(ping);
+  setTimeout(function() {
+    if (ping.parentNode) ping.parentNode.removeChild(ping);
+  }, 460);
+}
+
+function isPointDeployBlocked(x, y) {
+  if (!battle) return false;
+  var tile = getWallCellIndex(x, y);
+  var key = tile.gx + ',' + tile.gy;
+  var restricted = getDeploymentRestrictedKeys(battle.buildings);
+  return restricted.has(key);
 }
 
 function isPlacementValid(buildings, candidate, ignoreIdx) {
@@ -1625,6 +1742,7 @@ function drawVillage(mapEl, buildings, options) {
   var showHp = !!options.showHp;
   var showGrid = !!options.showGrid;
   var isHome = !!options.isHome;
+  var showDeployZones = !!options.showDeployZones;
   var lootPerBuilding = options.lootPerBuilding || 0;
 
   mapEl.innerHTML = '';
@@ -1633,6 +1751,9 @@ function drawVillage(mapEl, buildings, options) {
     removedTrees: options.removedTrees || []
   });
   renderCocGrid(mapEl, showGrid);
+  if (showDeployZones) {
+    renderDeployRestrictionOverlay(mapEl, buildings);
+  }
 
   for (var i = 0; i < buildings.length; i++) {
     (function(idx) {
@@ -2404,6 +2525,7 @@ function startAttackMode() {
     showHp: true,
     showGrid: false,
     isHome: false,
+    showDeployZones: true,
     removedTrees: currentEnemy.village.removedTrees || []
   });
 
@@ -2485,16 +2607,28 @@ function getTroopSVG(type) {
   '</svg>';
 }
 
-function deployTroopAt(type, x, y) {
+function deployTroopAt(type, x, y, silent) {
   if (!battle || battle.ended) return false;
   var cnt = battle.remainingArmy[type] || 0;
-  if (cnt <= 0) { showToast('Bu birlikten kalmadı!', 'error'); return false; }
+  if (cnt <= 0) {
+    if (!silent) showToast('Bu birlikten kalmadı!', 'error');
+    return false;
+  }
   var st = TROOP_STATS[type];
   if (!st) return false;
 
-  battle.remainingArmy[type] = cnt - 1;
   var cx = Math.max(80, Math.min(MAP_W - 80, x));
   var cy = Math.max(80, Math.min(MAP_H - 80, y));
+
+  if (isPointDeployBlocked(cx, cy)) {
+    if (!silent) {
+      flashDeployRestrictionZone(cx, cy);
+      showToast('Kırmızı alana ve surların içine asker bırakılamaz!', 'error');
+    }
+    return false;
+  }
+
+  battle.remainingArmy[type] = cnt - 1;
 
   var el = document.createElement('div');
   el.className = 'troop';
@@ -2537,6 +2671,23 @@ function deployTroopAt(type, x, y) {
   return true;
 }
 
+function findSafeDropPoint(angle) {
+  var cos = Math.cos(angle);
+  var sin = Math.sin(angle);
+  for (var dist = 260; dist <= 640; dist += 24) {
+    var rx = MAP_W / 2 + cos * dist;
+    var ry = MAP_H / 2 + sin * dist;
+    if (rx < 90 || rx > MAP_W - 90 || ry < 90 || ry > MAP_H - 90) continue;
+    if (!isPointDeployBlocked(rx, ry)) {
+      return { x: rx, y: ry };
+    }
+  }
+  return {
+    x: Math.max(90, Math.min(MAP_W - 90, MAP_W / 2 + cos * 620)),
+    y: Math.max(90, Math.min(MAP_H - 90, MAP_H / 2 + sin * 540))
+  };
+}
+
 function autoDeploy() {
   if (!battle || battle.ended) return;
   var types = Object.keys(TROOP_STATS);
@@ -2545,9 +2696,8 @@ function autoDeploy() {
     var left = battle.remainingArmy[k] || 0;
     for (var i = 0; i < left; i++) {
       var angle = (i / Math.max(1, left)) * Math.PI * 2;
-      var rx = MAP_W / 2 + Math.cos(angle) * 420;
-      var ry = MAP_H / 2 + Math.sin(angle) * 340;
-      deployTroopAt(k, rx, ry);
+      var pt = findSafeDropPoint(angle);
+      deployTroopAt(k, pt.x, pt.y, true);
     }
   }
 }
@@ -2638,10 +2788,14 @@ function onBuildingDestroyed(b) {
   }
   spawnExplosion(b.x, b.y - 10);
   if (b.el) b.el.classList.add('destroyed');
-  if (battle) battle.navDirty = true;
-  if (b.type === 'wall' && battle) {
+  if (battle) {
+    battle.navDirty = true;
     var mapEl = document.getElementById('battle-map');
-    if (mapEl) refreshAllWallSVGs(battle.buildings, mapEl);
+    if (mapEl) renderDeployRestrictionOverlay(mapEl, battle.buildings);
+  }
+  if (b.type === 'wall' && battle) {
+    var mapEl2 = document.getElementById('battle-map');
+    if (mapEl2) refreshAllWallSVGs(battle.buildings, mapEl2);
   }
 }
 
@@ -2677,6 +2831,14 @@ function getNavGrid() {
   };
   battle.navDirty = false;
   return battle.navGrid;
+}
+
+function isStepBlockedBySolid(nx, ny) {
+  var grid = getNavGrid();
+  if (!grid) return false;
+  var t = getWallCellIndex(nx, ny);
+  var key = t.gx + ',' + t.gy;
+  return grid.wallMap.has(key) || grid.blockedMap.has(key);
 }
 
 function toGridIdx(gx, gy) {
@@ -2764,7 +2926,7 @@ function computeSmartPath(tr, goalBuilding) {
       if (dirs[d].dx !== 0 && dirs[d].dy !== 0) {
         var k1 = (cx + dirs[d].dx + GRID_MIN) + ',' + (cy + GRID_MIN);
         var k2 = (cx + GRID_MIN) + ',' + (cy + dirs[d].dy + GRID_MIN);
-        if (grid.blockedMap.has(k1) || grid.blockedMap.has(k2)) continue;
+        if (grid.blockedMap.has(k1) || grid.blockedMap.has(k2) || grid.wallMap.has(k1) || grid.wallMap.has(k2)) continue;
       }
 
       var nIdx = ny * cols + nx;
@@ -2891,6 +3053,13 @@ function selectTroopTarget(tr) {
   };
 }
 
+function findBlockingWallAtPoint(px, py) {
+  var grid = getNavGrid();
+  if (!grid) return null;
+  var t = getWallCellIndex(px, py);
+  return grid.wallMap.get(t.gx + ',' + t.gy) || null;
+}
+
 function battleTick() {
   if (!battle || battle.ended) return;
   battle.tickCount++;
@@ -2944,16 +3113,36 @@ function battleTick() {
         if (aimTarget.hp <= 0) onBuildingDestroyed(aimTarget);
       }
     } else {
-      tr.el.classList.remove('attacking');
       var mdx = navInfo.moveX - tr.x;
       var mdy = navInfo.moveY - tr.y;
       var mDist = Math.hypot(mdx, mdy) || 1;
       var step = Math.min(mDist, tr.speed * 2.3);
-      tr.x += (mdx / mDist) * step;
-      tr.y += (mdy / mDist) * step;
-      tr.el.style.left = tr.x.toFixed(1) + 'px';
-      tr.el.style.top = tr.y.toFixed(1) + 'px';
-      tr.el.style.zIndex = Math.round(20 + tr.y / 40);
+      var nextX = tr.x + (mdx / mDist) * step;
+      var nextY = tr.y + (mdy / mDist) * step;
+
+      var blockingWall = findBlockingWallAtPoint(nextX, nextY);
+      if (blockingWall && !blockingWall.destroyed) {
+        tr.el.classList.add('attacking');
+        if (tr.cdTimer <= 0) {
+          tr.cdTimer = tr.cooldown;
+          blockingWall.hp -= tr.dmg;
+          spawnSpark(blockingWall.x, blockingWall.y - 6);
+          spawnDmgText(blockingWall.x, blockingWall.y - 12, tr.dmg, false);
+          if (blockingWall.hpBarEl) {
+            blockingWall.hpBarEl.style.setProperty('--hp', Math.max(0, (blockingWall.hp / blockingWall.maxHp) * 100) + '%');
+          }
+          if (blockingWall.hp <= 0) onBuildingDestroyed(blockingWall);
+        }
+      } else if (!isStepBlockedBySolid(nextX, nextY)) {
+        tr.el.classList.remove('attacking');
+        tr.x = nextX;
+        tr.y = nextY;
+        tr.el.style.left = tr.x.toFixed(1) + 'px';
+        tr.el.style.top = tr.y.toFixed(1) + 'px';
+        tr.el.style.zIndex = Math.round(20 + tr.y / 40);
+      } else {
+        tr.pathAge = 999;
+      }
     }
   }
 
