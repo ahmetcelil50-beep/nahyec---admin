@@ -22,7 +22,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
     radial-gradient(circle at 38% 38%, rgba(206, 240, 122, 0.25) 0%, transparent 36%),
     radial-gradient(circle at 64% 62%, rgba(74, 144, 44, 0.28) 0%, transparent 42%),
     linear-gradient(175deg, #8ec84e 0%, #74b238 52%, #4d8620 100%);
-  overflow: hidden; will-change: transform;
+  overflow: hidden;
 }
 .map::before {
   content: ''; position: absolute; left: 50%; top: 50%;
@@ -96,38 +96,36 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 
 .range-ring {
-  position: absolute; border-radius: 50%; transform: translate3d(-50%, -50%, 0) scaleY(0.76);
+  position: absolute; border-radius: 50%; transform: translate3d(-50%, -50%, 0) scaleY(0.82);
   pointer-events: none; z-index: 12;
   border: 2.5px dashed rgba(255,213,79,0.9);
   background: radial-gradient(circle, rgba(255,152,0,0.14) 0%, rgba(255,87,34,0.06) 72%, rgba(255,213,79,0.22) 100%);
   animation: ringPulse 2.2s ease-in-out infinite;
 }
-@keyframes ringPulse { 0%, 100% { transform: translate3d(-50%, -50%, 0) scaleY(0.76) scale(1); } 50% { transform: translate3d(-50%, -50%, 0) scaleY(0.76) scale(1.015); } }
+@keyframes ringPulse { 0%, 100% { transform: translate3d(-50%, -50%, 0) scaleY(0.82) scale(1); } 50% { transform: translate3d(-50%, -50%, 0) scaleY(0.82) scale(1.015); } }
 
 .building {
   position: absolute;
-  transform: translate3d(-50%, -62%, 0);
+  transform: translate3d(-50%, -56%, 0);
   pointer-events: none;
-  transition: opacity 0.25s;
   z-index: 15;
-  will-change: transform, opacity;
 }
-.building.wall-passable { z-index: 14; transform: translate3d(-50%, -58%, 0); }
+.building.wall-passable { z-index: 14; transform: translate3d(-50%, -54%, 0); }
 .building.clickable { pointer-events: auto; cursor: pointer; }
 .building.edit-mode { outline: 1.5px dashed rgba(0,230,118,0.88); border-radius: 3px; touch-action: none; cursor: grab; }
 .building.wall-passable.edit-mode { border-radius: 2px; outline-width: 1.5px; }
-.building.edit-mode.dragging { cursor: grabbing; z-index: 95; transition: none; }
+.building.edit-mode.dragging { cursor: grabbing; z-index: 95; }
 .building.selected-ring { outline: 2px solid #ffd54f; border-radius: 3px; }
 .building.destroyed { opacity: 0.14; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; }
-.building .b-hp { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 84%; height: 5px; background: rgba(0,0,0,0.82); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; }
+.building .b-hp { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 84%; height: 5px; background: rgba(0,0,0,0.82); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; }
 .building .b-hp.visible { display: block; }
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .building .b-level { display: none; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.94); color: #ffcc00; font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 15; }
 .building .b-level.show-on-tap { display: block; }
-.building.hit { animation: bShake 0.18s; }
-@keyframes bShake { 0%, 100% { transform: translate3d(-50%, -62%, 0) rotate(0); } 35% { transform: translate3d(calc(-50% - 2px), -62%, 0) rotate(-2deg); } 75% { transform: translate3d(calc(-50% + 2px), -62%, 0) rotate(2deg); } }
+.building.hit { animation: bShake 0.16s; }
+@keyframes bShake { 0%, 100% { transform: translate3d(-50%, -56%, 0) rotate(0); } 35% { transform: translate3d(calc(-50% - 2px), -56%, 0) rotate(-2deg); } 75% { transform: translate3d(calc(-50% + 2px), -56%, 0) rotate(2deg); } }
 .building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; }
 .shahi-rotator { transform-box: view-box; transform-origin: 24px 23px; }
 
@@ -207,7 +205,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   border: 1.5px solid #ffcc00; border-radius: 7px; padding: 0 5px; font-size: 10px; font-weight: 900;
 }
 
-.tree, .rock { position: absolute; transform: translate3d(-50%, -94%, 0); pointer-events: none; z-index: 9; }
+.tree, .rock { position: absolute; transform: translate3d(-50%, -92%, 0); pointer-events: none; z-index: 9; }
 .tree.removable { pointer-events: auto; cursor: pointer; }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; display: block; }
 
@@ -220,7 +218,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   transform: translate3d(0, 0, 0);
   z-index: 25;
   pointer-events: none;
-  will-change: transform;
 }
 .troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 34px; height: 4.5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
 .troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); }
@@ -255,7 +252,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   z-index: 68;
   background: radial-gradient(circle at 35% 35%, #fff59d 0%, #ff9800 42%, #212121 82%, #000 100%);
   border: 1.5px solid #ffd54f;
-  will-change: transform;
 }
 .spark {
   position: absolute;
@@ -295,6 +291,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   transform: translate3d(-50%, -50%, 0);
 }
 .dmg-text.nc-gain { font-size: 14px; color: #ffd54f; text-shadow: 2px 2px 0 #b45309, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+.dmg-text.nc-loss { font-size: 14px; color: #ff6b6b; text-shadow: 2px 2px 0 #7f1d1d, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 @keyframes dmgFloat { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.6); } 35% { transform: translate3d(-50%, -78%, 0) scale(1.18); } 100% { opacity: 0; transform: translate3d(-50%, -125%, 0) scale(0.95); } }
 .explosion { position: absolute; width: 48px; height: 48px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 32%, #d32f2f 62%, transparent 82%); border-radius: 50%; transform: translate3d(-50%, -50%, 0); animation: explodeAnim 0.34s forwards; }
 @keyframes explodeAnim { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.35); } 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(2.2); } }
@@ -724,7 +721,7 @@ var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = nu
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
-var ISO_Y_SCALE = 0.76;
+var ISO_Y_SCALE = 0.84;
 var RAID_LOCK_MS = 45000;
 var SHIELD_DURATION_MS = 6 * 60 * 60 * 1000;
 
@@ -1105,7 +1102,7 @@ function getBuildingTiles(type) {
 function getBuildingSize(type) {
   var span = getBuildingTiles(type);
   var px = span * TILE_SIZE;
-  return { w: px, h: Math.round(px * 1.12) };
+  return { w: px, h: Math.round(px * 1.18) };
 }
 
 function anchorToWorld(gx, gy, type) {
@@ -1414,45 +1411,45 @@ function getBuildingSVG(type, level, neighbors) {
   if (type === 'ncvault') {
     var vs = getVaultTierStyle(level);
     var svg = '<svg class="b-svg" viewBox="0 0 72 78">';
-    if (vs.glow) svg += '<ellipse cx="36" cy="63" rx="31" ry="11" fill="rgba(251,191,36,0.16)"/>';
-    svg += '<ellipse cx="36" cy="66" rx="32" ry="9.5" fill="rgba(0,0,0,0.48)"/>';
-    svg += '<polygon points="7,54 36,68 65,54 65,45 36,59 7,45" fill="' + vs.dark + '" stroke="#090d16" stroke-width="1.6"/>';
-    svg += '<polygon points="7,45 36,59 36,68 7,54" fill="#111827" opacity="0.35"/>';
-    if (vs.carpet) svg += '<polygon points="22,51 36,57.5 50,51 36,44.5" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1"/>';
+    if (vs.glow) svg += '<ellipse cx="36" cy="62" rx="31" ry="10.5" fill="rgba(251,191,36,0.18)"/>';
+    svg += '<ellipse cx="36" cy="65.5" rx="32" ry="9" fill="rgba(0,0,0,0.48)"/>';
+    svg += '<polygon points="7,53.5 36,67 65,53.5 65,44.5 36,58 7,44.5" fill="' + vs.dark + '" stroke="#090d16" stroke-width="1.6"/>';
+    svg += '<polygon points="7,44.5 36,58 36,67 7,53.5" fill="#111827" opacity="0.32"/>';
+    if (vs.carpet) svg += '<polygon points="22,50.5 36,57 50,50.5 36,44" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1"/>';
     if (vs.coins) {
-      svg += '<circle cx="16" cy="51" r="3.2" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/><circle cx="56" cy="51" r="3.2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>';
-      if (vs.coins === 'med' || vs.coins === 'rich') svg += '<circle cx="21" cy="54" r="2.8" fill="#fde047" stroke="#78350f" stroke-width="0.8"/><circle cx="51" cy="54" r="2.8" fill="#fbbf24" stroke="#78350f" stroke-width="0.8"/>';
-      if (vs.coins === 'rich') svg += '<circle cx="27" cy="56.5" r="2.6" fill="#f59e0b" stroke="#78350f" stroke-width="0.8"/><circle cx="45" cy="56.5" r="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
+      svg += '<circle cx="16" cy="50.5" r="3.2" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/><circle cx="56" cy="50.5" r="3.2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>';
+      if (vs.coins === 'med' || vs.coins === 'rich') svg += '<circle cx="21" cy="53.5" r="2.8" fill="#fde047" stroke="#78350f" stroke-width="0.8"/><circle cx="51" cy="53.5" r="2.8" fill="#fbbf24" stroke="#78350f" stroke-width="0.8"/>';
+      if (vs.coins === 'rich') svg += '<circle cx="27" cy="56" r="2.6" fill="#f59e0b" stroke="#78350f" stroke-width="0.8"/><circle cx="45" cy="56" r="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
     }
-    svg += '<rect x="15.5" y="20" width="41" height="27" rx="4" fill="' + vs.body + '" stroke="' + vs.dark + '" stroke-width="1.8"/>';
-    svg += '<rect x="15.5" y="40" width="41" height="7" rx="2" fill="' + vs.dark + '" opacity="0.45"/>';
-    svg += '<rect x="19.5" y="23.5" width="33" height="18.5" rx="2.5" fill="' + vs.badgeBg + '" stroke="' + vs.gold + '" stroke-width="1.7"/>';
-    if (vs.dome === 'gold') svg += '<path d="M23,20 Q36,9.5 49,20 Z" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
-    else if (vs.dome === 'redGold') svg += '<path d="M22,20 Q36,8.5 50,20 Z" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1.4"/><circle cx="36" cy="11.5" r="3" fill="' + vs.gold + '"/>';
-    if (vs.crystal) svg += '<polygon points="15,20 18,11 22,20" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/><polygon points="50,20 54,11 57,20" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/>';
+    svg += '<rect x="15.5" y="19.5" width="41" height="27.5" rx="4" fill="' + vs.body + '" stroke="' + vs.dark + '" stroke-width="1.8"/>';
+    svg += '<rect x="15.5" y="40.5" width="41" height="6.5" rx="2" fill="' + vs.dark + '" opacity="0.45"/>';
+    svg += '<rect x="19.5" y="23" width="33" height="19" rx="2.5" fill="' + vs.badgeBg + '" stroke="' + vs.gold + '" stroke-width="1.75"/>';
+    if (vs.dome === 'gold') svg += '<path d="M23,19.5 Q36,9 49,19.5 Z" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
+    else if (vs.dome === 'redGold') svg += '<path d="M22,19.5 Q36,8 50,19.5 Z" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1.4"/><circle cx="36" cy="11" r="3" fill="' + vs.gold + '"/>';
+    if (vs.crystal) svg += '<polygon points="15,19.5 18,10.5 22,19.5" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/><polygon points="50,19.5 54,10.5 57,19.5" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/>';
     if (vs.crown === 'mini' || vs.crown === 'grand') {
       var crY = vs.crown === 'grand' ? 4 : 8;
-      svg += '<polygon points="25,20 28,' + crY + ' 32,15 36,' + (crY - 2) + ' 40,15 44,' + crY + ' 47,20" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
+      svg += '<polygon points="25,19.5 28,' + crY + ' 32,14.5 36,' + (crY - 2) + ' 40,14.5 44,' + crY + ' 47,19.5" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
       if (vs.crown === 'grand') svg += '<circle cx="36" cy="3.5" r="3.4" fill="#e879f9" stroke="#78350f" stroke-width="1"/>';
     }
-    svg += '<text x="36" y="37.5" text-anchor="middle" font-size="13.5" font-weight="900" fill="' + vs.gold + '" stroke="#000" stroke-width="0.6" letter-spacing="0.8">NC</text></svg>';
+    svg += '<text x="36" y="37.2" text-anchor="middle" font-size="13.5" font-weight="900" fill="' + vs.gold + '" stroke="#000" stroke-width="0.6" letter-spacing="0.8">NC</text></svg>';
     return svg;
   }
 
   if (type === 'shahi') {
     var ss = getShahiTierStyle(level);
     var svg2 = '<svg class="b-svg" viewBox="0 0 48 52">';
-    if (ss.glow) svg2 += '<ellipse cx="24" cy="39" rx="21" ry="8.5" fill="rgba(251,191,36,0.15)"/>';
-    svg2 += '<ellipse cx="24" cy="42" rx="21" ry="7.5" fill="rgba(0,0,0,0.48)"/>';
+    if (ss.glow) svg2 += '<ellipse cx="24" cy="39.5" rx="21" ry="8" fill="rgba(251,191,36,0.16)"/>';
+    svg2 += '<ellipse cx="24" cy="42.5" rx="21" ry="7.2" fill="rgba(0,0,0,0.48)"/>';
     if (ss.goldBase) svg2 += '<polygon points="4,36.5 24,45.5 44,36.5 24,27.5" fill="' + (ss.goldBase === 'full' ? ss.accent : '#374151') + '" stroke="' + ss.trim + '" stroke-width="1.4"/>';
     else svg2 += '<polygon points="6,36.5 24,44.5 42,36.5 24,28.5" fill="#374151" stroke="#1f2937" stroke-width="1.2"/>';
-    svg2 += '<polygon points="6,36.5 24,44.5 24,48.5 6,40.5" fill="#111827" opacity="0.45"/>';
+    svg2 += '<polygon points="6,36.5 24,44.5 24,48.5 6,40.5" fill="#111827" opacity="0.42"/>';
     if (ss.carpet) svg2 += '<polygon points="12,36.5 24,41.8 36,36.5 24,31.2" fill="#991b1b" stroke="' + (ss.carpet === 'redGold' ? ss.trim : '#f59e0b') + '" stroke-width="0.9"/>';
     svg2 += '<circle cx="13" cy="33.5" r="5" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/><circle cx="13" cy="33.5" r="1.8" fill="#111827"/>';
     svg2 += '<circle cx="35" cy="33.5" r="5" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/><circle cx="35" cy="33.5" r="1.8" fill="#111827"/>';
     svg2 += '<g class="shahi-rotator" style="transform-origin:24px 23px">';
       svg2 += '<rect x="11" y="17.5" width="24" height="12" rx="3.5" fill="' + ss.barrel + '" stroke="#090d16" stroke-width="1.5"/>';
-      svg2 += '<rect x="11" y="25.5" width="24" height="4" rx="1.5" fill="#090d16" opacity="0.4"/>';
+      svg2 += '<rect x="11" y="25.5" width="24" height="4" rx="1.5" fill="#090d16" opacity="0.38"/>';
       svg2 += '<rect x="15" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
       if (level >= 4) svg2 += '<rect x="22.5" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
       svg2 += '<rect x="30.5" y="16.5" width="2.6" height="13.5" rx="1" fill="' + ss.trim + '"/>';
@@ -1466,17 +1463,17 @@ function getBuildingSVG(type, level, neighbors) {
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var ws = getWallTierStyle(level);
   var svg3 = '<svg class="b-svg" viewBox="0 0 24 27">';
-  svg3 += '<ellipse cx="12" cy="22.5" rx="11" ry="3.5" fill="rgba(0,0,0,0.35)"/>';
-  if (nb.w) svg3 += '<rect x="0" y="7.5" width="8" height="9" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><rect x="0" y="14" width="8" height="3.5" fill="' + ws.dark + '" opacity="0.5"/><line x1="5.2" y1="7.5" x2="5.2" y2="14.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  if (nb.e) svg3 += '<rect x="16" y="7.5" width="8" height="9" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><rect x="16" y="14" width="8" height="3.5" fill="' + ws.dark + '" opacity="0.5"/><line x1="18.8" y1="7.5" x2="18.8" y2="14.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  if (nb.n) svg3 += '<rect x="8.5" y="0" width="7" height="8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><line x1="8.5" y1="5.2" x2="15.5" y2="5.2" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  if (nb.s) svg3 += '<rect x="8.5" y="15" width="7" height="9" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><rect x="8.5" y="21" width="7" height="3.5" fill="' + ws.dark + '" opacity="0.5"/><line x1="8.5" y1="18.8" x2="15.5" y2="18.8" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  svg3 += '<rect x="6.5" y="5.5" width="11" height="12.5" rx="1.8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.35"/>';
-  svg3 += '<rect x="6.5" y="14.5" width="11" height="4.5" rx="1.2" fill="' + ws.dark + '" opacity="0.52"/>';
-  if (ws.banner) svg3 += '<rect x="9.5" y="8" width="5" height="4.8" rx="0.8" fill="' + (ws.banner === 'gold' ? '#fbbf24' : '#dc2626') + '"/>';
-  if (ws.goldTips) svg3 += '<circle cx="12" cy="10.5" r="1.4" fill="' + ws.trim + '"/>';
-  if (ws.crown) svg3 += '<polygon points="8.5,5.5 12,2 15.5,5.5" fill="' + ws.trim + '" stroke="' + ws.dark + '" stroke-width="0.8"/>';
-  svg3 += '<line x1="8" y1="6.8" x2="16" y2="6.8" stroke="' + ws.trim + '" stroke-width="1.1"/></svg>';
+  svg3 += '<ellipse cx="12" cy="22.5" rx="11.2" ry="3.6" fill="rgba(0,0,0,0.34)"/>';
+  if (nb.w) svg3 += '<rect x="0" y="7" width="8.2" height="9.8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.15"/><rect x="0" y="13.8" width="8.2" height="3.6" fill="' + ws.dark + '" opacity="0.48"/><line x1="0" y1="7.3" x2="8.2" y2="7.3" stroke="' + ws.trim + '" stroke-width="1.15"/>';
+  if (nb.e) svg3 += '<rect x="15.8" y="7" width="8.2" height="9.8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.15"/><rect x="15.8" y="13.8" width="8.2" height="3.6" fill="' + ws.dark + '" opacity="0.48"/><line x1="15.8" y1="7.3" x2="24" y2="7.3" stroke="' + ws.trim + '" stroke-width="1.15"/>';
+  if (nb.n) svg3 += '<rect x="8.2" y="0" width="7.6" height="8.2" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.15"/><line x1="8.5" y1="0" x2="8.5" y2="8.2" stroke="' + ws.trim + '" stroke-width="1"/><line x1="15.5" y1="0" x2="15.5" y2="8.2" stroke="' + ws.trim + '" stroke-width="1"/>';
+  if (nb.s) svg3 += '<rect x="8.2" y="14.8" width="7.6" height="9.6" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.15"/><rect x="8.2" y="21" width="7.6" height="3.6" fill="' + ws.dark + '" opacity="0.48"/>';
+  svg3 += '<rect x="6.2" y="5.2" width="11.6" height="13.2" rx="1.9" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.35"/>';
+  svg3 += '<rect x="6.2" y="14.5" width="11.6" height="4.6" rx="1.2" fill="' + ws.dark + '" opacity="0.5"/>';
+  if (ws.banner) svg3 += '<rect x="9.5" y="7.8" width="5" height="5" rx="0.8" fill="' + (ws.banner === 'gold' ? '#fbbf24' : '#dc2626') + '"/>';
+  if (ws.goldTips) svg3 += '<circle cx="12" cy="10.4" r="1.4" fill="' + ws.trim + '"/>';
+  if (ws.crown) svg3 += '<polygon points="8.5,5.2 12,1.8 15.5,5.2" fill="' + ws.trim + '" stroke="' + ws.dark + '" stroke-width="0.8"/>';
+  svg3 += '<line x1="7.6" y1="6.5" x2="16.4" y2="6.5" stroke="' + ws.trim + '" stroke-width="1.15"/></svg>';
   return svg3;
 }
 
@@ -1687,14 +1684,28 @@ function renderBuildingPopover(mapEl, buildings, popIdx) {
 }
 
 function refreshAllWallSVGs(buildings, mapEl) {
+  var wallCells = new Map();
   for (var i = 0; i < buildings.length; i++) {
-    if (buildings[i].type !== 'wall') continue;
-    var wEl = mapEl.querySelector('.building[data-idx="' + i + '"] .b-svg');
-    if (wEl) {
-      var nb = getWallNeighbors(buildings[i], buildings);
-      wEl.outerHTML = getBuildingSVG('wall', buildings[i].level || 1, nb);
-    }
+    var b = buildings[i];
+    if (!b || b.type !== 'wall' || b.destroyed) continue;
+    var t = getWallCellIndex(b.x, b.y);
+    wallCells.set(t.gx + ',' + t.gy, i);
   }
+  wallCells.forEach(function(idx, key) {
+    var parts = key.split(',');
+    var gx = parseInt(parts[0], 10);
+    var gy = parseInt(parts[1], 10);
+    var nb = {
+      n: wallCells.has(gx + ',' + (gy - 1)),
+      s: wallCells.has(gx + ',' + (gy + 1)),
+      e: wallCells.has((gx + 1) + ',' + gy),
+      w: wallCells.has((gx - 1) + ',' + gy)
+    };
+    var wEl = mapEl.querySelector('.building[data-idx="' + idx + '"] .b-svg');
+    if (wEl) {
+      wEl.outerHTML = getBuildingSVG('wall', buildings[idx].level || 1, nb);
+    }
+  });
 }
 
 function tryPlaceFromStashAtWorld(worldX, worldY, type) {
@@ -1806,6 +1817,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
   var footprintEl = null;
   var grabOffsetX = 0;
   var grabOffsetY = 0;
+  var lastWallRefreshMs = 0;
 
   function ensureFootprint(type, valid) {
     var span = getBuildingTiles(type);
@@ -1871,7 +1883,11 @@ function attachBuildingDrag(el, idx, buildings, mapEl) {
 
     var valid = isPlacementValid(buildings, { type: buildings[idx].type, gx: snapped.gx, gy: snapped.gy }, idx);
     updateFootprintAt(buildings[idx], valid);
-    if (buildings[idx].type === 'wall') refreshAllWallSVGs(buildings, mapEl);
+    var nowMs = performance.now();
+    if (buildings[idx].type === 'wall' && nowMs - lastWallRefreshMs > 80) {
+      lastWallRefreshMs = nowMs;
+      refreshAllWallSVGs(buildings, mapEl);
+    }
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
   }, { passive: false });
 
@@ -1927,6 +1943,15 @@ function drawVillage(mapEl, buildings, options) {
     renderDeployRestrictionOverlay(mapEl, buildings);
   }
 
+  var wallLookup = new Map();
+  for (var w = 0; w < buildings.length; w++) {
+    var wb = buildings[w];
+    if (wb && wb.type === 'wall' && !wb.destroyed) {
+      var wt = getWallCellIndex(wb.x, wb.y);
+      wallLookup.set(wt.gx + ',' + wt.gy, true);
+    }
+  }
+
   var frag = document.createDocumentFragment();
   for (var i = 0; i < buildings.length; i++) {
     (function(idx) {
@@ -1964,7 +1989,16 @@ function drawVillage(mapEl, buildings, options) {
       hpBar.style.setProperty('--hp', hpPct + '%');
       inner.appendChild(hpBar);
 
-      var nb = (b.type === 'wall') ? getWallNeighbors(b, buildings) : null;
+      var nb = null;
+      if (b.type === 'wall') {
+        var cell = getWallCellIndex(b.x, b.y);
+        nb = {
+          n: wallLookup.has(cell.gx + ',' + (cell.gy - 1)),
+          s: wallLookup.has(cell.gx + ',' + (cell.gy + 1)),
+          e: wallLookup.has((cell.gx + 1) + ',' + cell.gy),
+          w: wallLookup.has((cell.gx - 1) + ',' + cell.gy)
+        };
+      }
       inner.insertAdjacentHTML('beforeend', getBuildingSVG(b.type, b.level || 1, nb));
 
       var lvlTag = document.createElement('div');
@@ -2972,23 +3006,6 @@ function spawnSpark(x, y) {
   sp.style.top = vis.y + 'px';
   mapEl.appendChild(sp);
   setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 260);
-
-  for (var r = 0; r < 4; r++) {
-    var angDeg = (r * 90) + Math.round((Math.random() - 0.5) * 35);
-    var rad = angDeg * Math.PI / 180;
-    var dist = 12 + Math.random() * 8;
-    var ray = document.createElement('div');
-    ray.className = 'spark-ray';
-    ray.style.left = vis.x + 'px';
-    ray.style.top = vis.y + 'px';
-    ray.style.setProperty('--ang', angDeg + 'deg');
-    ray.style.setProperty('--tx', (Math.cos(rad) * dist).toFixed(1) + 'px');
-    ray.style.setProperty('--ty', (Math.sin(rad) * dist * ISO_Y_SCALE).toFixed(1) + 'px');
-    mapEl.appendChild(ray);
-    (function(elRay) {
-      setTimeout(function() { if (elRay.parentNode) elRay.parentNode.removeChild(elRay); }, 250);
-    })(ray);
-  }
 }
 
 function spawnCannonball(fromX, fromY, targetTroop, dmg) {
@@ -3056,15 +3073,20 @@ function updateProjectiles(dt) {
   }
 }
 
-function spawnDmgText(x, y, val, isNcGain) {
+function spawnDmgText(x, y, val, mode) {
   var mapEl = document.getElementById('battle-map');
   if (!mapEl) return;
   var vis = worldToVisualPos(x, y);
   var d = document.createElement('div');
-  d.className = 'dmg-text' + (isNcGain ? ' nc-gain' : '');
-  d.textContent = isNcGain ? ('+' + val + ' NC') : ('-' + val);
+  var cls = 'dmg-text';
+  if (mode === 'gain') cls += ' nc-gain';
+  else if (mode === 'loss') cls += ' nc-loss';
+  d.className = cls;
+  if (mode === 'gain') d.textContent = '+' + val + ' NC';
+  else if (mode === 'loss') d.textContent = '-' + val + ' NC';
+  else d.textContent = '-' + val;
   d.style.left = vis.x + 'px';
-  d.style.top = (vis.y + (isNcGain ? -34 : -18)) + 'px';
+  d.style.top = (vis.y + (mode ? -34 : -18)) + 'px';
   mapEl.appendChild(d);
   setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 600);
 }
@@ -3091,7 +3113,7 @@ function handleTroopDeath(tr) {
   battle.defenderEarnedNC = (battle.defenderEarnedNC || 0) + bounty;
 
   if (bounty > 0) {
-    spawnDmgText(tr.x, tr.y - 14, bounty, true);
+    spawnDmgText(tr.x, tr.y - 14, bounty, 'loss');
   }
 
   if (tr.el) {
@@ -3118,7 +3140,7 @@ function collectVaultNCOnHit(b, dmgDealt) {
   if (gain > 0) {
     battle.remainingLootNC -= gain;
     battle.earnedNC += gain;
-    spawnDmgText(b.x, b.y - 18, gain, true);
+    spawnDmgText(b.x, b.y - 18, gain, 'gain');
   }
 }
 
@@ -3128,7 +3150,7 @@ function onBuildingDestroyed(b) {
     var rest = battle.remainingLootNC;
     battle.remainingLootNC = 0;
     battle.earnedNC += rest;
-    spawnDmgText(b.x, b.y - 18, rest, true);
+    spawnDmgText(b.x, b.y - 18, rest, 'gain');
   }
   spawnExplosion(b.x, b.y - 8);
   if (b.el) b.el.classList.add('destroyed');
@@ -3282,7 +3304,7 @@ function computeSmartPath(tr, goalBuilding) {
 
   costSoFar[startIdx] = 0;
 
-  var queue = [startIdx];
+  var openList = [startIdx];
   var dirs = [
     { dx: 1, dy: 0, w: 1 },
     { dx: -1, dy: 0, w: 1 },
@@ -3298,14 +3320,16 @@ function computeSmartPath(tr, goalBuilding) {
   var gcx = goalIdx % cols;
   var gcy = (goalIdx - gcx) / cols;
   var bestGoalDist = Math.hypot(gcx - s.cx, gcy - s.cy);
-  var maxDetourCost = bestGoalDist * 3.4 + 18;
+  var maxDetourCost = bestGoalDist * 2.8 + 14;
+  var iterCount = 0;
 
-  while (queue.length > 0) {
+  while (openList.length > 0 && iterCount < 420) {
+    iterCount++;
     var bestQPos = 0;
-    for (var q = 1; q < queue.length; q++) {
-      if (costSoFar[queue[q]] < costSoFar[queue[bestQPos]]) bestQPos = q;
+    for (var q = 1; q < openList.length; q++) {
+      if (costSoFar[openList[q]] < costSoFar[openList[bestQPos]]) bestQPos = q;
     }
-    var curr = queue.splice(bestQPos, 1)[0];
+    var curr = openList.splice(bestQPos, 1)[0];
     if (visited[curr]) continue;
     visited[curr] = 1;
 
@@ -3351,7 +3375,7 @@ function computeSmartPath(tr, goalBuilding) {
       if (newCost < costSoFar[nIdx]) {
         costSoFar[nIdx] = newCost;
         cameFrom[nIdx] = curr;
-        queue.push(nIdx);
+        openList.push(nIdx);
       }
     }
   }
@@ -3430,7 +3454,7 @@ function selectTroopTarget(tr) {
   }
 
   tr.pathAge = (tr.pathAge || 0) + 1;
-  if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 6 || !tr.waypoints || tr.waypoints.length === 0) {
+  if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 12 || !tr.waypoints || tr.waypoints.length === 0) {
     var plan = computeSmartPath(tr, mainTarget);
     tr.pathTargetId = mainTarget.idx;
     tr.pathAge = 0;
@@ -3524,7 +3548,7 @@ function battleLoop(now) {
         var hitX = tr.x + (adx / aimDist) * Math.min(aimDist, 24);
         var hitY = tr.y + ((ady / ISO_Y_SCALE) / Math.max(1, Math.hypot(adx, ady / ISO_Y_SCALE))) * Math.min(Math.hypot(adx, ady / ISO_Y_SCALE), 24);
         spawnSpark(hitX, hitY - 6);
-        spawnDmgText(aimTarget.x, aimTarget.y - 12, tr.dmg, false);
+        spawnDmgText(aimTarget.x, aimTarget.y - 12, tr.dmg);
         if (aimTarget.type === 'ncvault') {
           collectVaultNCOnHit(aimTarget, actualDmg);
         }
@@ -3553,7 +3577,7 @@ function battleLoop(now) {
           tr.cdTimer = tr.cooldown;
           blockingWall.hp -= tr.dmg;
           spawnSpark(blockingWall.x, blockingWall.y - 6);
-          spawnDmgText(blockingWall.x, blockingWall.y - 12, tr.dmg, false);
+          spawnDmgText(blockingWall.x, blockingWall.y - 12, tr.dmg);
           if (blockingWall.hpBarEl) {
             blockingWall.hpBarEl.style.setProperty('--hp', Math.max(0, (blockingWall.hp / blockingWall.maxHp) * 100) + '%');
           }
