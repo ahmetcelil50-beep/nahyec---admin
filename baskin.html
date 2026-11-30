@@ -2013,10 +2013,12 @@ function switchLogTab(tab) {
         var stHtml = '';
         for (var s = 1; s <= 3; s++) stHtml += '<span class="star' + (s <= stars ? ' earned' : '') + '">★</span>';
         var canRevenge = !!d.attackerUid && d.attackerUid !== currentUser.uid;
+        var defGain = d.defenderEarnedNC || 0;
+        var gainTag = defGain > 0 ? (' • 🪙 +' + defGain + ' NC') : (' • 🪙 -' + (d.lootNC || 0) + ' NC');
         html += '<div class="log-item' + (stars > 0 ? ' lose' : '') + '">' +
           '<div class="li-info">' +
-            '<div class="li-name">' + (d.attackerName || 'Akıncı') + ' (🪙 -' + (d.lootNC || 0) + ' NC)</div>' +
-            '<div class="li-time">Kupa: ' + (d.defenderTrophyDelta || 0) + '</div>' +
+            '<div class="li-name">' + (d.attackerName || 'Akıncı') + gainTag + '</div>' +
+            '<div class="li-time">Kupa: ' + (d.defenderTrophyDelta || 0) + (d.deadTroopsCount ? (' • Ölen Yeniçeri: ' + d.deadTroopsCount) : '') + '</div>' +
           '</div>' +
           '<div class="li-stars">' + stHtml + '</div>' +
           '<button class="revenge-btn" ' + (canRevenge ? '' : 'disabled') + ' onclick="revengeAttack(' + idx + ')">⚔️ İntikam</button>' +
@@ -2213,6 +2215,8 @@ function startAttackMode() {
     totalLootNC: totalLootNC,
     remainingLootNC: totalLootNC,
     earnedNC: 0,
+    defenderEarnedNC: 0,
+    deadTroopsCount: 0,
     timeLeft: 180,
     stars: 0,
     ended: false,
@@ -2346,11 +2350,13 @@ function deployTroopAt(type, x, y) {
     dmg: st.dmg,
     range: st.range,
     cooldown: st.cooldown,
+    cost: st.cost || 15,
     cdTimer: 0,
     el: el,
     hpBarEl: el.querySelector('.t-hp-bar'),
     aimEl: el.querySelector('.t-aim-group'),
     dead: false,
+    deathProcessed: false,
     flankDir: (battle.troops.length % 2 === 0) ? 1 : -1,
     waypoints: [],
     pathTargetId: -1,
@@ -2413,6 +2419,35 @@ function spawnExplosion(x, y) {
   ex.style.top = y + 'px';
   mapEl.appendChild(ex);
   setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 380);
+}
+
+function handleTroopDeath(tr) {
+  if (!battle || !tr || tr.deathProcessed) return;
+  tr.deathProcessed = true;
+  tr.dead = true;
+  battle.deadTroopsCount = (battle.deadTroopsCount || 0) + 1;
+
+  var bounty = Math.max(0, parseInt(tr.cost, 10) || (TROOP_STATS[tr.type] ? TROOP_STATS[tr.type].cost : 15));
+  battle.defenderEarnedNC = (battle.defenderEarnedNC || 0) + bounty;
+
+  if (bounty > 0) {
+    spawnDmgText(tr.x, tr.y - 16, bounty, true);
+  }
+
+  if (tr.el) {
+    tr.el.classList.add('dying');
+    (function(deadEl) {
+      setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 380);
+    })(tr.el);
+  }
+
+  if (currentUser && battle.enemy && !battle.enemy.isBot && battle.enemy.uid && battle.enemy.uid !== currentUser.uid && bounty > 0) {
+    var defRef = db.collection('users').doc(battle.enemy.uid);
+    defRef.update({
+      balance: firebase.firestore.FieldValue.increment(bounty),
+      nc: firebase.firestore.FieldValue.increment(bounty)
+    }).catch(function() {});
+  }
 }
 
 function collectVaultNCOnHit(b, dmgDealt) {
@@ -2700,7 +2735,7 @@ function battleTick() {
 
   for (var i = 0; i < battle.troops.length; i++) {
     var tr = battle.troops[i];
-    if (tr.dead) continue;
+    if (tr.dead || tr.deathProcessed) continue;
     if (tr.cdTimer > 0) tr.cdTimer = Math.max(0, tr.cdTimer - 0.1);
 
     var navInfo = selectTroopTarget(tr);
@@ -2768,7 +2803,7 @@ function battleTick() {
     var nearDist = shRange;
     for (var m = 0; m < battle.troops.length; m++) {
       var t = battle.troops[m];
-      if (t.dead) continue;
+      if (t.dead || t.deathProcessed) continue;
       var d = Math.hypot(t.x - defB.x, t.y - defB.y);
       if (d <= nearDist) { nearDist = d; nearTroop = t; }
     }
@@ -2783,12 +2818,8 @@ function battleTick() {
         if (nearTroop.hpBarEl) {
           nearTroop.hpBarEl.style.setProperty('--thp', Math.max(0, (nearTroop.hp / nearTroop.maxHp) * 100) + '%');
         }
-        if (nearTroop.hp <= 0 && !nearTroop.dead) {
-          nearTroop.dead = true;
-          nearTroop.el.classList.add('dying');
-          (function(deadEl) {
-            setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 380);
-          })(nearTroop.el);
+        if (nearTroop.hp <= 0 && !nearTroop.deathProcessed) {
+          handleTroopDeath(nearTroop);
         }
       }
     }
@@ -2807,7 +2838,7 @@ function battleTick() {
 
   updateBattleHUD();
 
-  var aliveTroops = battle.troops.filter(function(t) { return !t.dead; }).length;
+  var aliveTroops = battle.troops.filter(function(t) { return !t.dead && !t.deathProcessed; }).length;
   var leftInHand = getTotalArmySize(battle.remainingArmy);
   var allDestroyed = destroyedTargetCnt >= totalTargetCnt;
   var noTroopsLeft = aliveTroops === 0 && leftInHand === 0 && battle.tickCount > 8;
@@ -2860,7 +2891,7 @@ function finishBattle() {
   clearInterval(timerId);
 
   var destroyedCnt = battle.buildings.filter(function(b) { return b.destroyed; }).length;
-  var aliveTroops = battle.troops.filter(function(t) { return !t.dead; });
+  var aliveTroops = battle.troops.filter(function(t) { return !t.dead && !t.deathProcessed; });
   var won = battle.stars > 0;
   var trophyDelta = won ? (battle.stars * 10) : -8;
 
@@ -2899,6 +2930,8 @@ function finishBattle() {
       enemyName: battle.enemy.name,
       stars: battle.stars,
       lootNC: battle.earnedNC,
+      deadTroopsCount: battle.deadTroopsCount || 0,
+      defenderEarnedNC: battle.defenderEarnedNC || 0,
       trophyDelta: trophyDelta,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }).catch(function() {});
@@ -2915,6 +2948,8 @@ function finishBattle() {
         attackerName: currentUser.displayName || currentUser.email || 'Akıncı',
         stars: battle.stars,
         lootNC: battle.earnedNC,
+        deadTroopsCount: battle.deadTroopsCount || 0,
+        defenderEarnedNC: battle.defenderEarnedNC || 0,
         defenderTrophyDelta: defTrophyDelta,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }).catch(function() {});
@@ -2922,9 +2957,9 @@ function finishBattle() {
       defRef.get().then(function(doc) {
         if (!doc.exists) return;
         var dd = doc.data() || {};
-        var newDefNc = Math.max(0, getUserNC(dd) - battle.earnedNC);
+        var netDefNc = Math.max(0, getUserNC(dd) - battle.earnedNC);
         var newDefTr = Math.max(0, getUserTrophies(dd) + defTrophyDelta);
-        var upd = { balance: newDefNc, nc: newDefNc, trophies: newDefTr };
+        var upd = { balance: netDefNc, nc: netDefNc, trophies: newDefTr };
         if (shieldUpdate.shieldUntil) upd.shieldUntil = shieldUpdate.shieldUntil;
         defRef.set(upd, { merge: true }).catch(function() {});
       }).catch(function() {});
