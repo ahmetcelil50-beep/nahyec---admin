@@ -12,7 +12,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; overflow: hidden; z-index: 100; }
 .screen.active { display: flex; }
 
-.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; contain: strict; }
+.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; }
 .map {
   position: absolute; left: 50%; top: 50%; width: 1800px; height: 1350px;
   transform: translate3d(-50%, -50%, 0) translate3d(0px, 0px, 0) scale(1);
@@ -356,7 +356,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .troop-btn .ic { font-size: 26px; display: block; line-height: 1; }
 .troop-btn .nm { font-size: 10px; font-weight: 900; margin-top: 4px; letter-spacing: 0.5px; }
 .troop-btn .cnt { position: absolute; top: -6px; right: 8px; background: #1a1a1a; color: #ffcc00; font-size: 11px; font-weight: 900; padding: 1px 8px; border-radius: 7px; border: 2px solid #ffcc00; }
-.troop-btn.selected { border-color: #00e676; box-shadow: 0 0 16px rgba(0,230,118,0.7); transform: translateY(-3px); }
+.troop-btn.selected { border-color: #00e676; background: linear-gradient(180deg, #245734, #14361f); box-shadow: 0 0 16px rgba(0,230,118,0.7); transform: translateY(-3px); }
 .troop-btn.empty { opacity: 0.35; }
 .battle-action-row { display: flex; gap: 8px; }
 .act-btn { flex: 1; padding: 12px; border-radius: 12px; border: none; font-family: inherit; font-weight: 900; font-size: 13px; cursor: pointer; letter-spacing: 0.5px; transition: transform 0.1s; }
@@ -543,10 +543,10 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
       <div class="row" style="color:#fff"><span id="destroyed-count">0/0</span></div>
     </div>
   </div>
-  <div class="hint-banner" id="hint">Yeniçeri'yi seç, kırmızı alan dışına dokun! 👇</div>
+  <div class="hint-banner" id="hint">Önce alttan Yeniçeri'yi seç, sonra haritada basılı tutarak yolla! 👇</div>
   <div class="battle-bottom">
     <div class="troop-picker" id="troop-picker">
-      <button class="troop-btn selected" data-type="janissary" onclick="selectTroop(this,'janissary')">
+      <button class="troop-btn" data-type="janissary" onclick="selectTroop(this,'janissary')">
         <span class="ic">⚔️</span><span class="nm">YENİÇERİ</span><span class="cnt" id="cnt-janissary">x0</span>
       </button>
     </div>
@@ -691,7 +691,8 @@ var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
 var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = null, rafId = null, lastFrameTime = 0, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
-var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
+var selectedTroopType = 'janissary', troopSelectedForBattle = false, holdDeployTimer = null, holdDeployPos = null, lastBlockedToastTime = 0;
+var selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
 var ISO_Y_SCALE = 0.84;
@@ -720,9 +721,9 @@ var DEFAULT_TREES = [
 ];
 
 var cameras = {
-  home:   { x: 0, y: 0, scale: 1, raf: 0 },
-  search: { x: 0, y: 0, scale: 1, raf: 0 },
-  battle: { x: 0, y: 0, scale: 1, raf: 0 }
+  home:   { x: 0, y: 0, scale: 1 },
+  search: { x: 0, y: 0, scale: 1 },
+  battle: { x: 0, y: 0, scale: 1 }
 };
 
 var ARMY_CAPACITY = Infinity;
@@ -903,14 +904,9 @@ function applyCamera(mode) {
   var mapEl = document.getElementById(mode + '-map');
   if (!c || !mapEl) return;
   clampCamera(mode);
-  if (!c.raf) {
-    c.raf = requestAnimationFrame(function() {
-      c.raf = 0;
-      mapEl.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' + Math.round(c.x) + 'px, ' + Math.round(c.y) + 'px, 0) scale(' + c.scale.toFixed(2) + ')';
-      var lbl = document.getElementById(mode + '-zoom-lbl');
-      if (lbl) lbl.textContent = Math.round(c.scale * 100) + '%';
-    });
-  }
+  mapEl.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' + c.x.toFixed(1) + 'px, ' + c.y.toFixed(1) + 'px, 0) scale(' + c.scale.toFixed(3) + ')';
+  var lbl = document.getElementById(mode + '-zoom-lbl');
+  if (lbl) lbl.textContent = Math.round(c.scale * 100) + '%';
 }
 
 function resetCamera(mode) {
@@ -952,6 +948,57 @@ function worldToVisualPos(x, y) {
   };
 }
 
+function stopHoldDeploy() {
+  if (holdDeployTimer) {
+    clearInterval(holdDeployTimer);
+    holdDeployTimer = null;
+  }
+  holdDeployPos = null;
+}
+
+function deployAtHoldPoint(silentBlockedToast) {
+  if (!battle || battle.ended || !holdDeployPos || !troopSelectedForBattle) return;
+  if ((battle.remainingArmy[selectedTroopType] || 0) <= 0) {
+    stopHoldDeploy();
+    return;
+  }
+  var jitterAngle = Math.random() * Math.PI * 2;
+  var jitterRadius = Math.random() * 14;
+  var wx = holdDeployPos.x + Math.cos(jitterAngle) * jitterRadius;
+  var wy = holdDeployPos.y + Math.sin(jitterAngle) * jitterRadius;
+  var ok = deployTroopAt(selectedTroopType, wx, wy, true);
+  if (!ok && !silentBlockedToast) {
+    var now = Date.now();
+    if (now - lastBlockedToastTime > 1100) {
+      lastBlockedToastTime = now;
+      flashDeployRestrictionZone(holdDeployPos.x, holdDeployPos.y);
+      showToast('Kırmızı alana ve surların içine asker bırakılamaz!', 'error');
+    }
+  }
+}
+
+function startHoldDeploy(clientX, clientY) {
+  if (!battle || battle.ended) return;
+  if (!troopSelectedForBattle) {
+    var now = Date.now();
+    if (now - lastBlockedToastTime > 1200) {
+      lastBlockedToastTime = now;
+      showToast('Önce alttan Yeniçeri birliğini seç!', 'error');
+    }
+    return;
+  }
+  if ((battle.remainingArmy[selectedTroopType] || 0) <= 0) {
+    showToast('Bu birlikten kalmadı!', 'error');
+    return;
+  }
+  holdDeployPos = screenToMapWorld('battle', clientX, clientY);
+  deployAtHoldPoint(false);
+  if (holdDeployTimer) clearInterval(holdDeployTimer);
+  holdDeployTimer = setInterval(function() {
+    deployAtHoldPoint(true);
+  }, 95);
+}
+
 function setupMapPanZoom(mode) {
   var vp = document.getElementById(mode + '-viewport');
   if (!vp) return;
@@ -991,11 +1038,17 @@ function setupMapPanZoom(mode) {
       return;
     }
 
+    if (mode === 'battle' && pointers.size === 1 && troopSelectedForBattle && (battle && (battle.remainingArmy[selectedTroopType] || 0) > 0)) {
+      startHoldDeploy(e.clientX, e.clientY);
+      return;
+    }
+
     if (pointers.size === 1) {
       lastPan = { x: e.clientX, y: e.clientY };
       lastPinchDist = null;
     } else if (pointers.size >= 2) {
       isPaintingWalls = false;
+      stopHoldDeploy();
       lastPinchDist = getPinchDist();
       lastPan = null;
     }
@@ -1020,6 +1073,11 @@ function setupMapPanZoom(mode) {
       return;
     }
 
+    if (mode === 'battle' && holdDeployTimer && pointers.size === 1) {
+      holdDeployPos = screenToMapWorld('battle', e.clientX, e.clientY);
+      return;
+    }
+
     var c = cameras[mode];
     if (!c) return;
 
@@ -1027,7 +1085,7 @@ function setupMapPanZoom(mode) {
       var dist = getPinchDist();
       if (dist && lastPinchDist && lastPinchDist > 10) {
         var ratio = dist / lastPinchDist;
-        if (Math.abs(ratio - 1) >= 0.015) {
+        if (Math.abs(ratio - 1) >= 0.01) {
           c.scale = (c.scale || 1) * ratio;
           applyCamera(mode);
           lastPinchDist = dist;
@@ -1048,6 +1106,7 @@ function setupMapPanZoom(mode) {
     if (pointers.size === 0) {
       isPaintingWalls = false;
       lastPaintedTileKey = null;
+      stopHoldDeploy();
     }
     if (pointers.size < 2) lastPinchDist = null;
     if (pointers.size === 1) {
@@ -1070,6 +1129,9 @@ function setupMapPanZoom(mode) {
 
   vp._wasPanning = function() { return movedDuringTouch; };
 }
+
+window.addEventListener('pointerup', stopHoldDeploy);
+window.addEventListener('pointercancel', stopHoldDeploy);
 
 function getBuildingTiles(type) {
   if (type === 'wall') return 1;
@@ -2331,6 +2393,7 @@ function saveVillageNow() {
 function exitGame() {
   if (isReturningToHome) return;
   isReturningToHome = true;
+  stopHoldDeploy();
   if (rafId) cancelAnimationFrame(rafId);
   if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
   flushStashToVillage();
@@ -2345,6 +2408,7 @@ function exitGame() {
 }
 
 function backToHome() {
+  stopHoldDeploy();
   releaseRaidLock();
   currentEnemy = null;
   activeRingIdx = null;
@@ -2709,6 +2773,10 @@ function showEnemyInSearch(enemy) {
 }
 
 function launchBattleNow(enemyObj) {
+  stopHoldDeploy();
+  troopSelectedForBattle = false;
+  selectedTroopType = 'janissary';
+
   var armyCopy = {};
   for (var k in TROOP_STATS) {
     armyCopy[k] = (currentVillage.army && currentVillage.army[k]) || 0;
@@ -2762,6 +2830,12 @@ function launchBattleNow(enemyObj) {
   resetCamera('battle');
   renderTroopPicker();
 
+  var hint = document.getElementById('hint');
+  if (hint) {
+    hint.textContent = 'Önce alttan Yeniçeri\'yi seç, sonra haritada basılı tutarak yolla! 👇';
+    hint.classList.remove('hidden');
+  }
+
   var mapEl = document.getElementById('battle-map');
   drawVillage(mapEl, battle.buildings, {
     interactive: false,
@@ -2783,17 +2857,6 @@ function launchBattleNow(enemyObj) {
   }
 
   updateBattleHUD();
-
-  var bVp = document.getElementById('battle-viewport');
-  if (bVp && !bVp._battleDeployBound) {
-    bVp._battleDeployBound = true;
-    bVp.addEventListener('click', function(e) {
-      if (!battle || battle.ended) return;
-      if (bVp._wasPanning && bVp._wasPanning()) return;
-      var pt = screenToMapWorld('battle', e.clientX, e.clientY);
-      deployTroopAt(selectedTroopType, pt.x, pt.y);
-    });
-  }
 
   if (rafId) cancelAnimationFrame(rafId);
   lastFrameTime = performance.now();
@@ -2830,7 +2893,8 @@ function renderTroopPicker() {
   for (var k in TROOP_STATS) {
     var st = TROOP_STATS[k];
     var cnt = battle.remainingArmy[k] || 0;
-    html += '<button class="troop-btn' + (selectedTroopType === k ? ' selected' : '') + (cnt <= 0 ? ' empty' : '') + '" data-type="' + k + '" onclick="selectTroop(this,\'' + k + '\')">' +
+    var isSel = troopSelectedForBattle && (selectedTroopType === k);
+    html += '<button class="troop-btn' + (isSel ? ' selected' : '') + (cnt <= 0 ? ' empty' : '') + '" data-type="' + k + '" onclick="selectTroop(this,\'' + k + '\')">' +
       '<span class="ic">' + st.emoji + '</span><span class="nm">' + st.name.toUpperCase() + '</span><span class="cnt" id="cnt-' + k + '">x' + cnt + '</span>' +
     '</button>';
   }
@@ -2839,12 +2903,16 @@ function renderTroopPicker() {
 
 function selectTroop(btn, type) {
   selectedTroopType = type;
+  troopSelectedForBattle = true;
   var btns = document.querySelectorAll('#troop-picker .troop-btn');
   for (var i = 0; i < btns.length; i++) {
     btns[i].classList.toggle('selected', btns[i].dataset.type === type);
   }
   var hint = document.getElementById('hint');
-  if (hint) hint.classList.add('hidden');
+  if (hint) {
+    hint.textContent = 'Haritada basılı tutarak Yeniçeri indirebilirsin! 👇';
+    hint.classList.remove('hidden');
+  }
 }
 
 function getTroopSVG(type) {
@@ -2962,6 +3030,7 @@ function findSafeDropPoint(angle) {
 
 function autoDeploy() {
   if (!battle || battle.ended) return;
+  stopHoldDeploy();
   var types = Object.keys(TROOP_STATS);
   for (var t = 0; t < types.length; t++) {
     var k = types[t];
@@ -3666,11 +3735,13 @@ function updateBattleHUD() {
 
 function endBattleEarly() {
   if (!battle || battle.ended) return;
+  stopHoldDeploy();
   finishBattle();
 }
 
 function finishBattle() {
   if (!battle || battle.ended) return;
+  stopHoldDeploy();
   battle.ended = true;
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
 
@@ -3763,6 +3834,7 @@ function finishBattle() {
 }
 
 function closeResult() {
+  stopHoldDeploy();
   releaseRaidLock();
   document.getElementById('result-overlay').classList.remove('active');
   battle = null;
@@ -3771,6 +3843,7 @@ function closeResult() {
 }
 
 window.addEventListener('pagehide', function() {
+  stopHoldDeploy();
   if (lockedEnemyUid && currentUser) {
     releaseRaidLock(lockedEnemyUid);
   }
