@@ -224,12 +224,50 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .troop.attacking .t-sword-blade { transform: rotate(52deg) translateX(3px); filter: drop-shadow(0 0 6px #ffd54f); }
 .troop.dying { opacity: 0; transform: translate(-50%, -50%) scale(0.35); transition: opacity 0.35s ease-out, transform 0.35s ease-out; }
 
-.spark { position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 65; transform: translate(-50%, -50%); background: radial-gradient(circle, #fffde7 0%, #ffd54f 45%, #ff6d00 75%, transparent 100%); border-radius: 50%; animation: sparkPop 0.22s ease-out forwards; }
-@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
+.cannonball {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 68;
+  background: radial-gradient(circle at 35% 35%, #fff59d 0%, #ff9800 42%, #212121 82%, #000 100%);
+  border: 1.5px solid #ffd54f;
+  box-shadow: 0 0 12px rgba(255, 152, 0, 0.9), 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+.spark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 72;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #ffffff 0%, #fff176 35%, #ff9100 68%, transparent 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 12px #ffd54f;
+  animation: sparkPop 0.28s ease-out forwards;
+}
+.spark-ray {
+  position: absolute;
+  width: 12px;
+  height: 3.5px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 71;
+  background: linear-gradient(90deg, #ffffff, #ffd54f, #ff5722);
+  box-shadow: 0 0 8px #ffab00;
+  animation: sparkRayAnim 0.26s ease-out forwards;
+}
+@keyframes sparkRayAnim {
+  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--ang, 0deg)) scale(0.5); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--tx, 10px)), calc(-50% + var(--ty, -10px))) rotate(var(--ang, 0deg)) scale(1.25); }
+}
+@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.75); } }
 .dmg-text { position: absolute; font-weight: 900; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; z-index: 60; animation: dmgFloat 0.65s forwards; transform: translate(-50%, -50%); }
 .dmg-text.nc-gain { font-size: 14px; color: #ffd54f; text-shadow: 2px 2px 0 #b45309, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 @keyframes dmgFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); } 35% { transform: translate(-50%, -78%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -125%) scale(0.95); } }
-.explosion { position: absolute; width: 46px; height: 46px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 30%, #d32f2f 60%, transparent 80%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.38s forwards; }
+.explosion { position: absolute; width: 48px; height: 48px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 32%, #d32f2f 62%, transparent 82%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.38s forwards; }
 @keyframes explodeAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.35); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } }
 
 .zoom-controls { position: fixed; right: 12px; bottom: 225px; display: flex; flex-direction: column; gap: 6px; z-index: 120; pointer-events: auto; transition: bottom 0.2s; }
@@ -689,7 +727,7 @@ var cameras = {
 
 var ARMY_CAPACITY = 24;
 var TROOP_STATS = {
-  janissary: { hp: 190, speed: 1.75, dmg: 92, range: 32, cooldown: 0.48, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
+  janissary: { hp: 190, speed: 1.85, dmg: 92, range: 44, cooldown: 0.48, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
 };
 
 var SHAHI_RANGE = 270;
@@ -2497,6 +2535,7 @@ function startAttackMode() {
     enemy: currentEnemy,
     buildings: bList,
     troops: [],
+    projectiles: [],
     remainingArmy: armyCopy,
     totalLootNC: totalLootNC,
     remainingLootNC: totalLootNC,
@@ -2710,7 +2749,90 @@ function spawnSpark(x, y) {
   sp.style.left = x + 'px';
   sp.style.top = y + 'px';
   mapEl.appendChild(sp);
-  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 220);
+  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 280);
+
+  for (var r = 0; r < 4; r++) {
+    var angDeg = (r * 90) + Math.round((Math.random() - 0.5) * 35);
+    var rad = angDeg * Math.PI / 180;
+    var dist = 12 + Math.random() * 8;
+    var ray = document.createElement('div');
+    ray.className = 'spark-ray';
+    ray.style.left = x + 'px';
+    ray.style.top = y + 'px';
+    ray.style.setProperty('--ang', angDeg + 'deg');
+    ray.style.setProperty('--tx', (Math.cos(rad) * dist).toFixed(1) + 'px');
+    ray.style.setProperty('--ty', (Math.sin(rad) * dist).toFixed(1) + 'px');
+    mapEl.appendChild(ray);
+    (function(elRay) {
+      setTimeout(function() { if (elRay.parentNode) elRay.parentNode.removeChild(elRay); }, 270);
+    })(ray);
+  }
+}
+
+function spawnCannonball(fromX, fromY, targetTroop, dmg) {
+  if (!battle || !targetTroop || targetTroop.dead) return;
+  var mapEl = document.getElementById('battle-map');
+  if (!mapEl) return;
+
+  spawnSpark(fromX, fromY - 6);
+
+  var el = document.createElement('div');
+  el.className = 'cannonball';
+  el.style.left = fromX + 'px';
+  el.style.top = (fromY - 6) + 'px';
+  mapEl.appendChild(el);
+
+  if (!Array.isArray(battle.projectiles)) battle.projectiles = [];
+  battle.projectiles.push({
+    x: fromX,
+    y: fromY - 6,
+    speed: 24,
+    target: targetTroop,
+    dmg: dmg,
+    el: el
+  });
+}
+
+function updateProjectiles() {
+  if (!battle || !Array.isArray(battle.projectiles)) return;
+  for (var i = battle.projectiles.length - 1; i >= 0; i--) {
+    var p = battle.projectiles[i];
+    if (!p.target || p.target.dead || p.target.deathProcessed) {
+      if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
+      battle.projectiles.splice(i, 1);
+      continue;
+    }
+
+    var tx = p.target.x;
+    var ty = p.target.y - 6;
+    var dx = tx - p.x;
+    var dy = ty - p.y;
+    var dist = Math.hypot(dx, dy) || 1;
+
+    if (dist <= p.speed) {
+      p.x = tx;
+      p.y = ty;
+      if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
+      battle.projectiles.splice(i, 1);
+
+      spawnExplosion(p.target.x, p.target.y);
+      spawnSpark(p.target.x, p.target.y - 6);
+      p.target.hp -= p.dmg;
+      if (p.target.hpBarEl) {
+        p.target.hpBarEl.style.setProperty('--thp', Math.max(0, (p.target.hp / p.target.maxHp) * 100) + '%');
+      }
+      if (p.target.hp <= 0 && !p.target.deathProcessed) {
+        handleTroopDeath(p.target);
+      }
+    } else {
+      p.x += (dx / dist) * p.speed;
+      p.y += (dy / dist) * p.speed;
+      if (p.el) {
+        p.el.style.left = p.x.toFixed(1) + 'px';
+        p.el.style.top = p.y.toFixed(1) + 'px';
+      }
+    }
+  }
 }
 
 function spawnDmgText(x, y, val, isNcGain) {
@@ -2841,6 +2963,29 @@ function isStepBlockedBySolid(nx, ny) {
   return grid.wallMap.has(key) || grid.blockedMap.has(key);
 }
 
+function getDistanceToBuildingEdge(tr, b) {
+  var span = getBuildingTiles(b.type);
+  var halfW = (span * TILE_SIZE) * 0.5;
+  var dx = Math.max(0, Math.abs(tr.x - b.x) - halfW);
+  var dy = Math.max(0, Math.abs(tr.y - b.y) - halfW);
+  return Math.hypot(dx, dy);
+}
+
+function getClosestAttackPointOnBuilding(tr, b) {
+  var span = getBuildingTiles(b.type);
+  var halfW = (span * TILE_SIZE) * 0.5 + 8;
+  var clampedX = Math.max(b.x - halfW, Math.min(b.x + halfW, tr.x));
+  var clampedY = Math.max(b.y - halfW, Math.min(b.y + halfW, tr.y));
+  if (Math.abs(tr.x - b.x) <= halfW && Math.abs(tr.y - b.y) <= halfW) {
+    var ang = Math.atan2(tr.y - b.y, tr.x - b.x);
+    return {
+      x: b.x + Math.cos(ang) * halfW,
+      y: b.y + Math.sin(ang) * halfW
+    };
+  }
+  return { x: clampedX, y: clampedY };
+}
+
 function toGridIdx(gx, gy) {
   return {
     cx: Math.max(0, Math.min(GRID_MAX - GRID_MIN, gx - GRID_MIN)),
@@ -2859,17 +3004,53 @@ function fromGridIdx(cx, cy) {
   };
 }
 
+function findBestPerimeterCellAroundBuilding(grid, startIdx, goalBuilding) {
+  var span = getBuildingTiles(goalBuilding.type);
+  var a = worldToAnchor(goalBuilding.x, goalBuilding.y, goalBuilding.type);
+  var bestIdx = -1;
+  var bestDist = Infinity;
+  var cols = grid.cols;
+
+  for (var dx = -1; dx <= span; dx++) {
+    for (var dy = -1; dy <= span; dy++) {
+      var isEdge = (dx === -1 || dx === span || dy === -1 || dy === span);
+      if (!isEdge) continue;
+      var gx = a.gx + dx;
+      var gy = a.gy + dy;
+      if (gx < GRID_MIN || gx > GRID_MAX || gy < GRID_MIN || gy > GRID_MAX) continue;
+      var key = gx + ',' + gy;
+      if (grid.blockedMap.has(key) || grid.wallMap.has(key)) continue;
+      var c = toGridIdx(gx, gy);
+      var idx = c.cy * cols + c.cx;
+      var wp = fromGridIdx(c.cx, c.cy);
+      var sPos = fromGridIdx(startIdx % cols, Math.floor(startIdx / cols));
+      var d = Math.hypot(wp.x - sPos.x, wp.y - sPos.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+      }
+    }
+  }
+  return bestIdx;
+}
+
 function computeSmartPath(tr, goalBuilding) {
   var grid = getNavGrid();
   if (!grid) return null;
 
   var startTile = worldToTile(tr.x, tr.y);
-  var goalTile = worldToTile(goalBuilding.x, goalBuilding.y);
   var s = toGridIdx(startTile.gx, startTile.gy);
-  var g = toGridIdx(goalTile.gx, goalTile.gy);
   var cols = grid.cols;
   var rows = grid.rows;
   var totalCells = cols * rows;
+
+  var startIdx = s.cy * cols + s.cx;
+  var goalIdx = findBestPerimeterCellAroundBuilding(grid, startIdx, goalBuilding);
+  if (goalIdx === -1) {
+    var goalTile = worldToTile(goalBuilding.x, goalBuilding.y);
+    var g = toGridIdx(goalTile.gx, goalTile.gy);
+    goalIdx = g.cy * cols + g.cx;
+  }
 
   var costSoFar = new Float32Array(totalCells);
   costSoFar.fill(Infinity);
@@ -2877,8 +3058,6 @@ function computeSmartPath(tr, goalBuilding) {
   cameFrom.fill(-1);
   var visited = new Uint8Array(totalCells);
 
-  var startIdx = s.cy * cols + s.cx;
-  var goalIdx = g.cy * cols + g.cx;
   costSoFar[startIdx] = 0;
 
   var queue = [startIdx];
@@ -2894,8 +3073,10 @@ function computeSmartPath(tr, goalBuilding) {
   ];
 
   var bestGoalIdx = startIdx;
-  var bestGoalDist = Math.hypot(g.cx - s.cx, g.cy - s.cy);
-  var maxDetourCost = bestGoalDist * 3.1 + 14;
+  var gcx = goalIdx % cols;
+  var gcy = (goalIdx - gcx) / cols;
+  var bestGoalDist = Math.hypot(gcx - s.cx, gcy - s.cy);
+  var maxDetourCost = bestGoalDist * 3.4 + 18;
 
   while (queue.length > 0) {
     queue.sort(function(a, b) { return costSoFar[a] - costSoFar[b]; });
@@ -2905,13 +3086,13 @@ function computeSmartPath(tr, goalBuilding) {
 
     var cx = curr % cols;
     var cy = (curr - cx) / cols;
-    var distToGoal = Math.hypot(g.cx - cx, g.cy - cy);
+    var distToGoal = Math.hypot(gcx - cx, gcy - cy);
     if (distToGoal < bestGoalDist) {
       bestGoalDist = distToGoal;
       bestGoalIdx = curr;
     }
 
-    if (curr === goalIdx || distToGoal <= 1.5) {
+    if (curr === goalIdx) {
       bestGoalIdx = curr;
       break;
     }
@@ -2933,14 +3114,12 @@ function computeSmartPath(tr, goalBuilding) {
       if (visited[nIdx]) continue;
 
       var nKey = (nx + GRID_MIN) + ',' + (ny + GRID_MIN);
-      var stepCost = dirs[d].w;
+      if (grid.blockedMap.has(nKey) && nIdx !== goalIdx) continue;
 
-      if (grid.blockedMap.has(nKey) && nIdx !== goalIdx) {
-        stepCost += 26;
-      } else if (grid.wallMap.has(nKey)) {
+      var stepCost = dirs[d].w;
+      if (grid.wallMap.has(nKey)) {
         var wObj = grid.wallMap.get(nKey);
-        var wallBreakPenalty = 5.2 + (wObj.hp / 220);
-        stepCost += wallBreakPenalty;
+        stepCost += 5.0 + (wObj.hp / 220);
       }
 
       var newCost = costSoFar[curr] + stepCost;
@@ -2995,23 +3174,35 @@ function selectTroopTarget(tr) {
   for (var j = 0; j < battle.buildings.length; j++) {
     var b = battle.buildings[j];
     if (b.destroyed) continue;
-    var dist = Math.hypot(b.x - tr.x, b.y - tr.y);
+    var edgeDist = getDistanceToBuildingEdge(tr, b);
     if (b.type === 'shahi' || b.type === 'ncvault') {
       var prio = (b.type === 'shahi') ? 0.72 : 0.85;
-      var score = dist * prio;
+      var score = edgeDist * prio;
       if (score < bestPrimaryScore) {
         bestPrimaryScore = score;
         bestPrimary = b;
       }
     } else if (b.type !== 'wall') {
-      if (dist < bestFallbackDist) {
-        bestFallbackDist = dist;
+      if (edgeDist < bestFallbackDist) {
+        bestFallbackDist = edgeDist;
         bestFallback = b;
       }
     }
   }
   var mainTarget = bestPrimary || bestFallback;
   if (!mainTarget) return null;
+
+  var edgeDistToMain = getDistanceToBuildingEdge(tr, mainTarget);
+  if (edgeDistToMain <= tr.range) {
+    var atkPt = getClosestAttackPointOnBuilding(tr, mainTarget);
+    return {
+      aimTarget: mainTarget,
+      moveX: atkPt.x,
+      moveY: atkPt.y,
+      isWall: false,
+      inRange: true
+    };
+  }
 
   tr.pathAge = (tr.pathAge || 0) + 1;
   if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 4 || !tr.waypoints || tr.waypoints.length === 0) {
@@ -3024,14 +3215,16 @@ function selectTroopTarget(tr) {
   if (tr.waypoints && tr.waypoints.length > 0) {
     var nextWp = tr.waypoints[0];
     if (nextWp.wall && !nextWp.wall.destroyed) {
+      var wEdgeDist = getDistanceToBuildingEdge(tr, nextWp.wall);
       return {
         aimTarget: nextWp.wall,
         moveX: nextWp.wall.x,
         moveY: nextWp.wall.y,
-        isWall: true
+        isWall: true,
+        inRange: wEdgeDist <= Math.max(tr.range, 34)
       };
     }
-    if (Math.hypot(nextWp.x - tr.x, nextWp.y - tr.y) < 12) {
+    if (Math.hypot(nextWp.x - tr.x, nextWp.y - tr.y) < 10) {
       tr.waypoints.shift();
       if (tr.waypoints.length > 0) nextWp = tr.waypoints[0];
     }
@@ -3040,16 +3233,19 @@ function selectTroopTarget(tr) {
         aimTarget: mainTarget,
         moveX: nextWp.x,
         moveY: nextWp.y,
-        isWall: false
+        isWall: false,
+        inRange: false
       };
     }
   }
 
+  var fallbackPt = getClosestAttackPointOnBuilding(tr, mainTarget);
   return {
     aimTarget: mainTarget,
-    moveX: mainTarget.x,
-    moveY: mainTarget.y,
-    isWall: false
+    moveX: fallbackPt.x,
+    moveY: fallbackPt.y,
+    isWall: false,
+    inRange: false
   };
 }
 
@@ -3087,16 +3283,15 @@ function battleTick() {
       tr.aimEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
     }
 
-    var reach = navInfo.isWall ? Math.max(tr.range, 28) : tr.range;
-    if (aimDist <= reach) {
+    if (navInfo.inRange) {
       tr.el.classList.add('attacking');
       if (tr.cdTimer <= 0) {
         tr.cdTimer = tr.cooldown;
         var prevHp = aimTarget.hp;
         aimTarget.hp -= tr.dmg;
         var actualDmg = Math.max(0, Math.min(prevHp, tr.dmg));
-        var hitX = tr.x + (adx / aimDist) * Math.min(aimDist, 22);
-        var hitY = tr.y + (ady / aimDist) * Math.min(aimDist, 22);
+        var hitX = tr.x + (adx / aimDist) * Math.min(aimDist, 26);
+        var hitY = tr.y + (ady / aimDist) * Math.min(aimDist, 26);
         spawnSpark(hitX, hitY - 6);
         spawnDmgText(aimTarget.x, aimTarget.y - 12, tr.dmg, false);
         if (aimTarget.type === 'ncvault') {
@@ -3116,7 +3311,7 @@ function battleTick() {
       var mdx = navInfo.moveX - tr.x;
       var mdy = navInfo.moveY - tr.y;
       var mDist = Math.hypot(mdx, mdy) || 1;
-      var step = Math.min(mDist, tr.speed * 2.3);
+      var step = Math.min(mDist, tr.speed * 2.4);
       var nextX = tr.x + (mdx / mDist) * step;
       var nextY = tr.y + (mdy / mDist) * step;
 
@@ -3167,17 +3362,14 @@ function battleTick() {
       if (defB.rotatorEl) defB.rotatorEl.style.transform = 'rotate(' + shAim.toFixed(1) + 'deg)';
       if (defB.cooldown <= 0) {
         defB.cooldown = 1.45;
-        spawnExplosion(nearTroop.x, nearTroop.y);
-        nearTroop.hp -= shDmg;
-        if (nearTroop.hpBarEl) {
-          nearTroop.hpBarEl.style.setProperty('--thp', Math.max(0, (nearTroop.hp / nearTroop.maxHp) * 100) + '%');
-        }
-        if (nearTroop.hp <= 0 && !nearTroop.deathProcessed) {
-          handleTroopDeath(nearTroop);
-        }
+        var muzzleX = defB.x + Math.cos(nearTroop ? Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) : 0) * 16;
+        var muzzleY = defB.y + Math.sin(nearTroop ? Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) : 0) * 16;
+        spawnCannonball(muzzleX, muzzleY, nearTroop, shDmg);
       }
     }
   }
+
+  updateProjectiles();
 
   var targetBuildings = battle.buildings.filter(function(b) { return b.type !== 'wall'; });
   var evalList = targetBuildings.length > 0 ? targetBuildings : battle.buildings;
@@ -3193,9 +3385,10 @@ function battleTick() {
   updateBattleHUD();
 
   var aliveTroops = battle.troops.filter(function(t) { return !t.dead && !t.deathProcessed; }).length;
+  var activeShots = Array.isArray(battle.projectiles) ? battle.projectiles.length : 0;
   var leftInHand = getTotalArmySize(battle.remainingArmy);
   var allDestroyed = destroyedTargetCnt >= totalTargetCnt;
-  var noTroopsLeft = aliveTroops === 0 && leftInHand === 0 && battle.tickCount > 8;
+  var noTroopsLeft = aliveTroops === 0 && activeShots === 0 && leftInHand === 0 && battle.tickCount > 8;
 
   if (battle.timeLeft <= 0 || allDestroyed || noTroopsLeft) {
     finishBattle();
