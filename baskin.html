@@ -708,7 +708,7 @@ var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = nu
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
-var RAID_LOCK_MS = 90000;
+var RAID_LOCK_MS = 45000;
 
 var TILE_SIZE = 24;
 var GRID_MIN = -26;
@@ -808,33 +808,33 @@ function isRaidLockedByOther(userData) {
 }
 
 function acquireRaidLock(targetUid) {
-  if (!currentUser || !targetUid || targetUid === currentUser.uid) return Promise.resolve(false);
+  if (!currentUser || !targetUid || targetUid === currentUser.uid) return Promise.resolve('allow');
   var ref = db.collection('users').doc(targetUid);
   var now = Date.now();
   var until = now + RAID_LOCK_MS;
   return db.runTransaction(function(tx) {
     return tx.get(ref).then(function(doc) {
-      if (!doc.exists) return false;
+      if (!doc.exists) return 'allow';
       var d = doc.data() || {};
-      if (getShieldRemainingMinutes(d) > 0) return false;
+      if (getShieldRemainingMinutes(d) > 0) return 'shielded';
       var curBy = d.activeRaidBy;
       var curUntil = d.activeRaidUntil || 0;
       if (curUntil && typeof curUntil.toMillis === 'function') curUntil = curUntil.toMillis();
       if (curBy && curUntil > now && curBy !== currentUser.uid) {
-        return false;
+        return 'busy';
       }
       tx.set(ref, {
         activeRaidBy: currentUser.uid,
         activeRaidUntil: until
       }, { merge: true });
-      return true;
+      return 'locked';
     });
-  }).then(function(ok) {
-    if (ok) lockedEnemyUid = targetUid;
-    return !!ok;
+  }).then(function(res) {
+    if (res === 'locked') lockedEnemyUid = targetUid;
+    return res;
   }).catch(function(err) {
-    console.warn('Kilit alınamadı:', err);
-    return false;
+    console.warn('Kilit işlemi atlandı:', err);
+    return 'allow';
   });
 }
 
@@ -2623,6 +2623,96 @@ function showEnemyInSearch(enemy) {
   });
 }
 
+function launchBattleNow(enemyObj) {
+  var armyCopy = {};
+  for (var k in TROOP_STATS) {
+    armyCopy[k] = (currentVillage.army && currentVillage.army[k]) || 0;
+  }
+
+  var totalLootNC = getEnemyLootNC(enemyObj.nc);
+  var bList = enemyObj.village.buildings.map(function(b, i) {
+    var hp = getBuildingHp(b.type, b.level || 1);
+    return {
+      idx: i,
+      type: b.type,
+      level: b.level || 1,
+      x: b.x,
+      y: b.y,
+      hp: hp,
+      maxHp: hp,
+      destroyed: false,
+      cooldown: 0,
+      aimAngle: 0,
+      el: null,
+      hpBarEl: null,
+      rotatorEl: null
+    };
+  });
+
+  battle = {
+    enemy: enemyObj,
+    buildings: bList,
+    troops: [],
+    projectiles: [],
+    remainingArmy: armyCopy,
+    totalLootNC: totalLootNC,
+    remainingLootNC: totalLootNC,
+    earnedNC: 0,
+    defenderEarnedNC: 0,
+    deadTroopsCount: 0,
+    timeLeft: 180,
+    stars: 0,
+    ended: false,
+    tickCount: 0,
+    lastDestroyedCount: -1,
+    lastEarnedNC: -1,
+    lastStars: -1,
+    lastTimeLeft: -1,
+    navGrid: null,
+    navDirty: true
+  };
+
+  showScreen('screen-battle');
+  resetCamera('battle');
+  renderTroopPicker();
+
+  var mapEl = document.getElementById('battle-map');
+  drawVillage(mapEl, battle.buildings, {
+    interactive: false,
+    showHp: true,
+    showGrid: false,
+    isHome: false,
+    showDeployZones: true,
+    removedTrees: enemyObj.village.removedTrees || []
+  });
+
+  for (var i = 0; i < battle.buildings.length; i++) {
+    var bd = battle.buildings[i];
+    var bNode = mapEl.querySelector('.building[data-idx="' + bd.idx + '"]');
+    if (bNode) {
+      bd.el = bNode;
+      bd.hpBarEl = bNode.querySelector('.b-hp');
+      bd.rotatorEl = bNode.querySelector('.shahi-rotator');
+    }
+  }
+
+  updateBattleHUD();
+
+  var bVp = document.getElementById('battle-viewport');
+  if (bVp && !bVp._battleDeployBound) {
+    bVp._battleDeployBound = true;
+    bVp.addEventListener('click', function(e) {
+      if (!battle || battle.ended) return;
+      if (bVp._wasPanning && bVp._wasPanning()) return;
+      var pt = screenToMapWorld('battle', e.clientX, e.clientY);
+      deployTroopAt(selectedTroopType, pt.x, pt.y);
+    });
+  }
+
+  clearInterval(timerId);
+  timerId = setInterval(battleTick, 100);
+}
+
 function startAttackMode() {
   if (!currentEnemy) {
     showToast('Şu anda saldırılabilir hedef yok.', 'error');
@@ -2644,95 +2734,19 @@ function startAttackMode() {
   var btnAtk = document.getElementById('btn-attack-now');
   if (btnAtk) btnAtk.disabled = true;
 
-  acquireRaidLock(currentEnemy.uid).then(function(locked) {
-    if (!locked) {
-      showToast('Bu köye şu anda başka bir oyuncu saldırıyor! Yeni hedef aranıyor...', 'error');
+  var targetEnemy = currentEnemy;
+  acquireRaidLock(targetEnemy.uid).then(function(state) {
+    if (state === 'shielded') {
+      showToast('Bu köyün kalkanı aktifleşmiş! Yeni hedef aranıyor...', 'error');
       findNextEnemy();
       return;
     }
-
-    var totalLootNC = getEnemyLootNC(currentEnemy.nc);
-    var bList = currentEnemy.village.buildings.map(function(b, i) {
-      var hp = getBuildingHp(b.type, b.level || 1);
-      return {
-        idx: i,
-        type: b.type,
-        level: b.level || 1,
-        x: b.x,
-        y: b.y,
-        hp: hp,
-        maxHp: hp,
-        destroyed: false,
-        cooldown: 0,
-        aimAngle: 0,
-        el: null,
-        hpBarEl: null,
-        rotatorEl: null
-      };
-    });
-
-    battle = {
-      enemy: currentEnemy,
-      buildings: bList,
-      troops: [],
-      projectiles: [],
-      remainingArmy: armyCopy,
-      totalLootNC: totalLootNC,
-      remainingLootNC: totalLootNC,
-      earnedNC: 0,
-      defenderEarnedNC: 0,
-      deadTroopsCount: 0,
-      timeLeft: 180,
-      stars: 0,
-      ended: false,
-      tickCount: 0,
-      lastDestroyedCount: -1,
-      lastEarnedNC: -1,
-      lastStars: -1,
-      lastTimeLeft: -1,
-      navGrid: null,
-      navDirty: true
-    };
-
-    showScreen('screen-battle');
-    resetCamera('battle');
-    renderTroopPicker();
-
-    var mapEl = document.getElementById('battle-map');
-    drawVillage(mapEl, battle.buildings, {
-      interactive: false,
-      showHp: true,
-      showGrid: false,
-      isHome: false,
-      showDeployZones: true,
-      removedTrees: currentEnemy.village.removedTrees || []
-    });
-
-    for (var i = 0; i < battle.buildings.length; i++) {
-      var bd = battle.buildings[i];
-      var bNode = mapEl.querySelector('.building[data-idx="' + bd.idx + '"]');
-      if (bNode) {
-        bd.el = bNode;
-        bd.hpBarEl = bNode.querySelector('.b-hp');
-        bd.rotatorEl = bNode.querySelector('.shahi-rotator');
-      }
+    if (state === 'busy') {
+      showToast('Bu köye şu anda başka bir oyuncu baskın yapıyor! Yeni hedef aranıyor...', 'error');
+      findNextEnemy();
+      return;
     }
-
-    updateBattleHUD();
-
-    var bVp = document.getElementById('battle-viewport');
-    if (bVp && !bVp._battleDeployBound) {
-      bVp._battleDeployBound = true;
-      bVp.addEventListener('click', function(e) {
-        if (!battle || battle.ended) return;
-        if (bVp._wasPanning && bVp._wasPanning()) return;
-        var pt = screenToMapWorld('battle', e.clientX, e.clientY);
-        deployTroopAt(selectedTroopType, pt.x, pt.y);
-      });
-    }
-
-    clearInterval(timerId);
-    timerId = setInterval(battleTick, 100);
+    launchBattleNow(targetEnemy);
   });
 }
 
