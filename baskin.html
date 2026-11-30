@@ -18,29 +18,43 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
   transform-origin: center center;
   background:
-    radial-gradient(ellipse at 50% 50%, rgba(168, 214, 92, 0.42) 0%, rgba(132, 188, 68, 0.25) 45%, rgba(44, 108, 46, 0.55) 78%, rgba(21, 56, 28, 0.92) 100%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 2px, transparent 2px, transparent 16px),
-    repeating-linear-gradient(-45deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px, transparent 2px, transparent 16px),
-    linear-gradient(180deg, #8ec652 0%, #78b33e 52%, #599429 100%);
+    radial-gradient(ellipse 68% 62% at 50% 50%, rgba(178, 224, 98, 0.52) 0%, rgba(132, 190, 62, 0.34) 48%, rgba(56, 122, 46, 0.65) 78%, rgba(22, 62, 28, 0.95) 100%),
+    radial-gradient(circle at 38% 36%, rgba(206, 240, 122, 0.24) 0%, transparent 36%),
+    radial-gradient(circle at 64% 62%, rgba(74, 144, 44, 0.28) 0%, transparent 42%),
+    linear-gradient(165deg, #8ec84e 0%, #74b238 50%, #528e24 100%);
   overflow: hidden; will-change: transform;
 }
 .map::before {
   content: ''; position: absolute; left: 50%; top: 50%;
-  width: 1340px; height: 960px; transform: translate(-50%, -50%);
-  border-radius: 36px;
+  width: 1348px; height: 1348px; transform: translate(-50%, -50%);
+  border-radius: 28px;
   background:
-    radial-gradient(ellipse at 50% 48%, rgba(182, 224, 104, 0.35) 0%, rgba(136, 192, 72, 0.14) 65%, rgba(72, 132, 42, 0.28) 100%);
-  border: 5px solid rgba(92, 152, 52, 0.45);
-  box-shadow: inset 0 0 38px rgba(45, 95, 28, 0.28), 0 0 28px rgba(24, 64, 26, 0.35);
+    radial-gradient(ellipse at 50% 50%, rgba(190, 232, 108, 0.26) 0%, rgba(124, 184, 58, 0.14) 64%, rgba(52, 112, 36, 0.34) 100%);
+  box-shadow:
+    inset 0 0 46px rgba(34, 82, 22, 0.35),
+    0 0 0 10px rgba(82, 142, 42, 0.22),
+    0 14px 36px rgba(14, 38, 16, 0.42);
   pointer-events: none;
 }
 .map::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 58%, rgba(10, 28, 14, 0.48) 100%);
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 24, 12, 0.55) 100%);
 }
 
 .coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
-.coc-tile-cell { position: absolute; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.015); }
+.coc-tile-cell {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(24, 64, 20, 0.08);
+  background: rgba(255, 255, 255, 0.012);
+}
+.coc-tile-cell:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.022);
+}
+.coc-grid-layer.editor-grid .coc-tile-cell {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.03);
+}
 .coc-footprint-box {
   position: absolute; border-radius: 3px; pointer-events: none; z-index: 11;
   border: 2px solid rgba(0,230,118,0.98); background: rgba(0,230,118,0.16);
@@ -121,9 +135,9 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   border: 1.5px solid #ffcc00; border-radius: 7px; padding: 0 5px; font-size: 10px; font-weight: 900;
 }
 
-.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.35)); z-index: 8; }
+.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 8px 9px rgba(8, 28, 12, 0.48)); z-index: 9; }
 .tree.removable { pointer-events: auto; cursor: pointer; transition: transform 0.15s, filter 0.15s; }
-.tree.removable:hover { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) brightness(1.08); }
+.tree.removable:hover { filter: drop-shadow(0 10px 14px rgba(8, 28, 12, 0.62)) brightness(1.08); }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
 .troop { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); transition: filter 0.2s; }
@@ -564,21 +578,22 @@ var TILE_SIZE = 24;
 var GRID_MIN = -26;
 var GRID_MAX = 25;
 
+// Grid (624px yaricap) hemen disinda koyun etrafinda konumlanan agaclar
 var DEFAULT_TREES = [
-  { id: 't1',  x: 115,  y: 155,  s: 74, v: 0 },
-  { id: 't2',  x: 245,  y: 110,  s: 66, v: 1 },
-  { id: 't3',  x: 390,  y: 95,   s: 70, v: 0 },
-  { id: 't4',  x: 1410, y: 95,   s: 68, v: 1 },
-  { id: 't5',  x: 1555, y: 125,  s: 74, v: 0 },
-  { id: 't6',  x: 1685, y: 215,  s: 78, v: 1 },
-  { id: 't7',  x: 1715, y: 520,  s: 72, v: 0 },
-  { id: 't8',  x: 1710, y: 840,  s: 76, v: 1 },
-  { id: 't9',  x: 1670, y: 1185, s: 80, v: 0 },
-  { id: 't10', x: 1530, y: 1255, s: 70, v: 1 },
-  { id: 't11', x: 265,  y: 1245, s: 72, v: 1 },
-  { id: 't12', x: 115,  y: 1175, s: 76, v: 0 },
-  { id: 't13', x: 85,   y: 830,  s: 70, v: 1 },
-  { id: 't14', x: 90,   y: 510,  s: 74, v: 0 }
+  { id: 't1',  x: 245,  y: 320,  s: 64, v: 0 },
+  { id: 't2',  x: 350,  y: 235,  s: 58, v: 1 },
+  { id: 't3',  x: 520,  y: 225,  s: 62, v: 0 },
+  { id: 't4',  x: 1280, y: 225,  s: 60, v: 1 },
+  { id: 't5',  x: 1450, y: 245,  s: 64, v: 0 },
+  { id: 't6',  x: 1555, y: 345,  s: 66, v: 1 },
+  { id: 't7',  x: 1575, y: 565,  s: 62, v: 0 },
+  { id: 't8',  x: 1570, y: 805,  s: 64, v: 1 },
+  { id: 't9',  x: 1545, y: 1035, s: 66, v: 0 },
+  { id: 't10', x: 1435, y: 1120, s: 60, v: 1 },
+  { id: 't11', x: 365,  y: 1115, s: 62, v: 1 },
+  { id: 't12', x: 250,  y: 1020, s: 66, v: 0 },
+  { id: 't13', x: 225,  y: 790,  s: 60, v: 1 },
+  { id: 't14', x: 230,  y: 550,  s: 64, v: 0 }
 ];
 
 var cameras = {
@@ -644,7 +659,7 @@ function getUserTrophies(d) {
 function clampCamera(mode) {
   var c = cameras[mode];
   if (!c) return;
-  c.scale = Math.max(0.5, Math.min(1.9, c.scale));
+  c.scale = Math.max(0.5, Math.min(2.2, c.scale));
   var vp = document.getElementById(mode + '-viewport');
   var vw = vp ? vp.clientWidth : window.innerWidth;
   var vh = vp ? vp.clientHeight : window.innerHeight;
@@ -988,7 +1003,7 @@ function getWallNeighbors(b, allBuildings) {
   return res;
 }
 
-// 1000044016.png görselindeki Lv.1 - Lv.10 kademeli görünümler
+// Lv.1 - Lv.10 kademeli gorunumler (korundu)
 function getWallTierStyle(lv) {
   lv = Math.max(1, Math.min(10, lv || 1));
   if (lv === 1) return { body: '#9ca3af', dark: '#4b5563', trim: '#cbd5e1', banner: null, goldTips: false, crown: false, glow: false };
@@ -1154,23 +1169,28 @@ function getBuildingSVG(type, level, neighbors) {
 }
 
 function getTreeSVG(variant) {
-  var c1 = variant === 1 ? '#2e7d32' : '#1b5e20';
-  var c2 = variant === 1 ? '#43a047' : '#2e7d32';
-  return '<svg viewBox="0 0 70 85">' +
-    '<ellipse cx="35" cy="78" rx="20" ry="6" fill="rgba(0,0,0,0.3)"/>' +
-    '<rect x="30" y="52" width="10" height="24" rx="3" fill="#5d4037" stroke="#3e2723" stroke-width="2"/>' +
-    '<circle cx="35" cy="36" r="24" fill="' + c1 + '" stroke="#143d18" stroke-width="2"/>' +
-    '<circle cx="24" cy="42" r="16" fill="' + c2 + '"/>' +
-    '<circle cx="46" cy="42" r="16" fill="' + c2 + '"/>' +
-    '<circle cx="35" cy="24" r="17" fill="#4caf50" opacity="0.65"/>' +
+  var c1 = variant === 1 ? '#256e2b' : '#17521d';
+  var c2 = variant === 1 ? '#3d9942' : '#26732d';
+  var c3 = variant === 1 ? '#66bb6a' : '#43a047';
+  return '<svg viewBox="0 0 76 92">' +
+    '<ellipse cx="40" cy="83" rx="23" ry="7" fill="rgba(6, 22, 10, 0.42)"/>' +
+    '<rect x="33" y="54" width="10" height="26" rx="3.5" fill="#5d4037" stroke="#36221b" stroke-width="2"/>' +
+    '<line x1="36.5" y1="57" x2="36.5" y2="77" stroke="#8d6e63" stroke-width="1.4" opacity="0.65"/>' +
+    '<circle cx="24" cy="46" r="15" fill="' + c1 + '" stroke="#103814" stroke-width="1.8"/>' +
+    '<circle cx="52" cy="46" r="15" fill="' + c1 + '" stroke="#103814" stroke-width="1.8"/>' +
+    '<circle cx="38" cy="36" r="22" fill="' + c2 + '" stroke="#103814" stroke-width="1.8"/>' +
+    '<circle cx="27" cy="43" r="12" fill="' + c3 + '" opacity="0.7"/>' +
+    '<circle cx="46" cy="41" r="11" fill="' + c3 + '" opacity="0.55"/>' +
+    '<circle cx="35" cy="24" r="15" fill="' + c3 + '" opacity="0.85"/>' +
   '</svg>';
 }
 
 function getRockSVG(variant) {
-  return '<svg viewBox="0 0 60 45">' +
-    '<ellipse cx="30" cy="38" rx="22" ry="6" fill="rgba(0,0,0,0.32)"/>' +
-    '<polygon points="10,36 16,16 32,10 48,18 52,36" fill="' + (variant === 1 ? '#78909c' : '#607d8b') + '" stroke="#37474f" stroke-width="2"/>' +
-    '<polygon points="16,16 32,10 34,26 18,28" fill="#90a4ae" opacity="0.7"/>' +
+  return '<svg viewBox="0 0 64 48">' +
+    '<ellipse cx="33" cy="40" rx="24" ry="7" fill="rgba(6, 22, 10, 0.42)"/>' +
+    '<polygon points="10,38 16,17 34,11 52,19 55,38" fill="' + (variant === 1 ? '#6c828f' : '#546e7a') + '" stroke="#263238" stroke-width="2"/>' +
+    '<polygon points="17,18 33,12 36,27 19,29" fill="#90a4ae" opacity="0.75"/>' +
+    '<polygon points="34,12 52,19 46,35 35,28" fill="#37474f" opacity="0.55"/>' +
   '</svg>';
 }
 
@@ -1224,9 +1244,9 @@ function populateMapScenery(mapEl, options) {
   }
 
   var rockSpots = [
-    { x: 1520, y: 130, s: 52, v: 0 },
-    { x: 290,  y: 1240, s: 56, v: 1 },
-    { x: 1490, y: 1250, s: 50, v: 0 }
+    { x: 1385, y: 280,  s: 50, v: 0 },
+    { x: 420,  y: 1085, s: 52, v: 1 },
+    { x: 1375, y: 1080, s: 48, v: 0 }
   ];
   for (var r = 0; r < rockSpots.length; r++) {
     var rk = rockSpots[r];
@@ -1241,12 +1261,11 @@ function populateMapScenery(mapEl, options) {
   }
 }
 
-function renderCocGrid(mapEl, showGrid) {
+function renderCocGrid(mapEl, isEditorGrid) {
   var old = mapEl.querySelector('.coc-grid-layer');
   if (old) old.remove();
-  if (!showGrid) return;
   var layer = document.createElement('div');
-  layer.className = 'coc-grid-layer';
+  layer.className = 'coc-grid-layer' + (isEditorGrid ? ' editor-grid' : '');
   var spanTiles = GRID_MAX - GRID_MIN + 1;
   var totalPx = spanTiles * TILE_SIZE;
   layer.style.width = totalPx + 'px';
