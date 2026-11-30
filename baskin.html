@@ -80,24 +80,24 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
 
-.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.5s, filter 0.5s; filter: drop-shadow(0 7px 10px rgba(0,0,0,0.52)); z-index: 15; }
+.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.35s, filter 0.35s; filter: drop-shadow(0 7px 10px rgba(0,0,0,0.52)); z-index: 15; will-change: transform, opacity; }
 .building.wall-passable { z-index: 14; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42)); }
 .building.clickable { pointer-events: auto; cursor: pointer; }
 .building.edit-mode { outline: 1.5px dashed rgba(0,230,118,0.88); border-radius: 3px; touch-action: none; cursor: grab; }
 .building.wall-passable.edit-mode { border-radius: 2px; outline-width: 1.5px; }
 .building.edit-mode.dragging { cursor: grabbing; z-index: 95; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.78)) brightness(1.1); transition: none; }
 .building.selected-ring { outline: 2px solid #ffd54f; border-radius: 3px; }
-.building.destroyed { opacity: 0.15; filter: grayscale(1); }
+.building.destroyed { opacity: 0.14; filter: grayscale(1); }
 .building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes bPop { 0% { transform: scale(0.45); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .building .b-hp { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 84%; height: 5px; background: rgba(0,0,0,0.82); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; }
 .building .b-hp.visible { display: block; }
-.building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.2s; }
+.building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.12s linear; }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .building .b-level { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 8px; font-weight: 900; padding: 0.5px 4px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
 .building.wall-passable .b-level { font-size: 5px; padding: 0px 2px; bottom: -2px; border-radius: 2px; }
-.building.hit { animation: bShake 0.25s; }
-@keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 25% { transform: translate(-50%, -50%) rotate(-3deg) translateX(-3px); } 75% { transform: translate(-50%, -50%) rotate(3deg) translateX(3px); } }
+.building.hit { animation: bShake 0.2s; }
+@keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 30% { transform: translate(-50%, -50%) rotate(-2.5deg) translateX(-2px); } 70% { transform: translate(-50%, -50%) rotate(2.5deg) translateX(2px); } }
 .building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 24px 23px; transition: transform 0.08s linear; }
 
@@ -140,26 +140,25 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .tree.removable:hover { filter: drop-shadow(0 10px 14px rgba(8, 28, 12, 0.62)) brightness(1.08); }
 .tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
 
-.troop { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); transition: filter 0.2s; }
-.troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 32px; height: 4.5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
-.troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); transition: width 0.15s; }
+.troop { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 5px 7px rgba(0,0,0,0.55)); will-change: transform, left, top; }
+.troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 34px; height: 4.5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
+.troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); transition: width 0.12s linear; }
 .troop svg { width: 100%; height: 100%; overflow: visible; }
-.troop .t-anim { animation: tBob 0.55s infinite alternate ease-in-out; }
-.troop .t-sword { transform-box: fill-box; transform-origin: 31px 25px; transition: transform 0.12s ease-out; }
-@keyframes tBob { to { transform: translateY(-3px); } }
-.troop.attacking .t-anim { animation: tAtk 0.28s ease-out; }
-.troop.attacking .t-sword { transform: rotate(62deg) translate(3px, -1px); filter: drop-shadow(0 0 5px #ffd54f); }
-@keyframes tAtk { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16) rotate(-5deg); } }
-.troop.dying .t-anim { animation: tDie 0.6s forwards; }
-@keyframes tDie { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0) rotate(180deg) translateY(20px); } }
+.troop .t-anim { animation: tBob 0.52s infinite alternate ease-in-out; }
+.troop .t-aim-group { transform-box: view-box; transform-origin: 26px 27px; transition: transform 0.06s linear; }
+.troop .t-sword-blade { transform-box: fill-box; transform-origin: 26px 27px; transition: transform 0.1s ease-out; }
+@keyframes tBob { to { transform: translateY(-2.5px); } }
+.troop.attacking .t-anim { animation: none; transform: scale(1.08); }
+.troop.attacking .t-sword-blade { transform: rotate(52deg) translateX(3px); filter: drop-shadow(0 0 6px #ffd54f); }
+.troop.dying { opacity: 0; transform: translate(-50%, -50%) scale(0.35); transition: opacity 0.35s ease-out, transform 0.35s ease-out; }
 
-.spark { position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 65; transform: translate(-50%, -50%); background: radial-gradient(circle, #fffde7 0%, #ffd54f 45%, #ff6d00 75%, transparent 100%); border-radius: 50%; animation: sparkPop 0.26s ease-out forwards; }
-@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); } }
-.dmg-text { position: absolute; font-weight: 900; font-size: 16px; color: #fff; text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; z-index: 60; animation: dmgFloat 0.8s forwards; transform: translate(-50%, -50%); }
+.spark { position: absolute; width: 14px; height: 14px; pointer-events: none; z-index: 65; transform: translate(-50%, -50%); background: radial-gradient(circle, #fffde7 0%, #ffd54f 45%, #ff6d00 75%, transparent 100%); border-radius: 50%; animation: sparkPop 0.22s ease-out forwards; }
+@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
+.dmg-text { position: absolute; font-weight: 900; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; z-index: 60; animation: dmgFloat 0.65s forwards; transform: translate(-50%, -50%); }
 .dmg-text.nc-gain { font-size: 14px; color: #ffd54f; text-shadow: 2px 2px 0 #b45309, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
-@keyframes dmgFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); } 30% { transform: translate(-50%, -80%) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
-.explosion { position: absolute; width: 50px; height: 50px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 30%, #d32f2f 60%, transparent 80%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.5s forwards; }
-@keyframes explodeAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); } }
+@keyframes dmgFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); } 35% { transform: translate(-50%, -78%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -125%) scale(0.95); } }
+.explosion { position: absolute; width: 46px; height: 46px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 30%, #d32f2f 60%, transparent 80%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.38s forwards; }
+@keyframes explodeAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.35); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } }
 
 .zoom-controls { position: fixed; right: 12px; bottom: 225px; display: flex; flex-direction: column; gap: 6px; z-index: 120; pointer-events: auto; transition: bottom 0.2s; }
 .zoom-controls.in-editor { bottom: 132px; }
@@ -315,7 +314,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .t100-act-btn { border: none; border-radius: 7px; padding: 5px 8px; font-size: 10px; font-weight: 900; cursor: pointer; color: #fff; display: inline-flex; align-items: center; gap: 3px; }
 .t100-act-btn.empire { background: linear-gradient(180deg, #455a64, #263238); border: 1px solid #90a4ae; }
 .t100-act-btn.raid { background: linear-gradient(180deg, #f44336, #b71c1c); border: 1px solid #ff8a80; }
-.t100-act-btn:disabled { opacity: 0.35; cursor: not-allowed; filter: grayscale(0.6); }
+.t100-act-btn.shielded-raid { background: linear-gradient(180deg, #6d5d5d, #473c3c); color: #d6c8c8; border: 1px solid #8c7b7b; opacity: 0.72; }
 
 .result-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.75), rgba(0,0,0,0.95)); z-index: 3000; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(10px); }
 .result-overlay.active { display: flex; animation: fadeIn 0.3s; }
@@ -404,7 +403,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
     <div class="eb-shield no-shield" id="enemy-banner-shield">⚔️ Saldırılabilir</div>
     <div class="eb-loot"><span id="enemy-banner-nc">🪙 0 NC</span></div>
   </div>
-  <div class="search-loading hidden" id="search-loading">🔍 Hedef aranıyor...</div>
+  <div class="search-loading hidden" id="search-loading">🔍 Kalkanı olmayan hedef aranıyor...</div>
   <div class="search-bottom">
     <button class="btn-next" id="btn-next" onclick="findNextEnemy()">⏭️ GEÇ</button>
     <button class="btn-attack-now" id="btn-attack-now" onclick="startAttackMode()">⚔️ BASKIN YAP</button>
@@ -578,7 +577,6 @@ var TILE_SIZE = 24;
 var GRID_MIN = -26;
 var GRID_MAX = 25;
 
-// Grid (624px yaricap) hemen disinda koyun etrafinda konumlanan agaclar
 var DEFAULT_TREES = [
   { id: 't1',  x: 245,  y: 320,  s: 64, v: 0 },
   { id: 't2',  x: 350,  y: 235,  s: 58, v: 1 },
@@ -604,7 +602,7 @@ var cameras = {
 
 var ARMY_CAPACITY = 24;
 var TROOP_STATS = {
-  janissary: { hp: 180, speed: 1.65, dmg: 85, range: 44, cooldown: 0.56, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
+  janissary: { hp: 190, speed: 1.75, dmg: 92, range: 32, cooldown: 0.48, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
 };
 
 var SHAHI_RANGE = 270;
@@ -1003,7 +1001,6 @@ function getWallNeighbors(b, allBuildings) {
   return res;
 }
 
-// Lv.1 - Lv.10 kademeli gorunumler (korundu)
 function getWallTierStyle(lv) {
   lv = Math.max(1, Math.min(10, lv || 1));
   if (lv === 1) return { body: '#9ca3af', dark: '#4b5563', trim: '#cbd5e1', banner: null, goldTips: false, crown: false, glow: false };
@@ -1052,119 +1049,63 @@ function getBuildingSVG(type, level, neighbors) {
   if (type === 'ncvault') {
     var vs = getVaultTierStyle(level);
     var svg = '<svg class="b-svg" viewBox="0 0 72 72">';
-    if (vs.glow) {
-      svg += '<circle cx="36" cy="36" r="30" fill="rgba(251,191,36,0.14)"/>';
-    }
+    if (vs.glow) svg += '<circle cx="36" cy="36" r="30" fill="rgba(251,191,36,0.14)"/>';
     svg += '<ellipse cx="36" cy="62" rx="31" ry="8" fill="rgba(0,0,0,0.45)"/>';
     svg += '<polygon points="8,53 36,66 64,53 64,46 36,59 8,46" fill="' + vs.dark + '" stroke="#090d16" stroke-width="1.6"/>';
-    if (vs.carpet) {
-      svg += '<polygon points="22,50 36,56 50,50 36,44" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1"/>';
-    }
+    if (vs.carpet) svg += '<polygon points="22,50 36,56 50,50 36,44" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1"/>';
     if (vs.coins) {
-      svg += '<circle cx="16" cy="50" r="3.2" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/>';
-      svg += '<circle cx="56" cy="50" r="3.2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>';
-      if (vs.coins === 'med' || vs.coins === 'rich') {
-        svg += '<circle cx="21" cy="53" r="2.8" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
-        svg += '<circle cx="51" cy="53" r="2.8" fill="#fbbf24" stroke="#78350f" stroke-width="0.8"/>';
-      }
-      if (vs.coins === 'rich') {
-        svg += '<circle cx="27" cy="55.5" r="2.6" fill="#f59e0b" stroke="#78350f" stroke-width="0.8"/>';
-        svg += '<circle cx="45" cy="55.5" r="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
-      }
+      svg += '<circle cx="16" cy="50" r="3.2" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/><circle cx="56" cy="50" r="3.2" fill="#f59e0b" stroke="#78350f" stroke-width="0.9"/>';
+      if (vs.coins === 'med' || vs.coins === 'rich') svg += '<circle cx="21" cy="53" r="2.8" fill="#fde047" stroke="#78350f" stroke-width="0.8"/><circle cx="51" cy="53" r="2.8" fill="#fbbf24" stroke="#78350f" stroke-width="0.8"/>';
+      if (vs.coins === 'rich') svg += '<circle cx="27" cy="55.5" r="2.6" fill="#f59e0b" stroke="#78350f" stroke-width="0.8"/><circle cx="45" cy="55.5" r="2.6" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>';
     }
     svg += '<rect x="16" y="21" width="40" height="25" rx="4" fill="' + vs.body + '" stroke="' + vs.dark + '" stroke-width="1.8"/>';
     svg += '<rect x="19.5" y="24.5" width="33" height="18.5" rx="2.5" fill="' + vs.badgeBg + '" stroke="' + vs.gold + '" stroke-width="1.7"/>';
-    if (vs.dome === 'gold') {
-      svg += '<path d="M23,21 Q36,11 49,21 Z" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
-    } else if (vs.dome === 'redGold') {
-      svg += '<path d="M22,21 Q36,10 50,21 Z" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1.4"/>';
-      svg += '<circle cx="36" cy="12.5" r="3" fill="' + vs.gold + '"/>';
-    }
-    if (vs.crystal) {
-      svg += '<polygon points="15,21 18,12 22,21" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/>';
-      svg += '<polygon points="50,21 54,12 57,21" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/>';
-    }
+    if (vs.dome === 'gold') svg += '<path d="M23,21 Q36,11 49,21 Z" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
+    else if (vs.dome === 'redGold') svg += '<path d="M22,21 Q36,10 50,21 Z" fill="#991b1b" stroke="' + vs.gold + '" stroke-width="1.4"/><circle cx="36" cy="12.5" r="3" fill="' + vs.gold + '"/>';
+    if (vs.crystal) svg += '<polygon points="15,21 18,12 22,21" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/><polygon points="50,21 54,12 57,21" fill="#c084fc" stroke="#581c87" stroke-width="1.1"/>';
     if (vs.crown === 'mini' || vs.crown === 'grand') {
       var crY = vs.crown === 'grand' ? 5 : 9;
       svg += '<polygon points="25,21 28,' + crY + ' 32,16 36,' + (crY - 2) + ' 40,16 44,' + crY + ' 47,21" fill="' + vs.gold + '" stroke="#78350f" stroke-width="1.3"/>';
-      if (vs.crown === 'grand') {
-        svg += '<circle cx="36" cy="4.5" r="3.4" fill="#e879f9" stroke="#78350f" stroke-width="1"/>';
-      }
+      if (vs.crown === 'grand') svg += '<circle cx="36" cy="4.5" r="3.4" fill="#e879f9" stroke="#78350f" stroke-width="1"/>';
     }
-    svg += '<text x="36" y="38.5" text-anchor="middle" font-size="13.5" font-weight="900" fill="' + vs.gold + '" stroke="#000" stroke-width="0.6" letter-spacing="0.8">NC</text>';
-    svg += '</svg>';
+    svg += '<text x="36" y="38.5" text-anchor="middle" font-size="13.5" font-weight="900" fill="' + vs.gold + '" stroke="#000" stroke-width="0.6" letter-spacing="0.8">NC</text></svg>';
     return svg;
   }
 
   if (type === 'shahi') {
     var ss = getShahiTierStyle(level);
     var svg2 = '<svg class="b-svg" viewBox="0 0 48 48">';
-    if (ss.glow) {
-      svg2 += '<circle cx="24" cy="25" r="21" fill="rgba(251,191,36,0.13)"/>';
-    }
+    if (ss.glow) svg2 += '<circle cx="24" cy="25" r="21" fill="rgba(251,191,36,0.13)"/>';
     svg2 += '<ellipse cx="24" cy="39" rx="20" ry="6.5" fill="rgba(0,0,0,0.45)"/>';
-    if (ss.goldBase) {
-      svg2 += '<polygon points="5,35.5 24,43.5 43,35.5 24,27.5" fill="' + (ss.goldBase === 'full' ? ss.accent : '#374151') + '" stroke="' + ss.trim + '" stroke-width="1.4"/>';
-    } else {
-      svg2 += '<polygon points="7,35.5 24,42.5 41,35.5 24,28.5" fill="#374151" stroke="#1f2937" stroke-width="1.2"/>';
-    }
-    if (ss.carpet) {
-      svg2 += '<polygon points="12,35.5 24,40.8 36,35.5 24,30.2" fill="#991b1b" stroke="' + (ss.carpet === 'redGold' ? ss.trim : '#f59e0b') + '" stroke-width="0.9"/>';
-    }
-    svg2 += '<circle cx="13" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/>';
-    svg2 += '<circle cx="13" cy="33" r="1.8" fill="#111827"/>';
-    svg2 += '<circle cx="35" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/>';
-    svg2 += '<circle cx="35" cy="33" r="1.8" fill="#111827"/>';
+    if (ss.goldBase) svg2 += '<polygon points="5,35.5 24,43.5 43,35.5 24,27.5" fill="' + (ss.goldBase === 'full' ? ss.accent : '#374151') + '" stroke="' + ss.trim + '" stroke-width="1.4"/>';
+    else svg2 += '<polygon points="7,35.5 24,42.5 41,35.5 24,28.5" fill="#374151" stroke="#1f2937" stroke-width="1.2"/>';
+    if (ss.carpet) svg2 += '<polygon points="12,35.5 24,40.8 36,35.5 24,30.2" fill="#991b1b" stroke="' + (ss.carpet === 'redGold' ? ss.trim : '#f59e0b') + '" stroke-width="0.9"/>';
+    svg2 += '<circle cx="13" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/><circle cx="13" cy="33" r="1.8" fill="#111827"/>';
+    svg2 += '<circle cx="35" cy="33" r="4.8" fill="' + ss.mount + '" stroke="' + ss.trim + '" stroke-width="1.2"/><circle cx="35" cy="33" r="1.8" fill="#111827"/>';
     svg2 += '<g class="shahi-rotator" style="transform-origin:24px 23px">';
       svg2 += '<rect x="11" y="17.5" width="24" height="11.5" rx="3.5" fill="' + ss.barrel + '" stroke="#090d16" stroke-width="1.5"/>';
       svg2 += '<rect x="15" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
-      if (level >= 4) {
-        svg2 += '<rect x="22.5" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
-      }
+      if (level >= 4) svg2 += '<rect x="22.5" y="17" width="3" height="12.5" rx="1" fill="' + ss.trim + '"/>';
       svg2 += '<rect x="30.5" y="16.5" width="2.6" height="13.5" rx="1" fill="' + ss.trim + '"/>';
-      if (ss.crown) {
-        svg2 += '<polygon points="20,17 24,11.5 28,17" fill="' + ss.trim + '" stroke="#78350f" stroke-width="1"/>';
-      }
+      if (ss.crown) svg2 += '<polygon points="20,17 24,11.5 28,17" fill="' + ss.trim + '" stroke="#78350f" stroke-width="1"/>';
       svg2 += '<ellipse cx="35.5" cy="23.2" rx="2.8" ry="6" fill="#111827" stroke="' + ss.trim + '" stroke-width="1.3"/>';
       svg2 += '<ellipse cx="35.5" cy="23.2" rx="1.3" ry="3.3" fill="' + (level >= 7 ? '#fde047' : '#fb923c') + '"/>';
-    svg2 += '</g>';
-    svg2 += '</svg>';
+    svg2 += '</g></svg>';
     return svg2;
   }
 
   var nb = neighbors || { n: false, s: false, e: false, w: false };
   var ws = getWallTierStyle(level);
   var svg3 = '<svg class="b-svg" viewBox="0 0 24 24">';
-  if (nb.w) {
-    svg3 += '<rect x="0" y="8.5" width="8" height="7" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/>';
-    svg3 += '<line x1="5.2" y1="8.5" x2="5.2" y2="15.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  }
-  if (nb.e) {
-    svg3 += '<rect x="16" y="8.5" width="8" height="7" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/>';
-    svg3 += '<line x1="18.8" y1="8.5" x2="18.8" y2="15.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  }
-  if (nb.n) {
-    svg3 += '<rect x="8.5" y="0" width="7" height="8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/>';
-    svg3 += '<line x1="8.5" y1="5.2" x2="15.5" y2="5.2" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  }
-  if (nb.s) {
-    svg3 += '<rect x="8.5" y="16" width="7" height="8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/>';
-    svg3 += '<line x1="8.5" y1="18.8" x2="15.5" y2="18.8" stroke="' + ws.trim + '" stroke-width="1.2"/>';
-  }
-
+  if (nb.w) svg3 += '<rect x="0" y="8.5" width="8" height="7" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><line x1="5.2" y1="8.5" x2="5.2" y2="15.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
+  if (nb.e) svg3 += '<rect x="16" y="8.5" width="8" height="7" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><line x1="18.8" y1="8.5" x2="18.8" y2="15.5" stroke="' + ws.trim + '" stroke-width="1.2"/>';
+  if (nb.n) svg3 += '<rect x="8.5" y="0" width="7" height="8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><line x1="8.5" y1="5.2" x2="15.5" y2="5.2" stroke="' + ws.trim + '" stroke-width="1.2"/>';
+  if (nb.s) svg3 += '<rect x="8.5" y="16" width="7" height="8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.1"/><line x1="8.5" y1="18.8" x2="15.5" y2="18.8" stroke="' + ws.trim + '" stroke-width="1.2"/>';
   svg3 += '<rect x="7" y="7" width="10" height="10" rx="1.8" fill="' + ws.body + '" stroke="' + ws.dark + '" stroke-width="1.35"/>';
-  if (ws.banner) {
-    var bCol = ws.banner === 'gold' ? '#fbbf24' : '#dc2626';
-    svg3 += '<rect x="9.5" y="9.5" width="5" height="5" rx="0.8" fill="' + bCol + '"/>';
-  }
-  if (ws.goldTips) {
-    svg3 += '<circle cx="12" cy="12" r="1.4" fill="' + ws.trim + '"/>';
-  }
-  if (ws.crown) {
-    svg3 += '<polygon points="8.5,7 12,3.5 15.5,7" fill="' + ws.trim + '" stroke="' + ws.dark + '" stroke-width="0.8"/>';
-  }
-  svg3 += '<line x1="8.2" y1="8.2" x2="15.8" y2="8.2" stroke="' + ws.trim + '" stroke-width="1.1"/>';
-  svg3 += '</svg>';
+  if (ws.banner) svg3 += '<rect x="9.5" y="9.5" width="5" height="5" rx="0.8" fill="' + (ws.banner === 'gold' ? '#fbbf24' : '#dc2626') + '"/>';
+  if (ws.goldTips) svg3 += '<circle cx="12" cy="12" r="1.4" fill="' + ws.trim + '"/>';
+  if (ws.crown) svg3 += '<polygon points="8.5,7 12,3.5 15.5,7" fill="' + ws.trim + '" stroke="' + ws.dark + '" stroke-width="0.8"/>';
+  svg3 += '<line x1="8.2" y1="8.2" x2="15.8" y2="8.2" stroke="' + ws.trim + '" stroke-width="1.1"/></svg>';
   return svg3;
 }
 
@@ -1868,7 +1809,7 @@ function showToast(msg, type) {
   t.textContent = msg;
   t.className = 'toast show' + (type ? ' ' + type : '');
   clearTimeout(t._tid);
-  t._tid = setTimeout(function() { t.className = 'toast'; }, 2600);
+  t._tid = setTimeout(function() { t.className = 'toast'; }, 2800);
 }
 
 function scheduleVillageSave() {
@@ -1959,13 +1900,15 @@ function openTop100() {
     for (var i = 0; i < top100Cache.length; i++) {
       var item = top100Cache[i];
       var rank = i + 1;
-      var shieldHtml = item.shieldMin > 0
+      var hasShield = (item.shieldMin || 0) > 0;
+      var shieldHtml = hasShield
         ? '<span class="top100-shield on">🛡️ ' + item.shieldMin + 'dk</span>'
         : '<span class="top100-shield off">⚔️ Kalkan Yok</span>';
+      var raidClass = hasShield ? 't100-act-btn shielded-raid' : 't100-act-btn raid';
       var actionsHtml = item.isMe
         ? '<span style="font-size:10px;font-weight:900;color:#00e676">SEN</span>'
         : '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ İmparatorluk</button>' +
-          '<button class="t100-act-btn raid" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>';
+          '<button class="' + raidClass + '" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>';
       html += '<div class="top100-item' + (item.isMe ? ' me' : '') + '">' +
         '<div class="top100-rank">#' + rank + '</div>' +
         '<div class="top100-meta">' +
@@ -2003,6 +1946,10 @@ function visitTop100User(idx) {
 function raidTop100User(idx) {
   var item = top100Cache[idx];
   if (!item || item.isMe) return;
+  if ((item.shieldMin || 0) > 0) {
+    showToast('Şu anda köy koruması var! (' + item.shieldMin + ' dk kalkan aktif)', 'error');
+    return;
+  }
   closeModal('modal-top100');
   showScreen('screen-search');
   resetCamera('search');
@@ -2147,11 +2094,13 @@ function findNextEnemy() {
   if (btnNext) btnNext.disabled = true;
   if (btnAtk) btnAtk.disabled = true;
 
-  db.collection('users').limit(40).get().then(function(snap) {
+  db.collection('users').limit(60).get().then(function(snap) {
     var candidates = [];
     snap.forEach(function(doc) {
       if (currentUser && doc.id === currentUser.uid) return;
       var d = doc.data() || {};
+      var shieldMin = getShieldRemainingMinutes(d);
+      if (shieldMin > 0) return;
       var v = normalizeVillage(d.village);
       if (v && v.buildings && v.buildings.length > 0) {
         candidates.push({
@@ -2159,7 +2108,7 @@ function findNextEnemy() {
           name: d.displayName || d.username || d.email || 'Rakip İmparatorluk',
           trophies: getUserTrophies(d),
           nc: getUserNC(d),
-          shieldMin: getShieldRemainingMinutes(d),
+          shieldMin: 0,
           village: v,
           isBot: false
         });
@@ -2205,7 +2154,7 @@ function showEnemyInSearch(enemy) {
       shEl.textContent = '🛡️ Kalkan Aktif (' + enemy.shieldMin + ' dk)';
     } else {
       shEl.className = 'eb-shield no-shield';
-      shEl.textContent = '⚔️ Saldırılabilir';
+      shEl.textContent = '⚔️ Kalkan Yok • Saldırılabilir';
     }
   }
   if (btnAtk) btnAtk.disabled = hasShield;
@@ -2224,7 +2173,7 @@ function showEnemyInSearch(enemy) {
 function startAttackMode() {
   if (!currentEnemy) return;
   if ((currentEnemy.shieldMin || 0) > 0) {
-    showToast('Bu oyuncunun aktif kalkanı var!', 'error');
+    showToast('Şu anda köy koruması var! Kalkan bitene kadar baskın yapılamaz.', 'error');
     return;
   }
   var armyCopy = {};
@@ -2249,7 +2198,10 @@ function startAttackMode() {
       maxHp: hp,
       destroyed: false,
       cooldown: 0,
-      aimAngle: 0
+      aimAngle: 0,
+      el: null,
+      hpBarEl: null,
+      rotatorEl: null
     };
   });
 
@@ -2257,7 +2209,6 @@ function startAttackMode() {
     enemy: currentEnemy,
     buildings: bList,
     troops: [],
-    projectiles: [],
     remainingArmy: armyCopy,
     totalLootNC: totalLootNC,
     remainingLootNC: totalLootNC,
@@ -2265,13 +2216,16 @@ function startAttackMode() {
     timeLeft: 180,
     stars: 0,
     ended: false,
-    tickCount: 0
+    tickCount: 0,
+    lastDestroyedCount: -1,
+    lastEarnedNC: -1,
+    lastStars: -1,
+    lastTimeLeft: -1
   };
 
   showScreen('screen-battle');
   resetCamera('battle');
   renderTroopPicker();
-  updateBattleHUD();
 
   var mapEl = document.getElementById('battle-map');
   drawVillage(mapEl, battle.buildings, {
@@ -2281,6 +2235,18 @@ function startAttackMode() {
     isHome: false,
     removedTrees: currentEnemy.village.removedTrees || []
   });
+
+  for (var i = 0; i < battle.buildings.length; i++) {
+    var bd = battle.buildings[i];
+    var bNode = mapEl.querySelector('.building[data-idx="' + bd.idx + '"]');
+    if (bNode) {
+      bd.el = bNode;
+      bd.hpBarEl = bNode.querySelector('.b-hp');
+      bd.rotatorEl = bNode.querySelector('.shahi-rotator');
+    }
+  }
+
+  updateBattleHUD();
 
   var bVp = document.getElementById('battle-viewport');
   if (bVp && !bVp._battleDeployBound) {
@@ -2322,21 +2288,27 @@ function selectTroop(btn, type) {
 }
 
 function getTroopSVG(type) {
-  return '<svg viewBox="0 0 52 52">' +
+  return '<svg viewBox="0 0 56 56">' +
     '<g class="t-anim">' +
-      '<ellipse cx="25" cy="46" rx="13" ry="4" fill="rgba(0,0,0,0.38)"/>' +
-      '<rect x="18" y="37" width="5" height="7" rx="2" fill="#3e2723"/>' +
-      '<rect x="27" y="37" width="5" height="7" rx="2" fill="#3e2723"/>' +
-      '<path d="M16,24 L34,24 L36,39 L14,39 Z" fill="#8e1616" stroke="#4a0808" stroke-width="1.8"/>' +
-      '<path d="M22,24 L25,39 L28,24 Z" fill="#ffd54f"/>' +
-      '<rect x="14" y="33" width="22" height="3.5" rx="1" fill="#ffb300" stroke="#5d4037" stroke-width="1"/>' +
-      '<circle cx="25" cy="18" r="7" fill="#ffcc80" stroke="#5d4037" stroke-width="1.5"/>' +
-      '<path d="M16,17 L18,7 Q25,4 32,7 L34,17 Z" fill="#b71c1c" stroke="#4a0808" stroke-width="1.6"/>' +
-      '<rect x="18" y="13" width="14" height="3" rx="1" fill="#ffd54f"/>' +
-      '<path d="M29,7 Q39,2 43,9 Q36,10 31,11 Z" fill="#f5f5f5" stroke="#bdbdbd" stroke-width="1"/>' +
-      '<g class="t-sword">' +
-        '<path d="M33,24 Q42,21 47,27 Q41,28 33,26 Z" fill="#eceff1" stroke="#37474f" stroke-width="1.2"/>' +
-        '<rect x="31" y="22.5" width="3" height="5" rx="1" fill="#ffb300"/>' +
+      '<ellipse cx="25" cy="49" rx="14" ry="4.5" fill="rgba(0,0,0,0.42)"/>' +
+      '<rect x="17" y="40" width="5.5" height="8" rx="2.2" fill="#3e2723" stroke="#1b100d" stroke-width="1.2"/>' +
+      '<rect x="27.5" y="40" width="5.5" height="8" rx="2.2" fill="#3e2723" stroke="#1b100d" stroke-width="1.2"/>' +
+      '<path d="M14,25 L36,25 L38,42 L12,42 Z" fill="#991b1b" stroke="#450a0a" stroke-width="1.8"/>' +
+      '<path d="M25,25 L29,42 L21,42 Z" fill="#fbbf24"/>' +
+      '<rect x="13" y="34" width="24" height="4" rx="1.2" fill="#f59e0b" stroke="#451a03" stroke-width="1.1"/>' +
+      '<circle cx="25" cy="19" r="7.2" fill="#fed7aa" stroke="#5d4037" stroke-width="1.5"/>' +
+      '<circle cx="22.8" cy="18.8" r="1.1" fill="#1f2937"/>' +
+      '<circle cx="27.4" cy="18.8" r="1.1" fill="#1f2937"/>' +
+      '<path d="M15,18 L17.5,7 Q25,3 32.5,7 L35,18 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.7"/>' +
+      '<rect x="17" y="13.5" width="16" height="3.2" rx="1" fill="#fde047" stroke="#78350f" stroke-width="0.8"/>' +
+      '<path d="M29,7 Q41,1 46,9 Q37,10.5 31,11.5 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>' +
+      '<g class="t-aim-group">' +
+        '<g class="t-sword-blade">' +
+          '<line x1="25" y1="27" x2="43" y2="27" stroke="#e2e8f0" stroke-width="3.6" stroke-linecap="round"/>' +
+          '<line x1="27" y1="26.2" x2="42" y2="26.2" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>' +
+          '<polygon points="43,24.5 49,27 43,29.5" fill="#f8fafc" stroke="#334155" stroke-width="1.1"/>' +
+          '<rect x="29" y="23.5" width="2.5" height="7" rx="1" fill="#fbbf24" stroke="#78350f" stroke-width="0.9"/>' +
+        '</g>' +
       '</g>' +
     '</g>' +
   '</svg>';
@@ -2374,6 +2346,8 @@ function deployTroopAt(type, x, y) {
     cooldown: st.cooldown,
     cdTimer: 0,
     el: el,
+    hpBarEl: el.querySelector('.t-hp-bar'),
+    aimEl: el.querySelector('.t-aim-group'),
     dead: false,
     flankDir: (battle.troops.length % 2 === 0) ? 1 : -1
   });
@@ -2410,7 +2384,7 @@ function spawnSpark(x, y) {
   sp.style.left = x + 'px';
   sp.style.top = y + 'px';
   mapEl.appendChild(sp);
-  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 280);
+  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 220);
 }
 
 function spawnDmgText(x, y, val, isNcGain) {
@@ -2420,9 +2394,9 @@ function spawnDmgText(x, y, val, isNcGain) {
   d.className = 'dmg-text' + (isNcGain ? ' nc-gain' : '');
   d.textContent = isNcGain ? ('+' + val + ' NC') : ('-' + val);
   d.style.left = x + 'px';
-  d.style.top = (isNcGain ? (y - 46) : (y - 24)) + 'px';
+  d.style.top = (isNcGain ? (y - 42) : (y - 22)) + 'px';
   mapEl.appendChild(d);
-  setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 820);
+  setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 650);
 }
 
 function spawnExplosion(x, y) {
@@ -2433,16 +2407,14 @@ function spawnExplosion(x, y) {
   ex.style.left = x + 'px';
   ex.style.top = y + 'px';
   mapEl.appendChild(ex);
-  setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 520);
+  setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 380);
 }
 
 function collectVaultNCOnHit(b, dmgDealt) {
   if (!battle || b.type !== 'ncvault' || battle.totalLootNC <= 0 || battle.remainingLootNC <= 0) return;
   var ratio = Math.min(1, Math.max(0, dmgDealt / Math.max(1, b.maxHp)));
   var gain = Math.round(battle.totalLootNC * ratio);
-  if (b.hp <= 0) {
-    gain = battle.remainingLootNC;
-  }
+  if (b.hp <= 0) gain = battle.remainingLootNC;
   gain = Math.min(battle.remainingLootNC, Math.max(0, gain));
   if (gain > 0) {
     battle.remainingLootNC -= gain;
@@ -2459,13 +2431,39 @@ function onBuildingDestroyed(b) {
     battle.earnedNC += rest;
     spawnDmgText(b.x, b.y - 20, rest, true);
   }
-  spawnExplosion(b.x, b.y - 12);
-  var mapEl = document.getElementById('battle-map');
-  if (mapEl) {
-    var bEl = mapEl.querySelector('.building[data-idx="' + b.idx + '"]');
-    if (bEl) bEl.classList.add('destroyed');
-    if (b.type === 'wall' && battle) refreshAllWallSVGs(battle.buildings, mapEl);
+  spawnExplosion(b.x, b.y - 10);
+  if (b.el) b.el.classList.add('destroyed');
+  if (b.type === 'wall' && battle) {
+    var mapEl = document.getElementById('battle-map');
+    if (mapEl) refreshAllWallSVGs(battle.buildings, mapEl);
   }
+}
+
+function findBlockingWallOnSegment(x1, y1, x2, y2) {
+  var blockingWall = null;
+  var closestDist = Infinity;
+  var segDx = x2 - x1;
+  var segDy = y2 - y1;
+  var segLenSq = segDx * segDx + segDy * segDy;
+  if (segLenSq < 4) return null;
+
+  for (var w = 0; w < battle.buildings.length; w++) {
+    var wb = battle.buildings[w];
+    if (wb.destroyed || wb.type !== 'wall') continue;
+    var t = ((wb.x - x1) * segDx + (wb.y - y1) * segDy) / segLenSq;
+    if (t <= 0.05 || t >= 0.96) continue;
+    var projX = x1 + t * segDx;
+    var projY = y1 + t * segDy;
+    var perpDist = Math.hypot(wb.x - projX, wb.y - projY);
+    if (perpDist < 17) {
+      var distFromTroop = Math.hypot(wb.x - x1, wb.y - y1);
+      if (distFromTroop < closestDist) {
+        closestDist = distFromTroop;
+        blockingWall = wb;
+      }
+    }
+  }
+  return blockingWall;
 }
 
 function selectTroopTarget(tr) {
@@ -2492,37 +2490,11 @@ function selectTroopTarget(tr) {
       }
     }
   }
-  return bestPrimary || bestFallback;
-}
+  var mainTarget = bestPrimary || bestFallback;
+  if (!mainTarget) return null;
 
-function getMoveVectorWithWallAvoidance(tr, target) {
-  var dx = target.x - tr.x;
-  var dy = target.y - tr.y;
-  var dist = Math.hypot(dx, dy) || 1;
-  var vx = dx / dist;
-  var vy = dy / dist;
-
-  for (var w = 0; w < battle.buildings.length; w++) {
-    var wb = battle.buildings[w];
-    if (wb.destroyed || wb.type !== 'wall') continue;
-    var wdx = wb.x - tr.x;
-    var wdy = wb.y - tr.y;
-    var wDist = Math.hypot(wdx, wdy);
-    if (wDist < 30) {
-      var dot = (wdx * vx + wdy * vy) / Math.max(1, wDist);
-      if (dot > 0.35) {
-        var perpX = -vy * tr.flankDir;
-        var perpY = vx * tr.flankDir;
-        vx = vx * 0.45 + perpX * 0.85;
-        vy = vy * 0.45 + perpY * 0.85;
-        var nLen = Math.hypot(vx, vy) || 1;
-        vx /= nLen;
-        vy /= nLen;
-        break;
-      }
-    }
-  }
-  return { vx: vx, vy: vy };
+  var wallBlocker = findBlockingWallOnSegment(tr.x, tr.y, mainTarget.x, mainTarget.y);
+  return wallBlocker || mainTarget;
 }
 
 function battleTick() {
@@ -2532,49 +2504,57 @@ function battleTick() {
     battle.timeLeft = Math.max(0, battle.timeLeft - 1);
   }
 
-  var mapEl = document.getElementById('battle-map');
-
   for (var i = 0; i < battle.troops.length; i++) {
     var tr = battle.troops[i];
     if (tr.dead) continue;
     if (tr.cdTimer > 0) tr.cdTimer = Math.max(0, tr.cdTimer - 0.1);
 
     var target = selectTroopTarget(tr);
-    if (!target) continue;
+    if (!target) {
+      tr.el.classList.remove('attacking');
+      continue;
+    }
 
-    var bestDist = Math.hypot(target.x - tr.x, target.y - tr.y);
+    var dx = target.x - tr.x;
+    var dy = target.y - tr.y;
+    var dist = Math.hypot(dx, dy) || 1;
+    var aimDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+    if (tr.aimEl) {
+      tr.aimEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
+    }
 
-    if (bestDist <= tr.range) {
+    var reach = (target.type === 'wall') ? Math.max(tr.range, 26) : tr.range;
+    if (dist <= reach) {
       tr.el.classList.add('attacking');
       if (tr.cdTimer <= 0) {
         tr.cdTimer = tr.cooldown;
         var prevHp = target.hp;
         target.hp -= tr.dmg;
         var actualDmg = Math.max(0, Math.min(prevHp, tr.dmg));
-        spawnSpark(target.x, target.y - 14);
-        spawnDmgText(target.x, target.y - 14, tr.dmg, false);
+        var hitX = tr.x + (dx / dist) * Math.min(dist, 22);
+        var hitY = tr.y + (dy / dist) * Math.min(dist, 22);
+        spawnSpark(hitX, hitY - 6);
+        spawnDmgText(target.x, target.y - 12, tr.dmg, false);
         if (target.type === 'ncvault') {
           collectVaultNCOnHit(target, actualDmg);
         }
-        if (mapEl) {
-          var bEl = mapEl.querySelector('.building[data-idx="' + target.idx + '"]');
-          if (bEl) {
-            var hpBar = bEl.querySelector('.b-hp');
-            if (hpBar) hpBar.style.setProperty('--hp', Math.max(0, (target.hp / target.maxHp) * 100) + '%');
-            bEl.classList.remove('hit');
-            void bEl.offsetWidth;
-            bEl.classList.add('hit');
-          }
+        if (target.hpBarEl) {
+          target.hpBarEl.style.setProperty('--hp', Math.max(0, (target.hp / target.maxHp) * 100) + '%');
+        }
+        if (target.el) {
+          target.el.classList.remove('hit');
+          void target.el.offsetWidth;
+          target.el.classList.add('hit');
         }
         if (target.hp <= 0) onBuildingDestroyed(target);
       }
     } else {
       tr.el.classList.remove('attacking');
-      var mv = getMoveVectorWithWallAvoidance(tr, target);
-      tr.x += mv.vx * tr.speed * 2.25;
-      tr.y += mv.vy * tr.speed * 2.25;
-      tr.el.style.left = tr.x + 'px';
-      tr.el.style.top = tr.y + 'px';
+      var step = tr.speed * 2.3;
+      tr.x += (dx / dist) * step;
+      tr.y += (dy / dist) * step;
+      tr.el.style.left = tr.x.toFixed(1) + 'px';
+      tr.el.style.top = tr.y.toFixed(1) + 'px';
       tr.el.style.zIndex = Math.round(20 + tr.y / 40);
     }
   }
@@ -2596,22 +2576,20 @@ function battleTick() {
     }
 
     if (nearTroop) {
-      var aimDeg = Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) * 180 / Math.PI;
-      if (mapEl) {
-        var rotEl = mapEl.querySelector('.building[data-idx="' + defB.idx + '"] .shahi-rotator');
-        if (rotEl) rotEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
-      }
+      var shAim = Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) * 180 / Math.PI;
+      if (defB.rotatorEl) defB.rotatorEl.style.transform = 'rotate(' + shAim.toFixed(1) + 'deg)';
       if (defB.cooldown <= 0) {
         defB.cooldown = 1.45;
         spawnExplosion(nearTroop.x, nearTroop.y);
         nearTroop.hp -= shDmg;
-        var thpEl = nearTroop.el.querySelector('.t-hp-bar');
-        if (thpEl) thpEl.style.setProperty('--thp', Math.max(0, (nearTroop.hp / nearTroop.maxHp) * 100) + '%');
+        if (nearTroop.hpBarEl) {
+          nearTroop.hpBarEl.style.setProperty('--thp', Math.max(0, (nearTroop.hp / nearTroop.maxHp) * 100) + '%');
+        }
         if (nearTroop.hp <= 0 && !nearTroop.dead) {
           nearTroop.dead = true;
           nearTroop.el.classList.add('dying');
           (function(deadEl) {
-            setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 620);
+            setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 380);
           })(nearTroop.el);
         }
       }
@@ -2643,22 +2621,33 @@ function battleTick() {
 
 function updateBattleHUD() {
   if (!battle) return;
-  var lootEl = document.getElementById('loot-nc');
-  var timerEl = document.getElementById('timer-val');
-  var descEl = document.getElementById('destroyed-count');
-  if (lootEl) lootEl.textContent = battle.remainingLootNC;
-  if (timerEl) {
-    var mins = Math.floor(battle.timeLeft / 60);
-    var secs = battle.timeLeft % 60;
-    timerEl.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
-    timerEl.classList.toggle('warn', battle.timeLeft <= 20);
+  if (battle.remainingLootNC !== battle.lastEarnedNC) {
+    battle.lastEarnedNC = battle.remainingLootNC;
+    var lootEl = document.getElementById('loot-nc');
+    if (lootEl) lootEl.textContent = battle.remainingLootNC;
+  }
+  if (battle.timeLeft !== battle.lastTimeLeft) {
+    battle.lastTimeLeft = battle.timeLeft;
+    var timerEl = document.getElementById('timer-val');
+    if (timerEl) {
+      var mins = Math.floor(battle.timeLeft / 60);
+      var secs = battle.timeLeft % 60;
+      timerEl.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs;
+      timerEl.classList.toggle('warn', battle.timeLeft <= 20);
+    }
   }
   var dCnt = battle.buildings.filter(function(b) { return b.destroyed; }).length;
-  if (descEl) descEl.textContent = dCnt + '/' + battle.buildings.length;
-
-  for (var s = 1; s <= 3; s++) {
-    var stEl = document.getElementById('star-' + s);
-    if (stEl) stEl.classList.toggle('earned', s <= battle.stars);
+  if (dCnt !== battle.lastDestroyedCount) {
+    battle.lastDestroyedCount = dCnt;
+    var descEl = document.getElementById('destroyed-count');
+    if (descEl) descEl.textContent = dCnt + '/' + battle.buildings.length;
+  }
+  if (battle.stars !== battle.lastStars) {
+    battle.lastStars = battle.stars;
+    for (var s = 1; s <= 3; s++) {
+      var stEl = document.getElementById('star-' + s);
+      if (stEl) stEl.classList.toggle('earned', s <= battle.stars);
+    }
   }
 }
 
