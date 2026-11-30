@@ -2598,7 +2598,7 @@ function showEnemyInSearch(enemy) {
   if (infoEl) infoEl.textContent = '🏆 ' + enemy.trophies + ' • Seviye ' + vLvl + ' • ' + bCount + ' Yapı';
 
   var lootNC = getEnemyLootNC(enemy.nc);
-  if (lootEl) lootEl.textContent = '🪙 ' + lootNC + ' NC (Kasa • %10)';
+  if (lootEl) lootEl.textContent = '🪙 ' + lootNC + ' NC';
 
   var hasShield = (enemy.shieldMin || 0) > 0;
   var isBusy = !!enemy.raidLocked;
