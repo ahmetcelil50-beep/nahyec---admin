@@ -2220,7 +2220,9 @@ function startAttackMode() {
     lastDestroyedCount: -1,
     lastEarnedNC: -1,
     lastStars: -1,
-    lastTimeLeft: -1
+    lastTimeLeft: -1,
+    navGrid: null,
+    navDirty: true
   };
 
   showScreen('screen-battle');
@@ -2349,7 +2351,10 @@ function deployTroopAt(type, x, y) {
     hpBarEl: el.querySelector('.t-hp-bar'),
     aimEl: el.querySelector('.t-aim-group'),
     dead: false,
-    flankDir: (battle.troops.length % 2 === 0) ? 1 : -1
+    flankDir: (battle.troops.length % 2 === 0) ? 1 : -1,
+    waypoints: [],
+    pathTargetId: -1,
+    pathAge: 999
   });
 
   var cntEl = document.getElementById('cnt-' + type);
@@ -2433,37 +2438,190 @@ function onBuildingDestroyed(b) {
   }
   spawnExplosion(b.x, b.y - 10);
   if (b.el) b.el.classList.add('destroyed');
+  if (battle) battle.navDirty = true;
   if (b.type === 'wall' && battle) {
     var mapEl = document.getElementById('battle-map');
     if (mapEl) refreshAllWallSVGs(battle.buildings, mapEl);
   }
 }
 
-function findBlockingWallOnSegment(x1, y1, x2, y2) {
-  var blockingWall = null;
-  var closestDist = Infinity;
-  var segDx = x2 - x1;
-  var segDy = y2 - y1;
-  var segLenSq = segDx * segDx + segDy * segDy;
-  if (segLenSq < 4) return null;
+function getNavGrid() {
+  if (!battle) return null;
+  if (!battle.navDirty && battle.navGrid) return battle.navGrid;
 
-  for (var w = 0; w < battle.buildings.length; w++) {
-    var wb = battle.buildings[w];
-    if (wb.destroyed || wb.type !== 'wall') continue;
-    var t = ((wb.x - x1) * segDx + (wb.y - y1) * segDy) / segLenSq;
-    if (t <= 0.05 || t >= 0.96) continue;
-    var projX = x1 + t * segDx;
-    var projY = y1 + t * segDy;
-    var perpDist = Math.hypot(wb.x - projX, wb.y - projY);
-    if (perpDist < 17) {
-      var distFromTroop = Math.hypot(wb.x - x1, wb.y - y1);
-      if (distFromTroop < closestDist) {
-        closestDist = distFromTroop;
-        blockingWall = wb;
+  var cols = GRID_MAX - GRID_MIN + 1;
+  var rows = GRID_MAX - GRID_MIN + 1;
+  var wallMap = new Map();
+  var blockedMap = new Map();
+
+  for (var i = 0; i < battle.buildings.length; i++) {
+    var b = battle.buildings[i];
+    if (b.destroyed) continue;
+    var a = worldToAnchor(b.x, b.y, b.type);
+    var keys = getOccupiedKeys(a.gx, a.gy, b.type);
+    if (!keys) continue;
+    for (var k = 0; k < keys.length; k++) {
+      if (b.type === 'wall') {
+        wallMap.set(keys[k], b);
+      } else {
+        blockedMap.set(keys[k], b);
       }
     }
   }
-  return blockingWall;
+
+  battle.navGrid = {
+    cols: cols,
+    rows: rows,
+    wallMap: wallMap,
+    blockedMap: blockedMap
+  };
+  battle.navDirty = false;
+  return battle.navGrid;
+}
+
+function toGridIdx(gx, gy) {
+  return {
+    cx: Math.max(0, Math.min(GRID_MAX - GRID_MIN, gx - GRID_MIN)),
+    cy: Math.max(0, Math.min(GRID_MAX - GRID_MIN, gy - GRID_MIN))
+  };
+}
+
+function fromGridIdx(cx, cy) {
+  var gx = cx + GRID_MIN;
+  var gy = cy + GRID_MIN;
+  return {
+    x: MAP_W / 2 + (gx + 0.5) * TILE_SIZE,
+    y: MAP_H / 2 + (gy + 0.5) * TILE_SIZE,
+    gx: gx,
+    gy: gy
+  };
+}
+
+function computeSmartPath(tr, goalBuilding) {
+  var grid = getNavGrid();
+  if (!grid) return null;
+
+  var startTile = worldToTile(tr.x, tr.y);
+  var goalTile = worldToTile(goalBuilding.x, goalBuilding.y);
+  var s = toGridIdx(startTile.gx, startTile.gy);
+  var g = toGridIdx(goalTile.gx, goalTile.gy);
+  var cols = grid.cols;
+  var rows = grid.rows;
+  var totalCells = cols * rows;
+
+  var costSoFar = new Float32Array(totalCells);
+  costSoFar.fill(Infinity);
+  var cameFrom = new Int32Array(totalCells);
+  cameFrom.fill(-1);
+  var visited = new Uint8Array(totalCells);
+
+  var startIdx = s.cy * cols + s.cx;
+  var goalIdx = g.cy * cols + g.cx;
+  costSoFar[startIdx] = 0;
+
+  var queue = [startIdx];
+  var dirs = [
+    { dx: 1, dy: 0, w: 1 },
+    { dx: -1, dy: 0, w: 1 },
+    { dx: 0, dy: 1, w: 1 },
+    { dx: 0, dy: -1, w: 1 },
+    { dx: 1, dy: 1, w: 1.42 },
+    { dx: 1, dy: -1, w: 1.42 },
+    { dx: -1, dy: 1, w: 1.42 },
+    { dx: -1, dy: -1, w: 1.42 }
+  ];
+
+  var bestGoalIdx = startIdx;
+  var bestGoalDist = Math.hypot(g.cx - s.cx, g.cy - s.cy);
+  var maxDetourCost = bestGoalDist * 3.1 + 14;
+
+  while (queue.length > 0) {
+    queue.sort(function(a, b) { return costSoFar[a] - costSoFar[b]; });
+    var curr = queue.shift();
+    if (visited[curr]) continue;
+    visited[curr] = 1;
+
+    var cx = curr % cols;
+    var cy = (curr - cx) / cols;
+    var distToGoal = Math.hypot(g.cx - cx, g.cy - cy);
+    if (distToGoal < bestGoalDist) {
+      bestGoalDist = distToGoal;
+      bestGoalIdx = curr;
+    }
+
+    if (curr === goalIdx || distToGoal <= 1.5) {
+      bestGoalIdx = curr;
+      break;
+    }
+
+    if (costSoFar[curr] > maxDetourCost) continue;
+
+    for (var d = 0; d < dirs.length; d++) {
+      var nx = cx + dirs[d].dx;
+      var ny = cy + dirs[d].dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+
+      if (dirs[d].dx !== 0 && dirs[d].dy !== 0) {
+        var k1 = (cx + dirs[d].dx + GRID_MIN) + ',' + (cy + GRID_MIN);
+        var k2 = (cx + GRID_MIN) + ',' + (cy + dirs[d].dy + GRID_MIN);
+        if (grid.blockedMap.has(k1) || grid.blockedMap.has(k2)) continue;
+      }
+
+      var nIdx = ny * cols + nx;
+      if (visited[nIdx]) continue;
+
+      var nKey = (nx + GRID_MIN) + ',' + (ny + GRID_MIN);
+      var stepCost = dirs[d].w;
+
+      if (grid.blockedMap.has(nKey) && nIdx !== goalIdx) {
+        stepCost += 26;
+      } else if (grid.wallMap.has(nKey)) {
+        var wObj = grid.wallMap.get(nKey);
+        var wallBreakPenalty = 5.2 + (wObj.hp / 220);
+        stepCost += wallBreakPenalty;
+      }
+
+      var newCost = costSoFar[curr] + stepCost;
+      if (newCost < costSoFar[nIdx]) {
+        costSoFar[nIdx] = newCost;
+        cameFrom[nIdx] = curr;
+        queue.push(nIdx);
+      }
+    }
+  }
+
+  var trace = [];
+  var cur = bestGoalIdx;
+  var safety = 0;
+  while (cur !== -1 && cur !== startIdx && safety < totalCells) {
+    trace.push(cur);
+    cur = cameFrom[cur];
+    safety++;
+  }
+  trace.reverse();
+
+  var waypoints = [];
+  var firstWallToBreak = null;
+
+  for (var t = 0; t < trace.length; t++) {
+    var cellIdx = trace[t];
+    var tx = cellIdx % cols;
+    var ty = (cellIdx - tx) / cols;
+    var tKey = (tx + GRID_MIN) + ',' + (ty + GRID_MIN);
+    var wp = fromGridIdx(tx, ty);
+
+    if (grid.wallMap.has(tKey) && !firstWallToBreak) {
+      firstWallToBreak = grid.wallMap.get(tKey);
+      waypoints.push({ x: wp.x, y: wp.y, wall: firstWallToBreak });
+      break;
+    }
+    waypoints.push({ x: wp.x, y: wp.y, wall: null });
+  }
+
+  return {
+    waypoints: waypoints,
+    blockingWall: firstWallToBreak
+  };
 }
 
 function selectTroopTarget(tr) {
@@ -2493,8 +2651,44 @@ function selectTroopTarget(tr) {
   var mainTarget = bestPrimary || bestFallback;
   if (!mainTarget) return null;
 
-  var wallBlocker = findBlockingWallOnSegment(tr.x, tr.y, mainTarget.x, mainTarget.y);
-  return wallBlocker || mainTarget;
+  tr.pathAge = (tr.pathAge || 0) + 1;
+  if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 4 || !tr.waypoints || tr.waypoints.length === 0) {
+    var plan = computeSmartPath(tr, mainTarget);
+    tr.pathTargetId = mainTarget.idx;
+    tr.pathAge = 0;
+    tr.waypoints = (plan && plan.waypoints) ? plan.waypoints : [];
+  }
+
+  if (tr.waypoints && tr.waypoints.length > 0) {
+    var nextWp = tr.waypoints[0];
+    if (nextWp.wall && !nextWp.wall.destroyed) {
+      return {
+        aimTarget: nextWp.wall,
+        moveX: nextWp.wall.x,
+        moveY: nextWp.wall.y,
+        isWall: true
+      };
+    }
+    if (Math.hypot(nextWp.x - tr.x, nextWp.y - tr.y) < 12) {
+      tr.waypoints.shift();
+      if (tr.waypoints.length > 0) nextWp = tr.waypoints[0];
+    }
+    if (nextWp) {
+      return {
+        aimTarget: mainTarget,
+        moveX: nextWp.x,
+        moveY: nextWp.y,
+        isWall: false
+      };
+    }
+  }
+
+  return {
+    aimTarget: mainTarget,
+    moveX: mainTarget.x,
+    moveY: mainTarget.y,
+    isWall: false
+  };
 }
 
 function battleTick() {
@@ -2509,50 +2703,54 @@ function battleTick() {
     if (tr.dead) continue;
     if (tr.cdTimer > 0) tr.cdTimer = Math.max(0, tr.cdTimer - 0.1);
 
-    var target = selectTroopTarget(tr);
-    if (!target) {
+    var navInfo = selectTroopTarget(tr);
+    if (!navInfo || !navInfo.aimTarget) {
       tr.el.classList.remove('attacking');
       continue;
     }
 
-    var dx = target.x - tr.x;
-    var dy = target.y - tr.y;
-    var dist = Math.hypot(dx, dy) || 1;
-    var aimDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+    var aimTarget = navInfo.aimTarget;
+    var adx = aimTarget.x - tr.x;
+    var ady = aimTarget.y - tr.y;
+    var aimDist = Math.hypot(adx, ady) || 1;
+    var aimDeg = Math.atan2(ady, adx) * 180 / Math.PI;
     if (tr.aimEl) {
       tr.aimEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
     }
 
-    var reach = (target.type === 'wall') ? Math.max(tr.range, 26) : tr.range;
-    if (dist <= reach) {
+    var reach = navInfo.isWall ? Math.max(tr.range, 28) : tr.range;
+    if (aimDist <= reach) {
       tr.el.classList.add('attacking');
       if (tr.cdTimer <= 0) {
         tr.cdTimer = tr.cooldown;
-        var prevHp = target.hp;
-        target.hp -= tr.dmg;
+        var prevHp = aimTarget.hp;
+        aimTarget.hp -= tr.dmg;
         var actualDmg = Math.max(0, Math.min(prevHp, tr.dmg));
-        var hitX = tr.x + (dx / dist) * Math.min(dist, 22);
-        var hitY = tr.y + (dy / dist) * Math.min(dist, 22);
+        var hitX = tr.x + (adx / aimDist) * Math.min(aimDist, 22);
+        var hitY = tr.y + (ady / aimDist) * Math.min(aimDist, 22);
         spawnSpark(hitX, hitY - 6);
-        spawnDmgText(target.x, target.y - 12, tr.dmg, false);
-        if (target.type === 'ncvault') {
-          collectVaultNCOnHit(target, actualDmg);
+        spawnDmgText(aimTarget.x, aimTarget.y - 12, tr.dmg, false);
+        if (aimTarget.type === 'ncvault') {
+          collectVaultNCOnHit(aimTarget, actualDmg);
         }
-        if (target.hpBarEl) {
-          target.hpBarEl.style.setProperty('--hp', Math.max(0, (target.hp / target.maxHp) * 100) + '%');
+        if (aimTarget.hpBarEl) {
+          aimTarget.hpBarEl.style.setProperty('--hp', Math.max(0, (aimTarget.hp / aimTarget.maxHp) * 100) + '%');
         }
-        if (target.el) {
-          target.el.classList.remove('hit');
-          void target.el.offsetWidth;
-          target.el.classList.add('hit');
+        if (aimTarget.el) {
+          aimTarget.el.classList.remove('hit');
+          void aimTarget.el.offsetWidth;
+          aimTarget.el.classList.add('hit');
         }
-        if (target.hp <= 0) onBuildingDestroyed(target);
+        if (aimTarget.hp <= 0) onBuildingDestroyed(aimTarget);
       }
     } else {
       tr.el.classList.remove('attacking');
-      var step = tr.speed * 2.3;
-      tr.x += (dx / dist) * step;
-      tr.y += (dy / dist) * step;
+      var mdx = navInfo.moveX - tr.x;
+      var mdy = navInfo.moveY - tr.y;
+      var mDist = Math.hypot(mdx, mdy) || 1;
+      var step = Math.min(mDist, tr.speed * 2.3);
+      tr.x += (mdx / mDist) * step;
+      tr.y += (mdy / mDist) * step;
       tr.el.style.left = tr.x.toFixed(1) + 'px';
       tr.el.style.top = tr.y.toFixed(1) + 'px';
       tr.el.style.zIndex = Math.round(20 + tr.y / 40);
