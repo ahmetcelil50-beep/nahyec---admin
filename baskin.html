@@ -6,39 +6,28 @@
 <title>Nahyec - İmparatorluk Savunma & Baskın</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap');
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #16301b; user-select: none; touch-action: none; color: #fff; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta+Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #1d3b18; user-select: none; touch-action: none; color: #fff; }
 
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; overflow: hidden; z-index: 100; }
 .screen.active { display: flex; }
 
-.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; }
+.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; contain: strict; }
 .map {
   position: absolute; left: 50%; top: 50%; width: 1800px; height: 1350px;
   transform: translate3d(-50%, -50%, 0) translate3d(0px, 0px, 0) scale(1);
   transform-origin: center center;
-  background:
-    radial-gradient(ellipse 72% 60% at 50% 52%, rgba(178, 224, 98, 0.54) 0%, rgba(132, 190, 62, 0.35) 48%, rgba(56, 122, 46, 0.68) 78%, rgba(22, 62, 28, 0.96) 100%),
-    radial-gradient(circle at 38% 38%, rgba(206, 240, 122, 0.25) 0%, transparent 36%),
-    radial-gradient(circle at 64% 62%, rgba(74, 144, 44, 0.28) 0%, transparent 42%),
-    linear-gradient(175deg, #8ec84e 0%, #74b238 52%, #4d8620 100%);
+  will-change: transform;
+  background: linear-gradient(180deg, #87c442 0%, #6ba82e 55%, #4b7f1c 100%);
   overflow: hidden;
 }
 .map::before {
   content: ''; position: absolute; left: 50%; top: 50%;
   width: 1348px; height: 1024px; transform: translate3d(-50%, -50%, 0);
-  border-radius: 36px;
-  background:
-    radial-gradient(ellipse at 50% 50%, rgba(190, 232, 108, 0.28) 0%, rgba(124, 184, 58, 0.15) 64%, rgba(52, 112, 36, 0.36) 100%);
-  box-shadow:
-    inset 0 0 46px rgba(34, 82, 22, 0.38),
-    0 0 0 10px rgba(82, 142, 42, 0.22),
-    0 16px 38px rgba(14, 38, 16, 0.45);
+  border-radius: 32px;
+  background: rgba(166, 218, 86, 0.22);
+  border: 6px solid rgba(112, 168, 52, 0.35);
   pointer-events: none;
-}
-.map::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 24, 12, 0.55) 100%);
 }
 
 .coc-grid-layer {
@@ -99,10 +88,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   position: absolute; border-radius: 50%; transform: translate3d(-50%, -50%, 0) scaleY(0.82);
   pointer-events: none; z-index: 12;
   border: 2.5px dashed rgba(255,213,79,0.9);
-  background: radial-gradient(circle, rgba(255,152,0,0.14) 0%, rgba(255,87,34,0.06) 72%, rgba(255,213,79,0.22) 100%);
-  animation: ringPulse 2.2s ease-in-out infinite;
+  background: rgba(255,152,0,0.12);
 }
-@keyframes ringPulse { 0%, 100% { transform: translate3d(-50%, -50%, 0) scaleY(0.82) scale(1); } 50% { transform: translate3d(-50%, -50%, 0) scaleY(0.82) scale(1.015); } }
 
 .building {
   position: absolute;
@@ -139,7 +126,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   border-radius: 11px;
   background: linear-gradient(180deg, rgba(24, 15, 7, 0.97), rgba(8, 5, 2, 0.99));
   border: 2px solid #ffcc00;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.82);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
   pointer-events: auto;
   white-space: nowrap;
 }
@@ -174,8 +161,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .coc-editor-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
   display: none; flex-direction: column; gap: 7px; padding: 8px 10px 10px;
-  background: linear-gradient(180deg, rgba(16,12,8,0.95), rgba(6,4,2,0.99));
-  border-top: 2px solid rgba(255,204,0,0.55); box-shadow: 0 -8px 28px rgba(0,0,0,0.85);
+  background: linear-gradient(180deg, rgba(16,12,8,0.96), rgba(6,4,2,0.99));
+  border-top: 2px solid rgba(255,204,0,0.55); box-shadow: 0 -6px 20px rgba(0,0,0,0.75);
 }
 .coc-editor-dock.active { display: flex; }
 .coc-editor-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
@@ -195,7 +182,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
   position: relative; transition: transform 0.12s, border-color 0.12s;
 }
-.coc-stash-card.selected { border-color: #00e676; background: linear-gradient(180deg, #1f4e2d, #112d19); transform: translateY(-2px); box-shadow: 0 0 14px rgba(0,230,118,0.45); }
+.coc-stash-card.selected { border-color: #00e676; background: linear-gradient(180deg, #1f4e2d, #112d19); transform: translateY(-2px); box-shadow: 0 0 12px rgba(0,230,118,0.4); }
 .coc-stash-card.empty { opacity: 0.45; }
 .coc-stash-card .sc-ic { font-size: 20px; line-height: 1.1; }
 .coc-stash-card .sc-nm { font-size: 9.5px; font-weight: 900; white-space: nowrap; }
@@ -263,20 +250,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   background: radial-gradient(circle, #ffffff 0%, #fff176 35%, #ff9100 68%, transparent 100%);
   border-radius: 50%;
   animation: sparkPop 0.26s ease-out forwards;
-}
-.spark-ray {
-  position: absolute;
-  width: 12px;
-  height: 3.5px;
-  border-radius: 3px;
-  pointer-events: none;
-  z-index: 71;
-  background: linear-gradient(90deg, #ffffff, #ffd54f, #ff5722);
-  animation: sparkRayAnim 0.24s ease-out forwards;
-}
-@keyframes sparkRayAnim {
-  0% { opacity: 1; transform: translate3d(-50%, -50%, 0) rotate(var(--ang, 0deg)) scale(0.5); }
-  100% { opacity: 0; transform: translate3d(calc(-50% + var(--tx, 10px)), calc(-50% + var(--ty, -10px)), 0) rotate(var(--ang, 0deg)) scale(1.25); }
 }
 @keyframes sparkPop { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.45); } 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.75); } }
 .dmg-text {
@@ -913,14 +886,14 @@ function confirmRemoveShield() {
 function clampCamera(mode) {
   var c = cameras[mode];
   if (!c) return;
-  c.scale = Math.max(0.5, Math.min(2.2, c.scale));
+  c.scale = Math.max(0.65, Math.min(1.75, c.scale));
   var vp = document.getElementById(mode + '-viewport');
   var vw = vp ? vp.clientWidth : window.innerWidth;
   var vh = vp ? vp.clientHeight : window.innerHeight;
   var scaledW = MAP_W * c.scale;
   var scaledH = MAP_H * c.scale;
-  var maxPanX = Math.max(120, (scaledW - vw) * 0.5 + 140);
-  var maxPanY = Math.max(120, (scaledH - vh) * 0.5 + 140);
+  var maxPanX = Math.max(100, (scaledW - vw) * 0.5 + 90);
+  var maxPanY = Math.max(100, (scaledH - vh) * 0.5 + 90);
   c.x = Math.max(-maxPanX, Math.min(maxPanX, c.x));
   c.y = Math.max(-maxPanY, Math.min(maxPanY, c.y));
 }
@@ -933,7 +906,7 @@ function applyCamera(mode) {
   if (!c.raf) {
     c.raf = requestAnimationFrame(function() {
       c.raf = 0;
-      mapEl.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' + c.x.toFixed(1) + 'px, ' + c.y.toFixed(1) + 'px, 0) scale(' + c.scale.toFixed(3) + ')';
+      mapEl.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' + Math.round(c.x) + 'px, ' + Math.round(c.y) + 'px, 0) scale(' + c.scale.toFixed(2) + ')';
       var lbl = document.getElementById(mode + '-zoom-lbl');
       if (lbl) lbl.textContent = Math.round(c.scale * 100) + '%';
     });
@@ -1053,13 +1026,18 @@ function setupMapPanZoom(mode) {
     if (pointers.size >= 2) {
       var dist = getPinchDist();
       if (dist && lastPinchDist && lastPinchDist > 10) {
-        c.scale = (c.scale || 1) * (dist / lastPinchDist);
-        applyCamera(mode);
+        var ratio = dist / lastPinchDist;
+        if (Math.abs(ratio - 1) >= 0.015) {
+          c.scale = (c.scale || 1) * ratio;
+          applyCamera(mode);
+          lastPinchDist = dist;
+        }
+      } else if (dist) {
+        lastPinchDist = dist;
       }
-      lastPinchDist = dist;
     } else if (pointers.size === 1 && lastPan) {
-      c.x = (c.x || 0) + (e.clientX - lastPan.x);
-      c.y = (c.y || 0) + (e.clientY - lastPan.y);
+      c.x = (c.x || 0) + dx;
+      c.y = (c.y || 0) + dy;
       lastPan = { x: e.clientX, y: e.clientY };
       applyCamera(mode);
     }
@@ -3553,7 +3531,7 @@ function battleLoop(now) {
           collectVaultNCOnHit(aimTarget, actualDmg);
         }
         if (aimTarget.hpBarEl) {
-          aimTarget.hpBarEl.style.setProperty('--hp', Math.max(0, (aimTarget.hp / aimTarget.maxHp) * 100) + '%');
+          aimTarget.hpBarEl.style.setProperty('--thp', Math.max(0, (aimTarget.hp / aimTarget.maxHp) * 100) + '%');
         }
         if (aimTarget.el) {
           aimTarget.el.classList.remove('hit');
@@ -3579,7 +3557,7 @@ function battleLoop(now) {
           spawnSpark(blockingWall.x, blockingWall.y - 6);
           spawnDmgText(blockingWall.x, blockingWall.y - 12, tr.dmg);
           if (blockingWall.hpBarEl) {
-            blockingWall.hpBarEl.style.setProperty('--hp', Math.max(0, (blockingWall.hp / blockingWall.maxHp) * 100) + '%');
+            blockingWall.hpBarEl.style.setProperty('--thp', Math.max(0, (blockingWall.hp / blockingWall.maxHp) * 100) + '%');
           }
           if (blockingWall.hp <= 0) onBuildingDestroyed(blockingWall);
         }
