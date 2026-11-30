@@ -124,8 +124,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .building .b-hp.visible { display: block; }
 .building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.12s linear; }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
-.building .b-level { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.92); color: #ffcc00; font-size: 8px; font-weight: 900; padding: 0.5px 4px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 5; }
-.building.wall-passable .b-level { font-size: 5px; padding: 0px 2px; bottom: -2px; border-radius: 2px; }
+.building .b-level { display: none; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.94); color: #ffcc00; font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 15; }
+.building .b-level.show-on-tap { display: block; }
 .building.hit { animation: bShake 0.2s; }
 @keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 30% { transform: translate(-50%, -50%) rotate(-2.5deg) translateX(-2px); } 70% { transform: translate(-50%, -50%) rotate(2.5deg) translateX(2px); } }
 .building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
@@ -1900,7 +1900,7 @@ function drawVillage(mapEl, buildings, options) {
       inner.insertAdjacentHTML('beforeend', getBuildingSVG(b.type, b.level || 1, nb));
 
       var lvlTag = document.createElement('div');
-      lvlTag.className = 'b-level';
+      lvlTag.className = 'b-level' + (interactive && activePopoverIdx === idx ? ' show-on-tap' : '');
       lvlTag.textContent = 'Lv.' + (b.level || 1);
       inner.appendChild(lvlTag);
 
@@ -1913,6 +1913,7 @@ function drawVillage(mapEl, buildings, options) {
           if (vp && vp._wasPanning && vp._wasPanning()) return;
           if (editMode && isHome) {
             activeRingIdx = (activeRingIdx === idx) ? null : idx;
+            activePopoverIdx = (activePopoverIdx === idx) ? null : idx;
             renderRangeRings(mapEl, buildings, activeRingIdx);
             drawVillage(mapEl, buildings, options);
             return;
