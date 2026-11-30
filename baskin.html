@@ -730,25 +730,25 @@ var TILE_SIZE = 24;
 var GRID_MIN = -26;
 var GRID_MAX = 25;
 
-var ISLAND_CLIFF_PATH = 'M250,628 C242,472 348,320 522,256 C690,196 892,199 1088,213 C1288,227 1482,304 1552,458 C1612,592 1575,775 1528,920 C1482,1062 1342,1150 1158,1166 C962,1183 776,1156 582,1134 C398,1112 262,1012 242,848 C230,762 257,695 250,628 Z';
-var ISLAND_SAND_PATH = 'M262,616 C255,466 358,318 528,256 C694,198 892,201 1084,215 C1278,229 1468,304 1536,452 C1594,580 1558,758 1512,898 C1468,1034 1332,1118 1152,1134 C962,1150 778,1124 588,1102 C410,1082 276,986 256,826 C245,744 269,680 262,616 Z';
-var ISLAND_GRASS_PATH = 'M286,612 C280,472 376,334 540,276 C698,220 888,223 1072,237 C1256,251 1438,322 1502,462 C1556,580 1522,748 1478,880 C1436,1006 1308,1084 1136,1100 C954,1115 778,1090 596,1070 C426,1050 300,960 282,808 C272,730 293,670 286,612 Z';
+var ISLAND_CLIFF_PATH = 'M170,635 C155,445 285,265 495,195 C695,128 915,132 1135,148 C1365,165 1575,258 1650,435 C1715,590 1675,805 1620,975 C1565,1140 1405,1235 1195,1252 C975,1270 765,1240 545,1215 C340,1190 185,1075 162,885 C148,785 178,710 170,635 Z';
+var ISLAND_SAND_PATH  = 'M185,622 C172,438 298,262 502,195 C698,132 915,135 1130,151 C1352,167 1558,258 1630,428 C1692,575 1654,785 1600,950 C1546,1108 1392,1198 1188,1215 C975,1232 768,1204 554,1179 C355,1155 202,1045 178,860 C165,765 192,695 185,622 Z';
+var ISLAND_GRASS_PATH = 'M215,618 C202,445 322,282 518,218 C705,158 912,161 1118,176 C1328,191 1525,278 1592,440 C1648,575 1612,772 1560,928 C1510,1075 1362,1158 1168,1175 C965,1192 768,1164 564,1140 C375,1118 232,1012 210,838 C198,748 222,682 215,618 Z';
 
 var DEFAULT_TREES = [
-  { id: 't1',  x: 355,  y: 425,  s: 66, v: 0 },
-  { id: 't2',  x: 455,  y: 335,  s: 60, v: 1 },
-  { id: 't3',  x: 615,  y: 315,  s: 64, v: 0 },
-  { id: 't4',  x: 1195, y: 315,  s: 62, v: 1 },
-  { id: 't5',  x: 1365, y: 345,  s: 66, v: 0 },
-  { id: 't6',  x: 1455, y: 450,  s: 68, v: 1 },
-  { id: 't7',  x: 1475, y: 635,  s: 64, v: 0 },
-  { id: 't8',  x: 1465, y: 825,  s: 66, v: 1 },
-  { id: 't9',  x: 1435, y: 985,  s: 68, v: 0 },
-  { id: 't10', x: 1320, y: 1055, s: 62, v: 1 },
-  { id: 't11', x: 475,  y: 1045, s: 64, v: 1 },
-  { id: 't12', x: 365,  y: 955,  s: 68, v: 0 },
-  { id: 't13', x: 330,  y: 775,  s: 62, v: 1 },
-  { id: 't14', x: 335,  y: 590,  s: 66, v: 0 }
+  { id: 't1',  x: 295,  y: 395,  s: 68, v: 0 },
+  { id: 't2',  x: 425,  y: 285,  s: 62, v: 1 },
+  { id: 't3',  x: 610,  y: 255,  s: 66, v: 0 },
+  { id: 't4',  x: 1245, y: 255,  s: 64, v: 1 },
+  { id: 't5',  x: 1435, y: 295,  s: 68, v: 0 },
+  { id: 't6',  x: 1545, y: 425,  s: 70, v: 1 },
+  { id: 't7',  x: 1575, y: 635,  s: 66, v: 0 },
+  { id: 't8',  x: 1560, y: 855,  s: 68, v: 1 },
+  { id: 't9',  x: 1515, y: 1035, s: 70, v: 0 },
+  { id: 't10', x: 1375, y: 1115, s: 64, v: 1 },
+  { id: 't11', x: 435,  y: 1105, s: 66, v: 1 },
+  { id: 't12', x: 305,  y: 995,  s: 70, v: 0 },
+  { id: 't13', x: 265,  y: 795,  s: 64, v: 1 },
+  { id: 't14', x: 270,  y: 585,  s: 68, v: 0 }
 ];
 
 var cameras = {
@@ -787,7 +787,7 @@ var BUILDING_DATA = {
 function getIslandBackdropSVG(clipIdSuffix) {
   var clipId = 'islandLandClip_' + (clipIdSuffix || 'main');
   return '<div class="island-backdrop-layer">' +
-    '<svg class="island-backdrop-svg" viewBox="-2600 -2200 7000 5750" preserveAspectRatio="xMidYMid slice">' +
+    '<svg class="island-backdrop-svg" viewBox="0 0 1800 1350" preserveAspectRatio="xMidYMid meet">' +
       '<defs>' +
         '<radialGradient id="seaGrad_' + clipId + '" cx="50%" cy="48%" r="55%">' +
           '<stop offset="0%" stop-color="#2279a8"/>' +
@@ -809,8 +809,6 @@ function getIslandBackdropSVG(clipIdSuffix) {
         '</clipPath>' +
       '</defs>' +
 
-      '<rect x="-2600" y="-2200" width="7000" height="5750" fill="url(#seaGrad_' + clipId + ')"/>' +
-
       '<g class="sea-wave-band" fill="none" stroke-linecap="round">' +
         '<path d="M90,190 Q145,172 200,190 T310,190" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
         '<path d="M1430,165 Q1490,147 1550,165 T1670,165" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
@@ -818,58 +816,58 @@ function getIslandBackdropSVG(clipIdSuffix) {
         '<path d="M1495,515 Q1555,497 1615,515 T1735,515" stroke="rgba(148,226,255,0.20)" stroke-width="4"/>' +
         '<path d="M110,985 Q175,967 240,985 T370,985" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
         '<path d="M1440,1150 Q1505,1132 1570,1150 T1700,1150" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
-        '<path d="M580,1220 Q645,1202 710,1220 T840,1220" stroke="rgba(148,226,255,0.18)" stroke-width="3.5"/>' +
+        '<path d="M580,1265 Q645,1247 710,1265 T840,1265" stroke="rgba(148,226,255,0.18)" stroke-width="3.5"/>' +
       '</g>' +
 
-      '<path d="M235,635 C225,470 335,310 515,245 C685,185 890,188 1090,202 C1295,216 1495,295 1568,455 C1632,595 1592,785 1545,935 C1498,1085 1355,1178 1165,1195 C965,1212 775,1185 575,1162 C385,1140 245,1035 225,865 C212,775 242,705 235,635 Z" fill="rgba(7, 32, 51, 0.45)"/>' +
+      '<path d="M155,642 C140,442 272,255 488,184 C692,116 915,120 1138,136 C1372,153 1588,248 1666,430 C1732,590 1692,812 1636,988 C1580,1160 1416,1258 1202,1276 C978,1295 764,1264 540,1238 C330,1212 170,1095 146,900 C132,796 162,718 155,642 Z" fill="rgba(7, 32, 51, 0.45)"/>' +
 
       '<path d="' + ISLAND_CLIFF_PATH + '" fill="url(#islandCliffGrad_' + clipId + ')" stroke="#3d2810" stroke-width="5"/>' +
       '<path d="' + ISLAND_SAND_PATH + '" fill="#ebd294" stroke="#c7a55b" stroke-width="4"/>' +
       '<path d="' + ISLAND_GRASS_PATH + '" fill="url(#islandGrassGrad_' + clipId + ')" stroke="#3e6e14" stroke-width="4"/>' +
 
-      '<ellipse cx="520" cy="435" rx="135" ry="78" fill="#9be052" opacity="0.22"/>' +
-      '<ellipse cx="1235" cy="865" rx="145" ry="82" fill="#9be052" opacity="0.20"/>' +
+      '<ellipse cx="520" cy="435" rx="145" ry="82" fill="#9be052" opacity="0.22"/>' +
+      '<ellipse cx="1235" cy="865" rx="155" ry="86" fill="#9be052" opacity="0.20"/>' +
 
       '<g>' +
-        '<ellipse cx="1518" cy="1008" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
-        '<ellipse cx="1544" cy="1014" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
-        '<ellipse cx="1570" cy="1020" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
-        '<polygon points="1508,972 1582,990 1572,1012 1498,994" fill="#8b5a2b" stroke="#3e250d" stroke-width="2.4"/>' +
-        '<line x1="1516" y1="974" x2="1506" y2="996" stroke="#5c3a18" stroke-width="2"/>' +
-        '<line x1="1528" y1="977" x2="1518" y2="999" stroke="#5c3a18" stroke-width="2"/>' +
-        '<line x1="1540" y1="980" x2="1530" y2="1002" stroke="#5c3a18" stroke-width="2"/>' +
-        '<line x1="1552" y1="983" x2="1542" y2="1005" stroke="#5c3a18" stroke-width="2"/>' +
-        '<line x1="1564" y1="986" x2="1554" y2="1008" stroke="#5c3a18" stroke-width="2"/>' +
-        '<line x1="1503" y1="978" x2="1577" y2="996" stroke="#5c3a18" stroke-width="1.6"/>' +
-        '<line x1="1500" y1="988" x2="1574" y2="1006" stroke="#5c3a18" stroke-width="1.6"/>' +
-        '<path d="M1500,972 L1574,990" stroke="#b97a3d" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M1496,994 L1570,1012" stroke="#5c3a18" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<circle cx="1511" cy="975" r="2.2" fill="#334155"/>' +
-        '<circle cx="1569" cy="989" r="2.2" fill="#334155"/>' +
-        '<circle cx="1507" cy="996" r="2.2" fill="#334155"/>' +
-        '<circle cx="1565" cy="1010" r="2.2" fill="#334155"/>' +
+        '<ellipse cx="1588" cy="1058" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
+        '<ellipse cx="1614" cy="1064" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
+        '<ellipse cx="1640" cy="1070" rx="4.5" ry="12" fill="#3b2310" stroke="#1e1006" stroke-width="1.5"/>' +
+        '<polygon points="1578,1022 1652,1040 1642,1062 1568,1044" fill="#8b5a2b" stroke="#3e250d" stroke-width="2.4"/>' +
+        '<line x1="1586" y1="1024" x2="1576" y2="1046" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1598" y1="1027" x2="1588" y2="1049" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1610" y1="1030" x2="1600" y2="1052" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1622" y1="1033" x2="1612" y2="1055" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1634" y1="1036" x2="1624" y2="1058" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1573" y1="1028" x2="1647" y2="1046" stroke="#5c3a18" stroke-width="1.6"/>' +
+        '<line x1="1570" y1="1038" x2="1644" y2="1056" stroke="#5c3a18" stroke-width="1.6"/>' +
+        '<path d="M1570,1022 L1644,1040" stroke="#b97a3d" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<path d="M1566,1044 L1640,1062" stroke="#5c3a18" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<circle cx="1581" cy="1025" r="2.2" fill="#334155"/>' +
+        '<circle cx="1639" cy="1039" r="2.2" fill="#334155"/>' +
+        '<circle cx="1577" cy="1046" r="2.2" fill="#334155"/>' +
+        '<circle cx="1635" cy="1060" r="2.2" fill="#334155"/>' +
       '</g>' +
 
       '<g>' +
-        '<path d="M1508,979 C1476,972 1450,964 1424,956" fill="none" stroke="#c9a468" stroke-width="15" stroke-linecap="round" opacity="0.88"/>' +
-        '<path d="M1424,956 C1400,949 1380,945 1358,944" fill="none" stroke="#c9a468" stroke-width="17" stroke-linecap="round" opacity="0.58"/>' +
-        '<path d="M1358,944 C1336,943 1316,948 1296,955" fill="none" stroke="#c9a468" stroke-width="19" stroke-linecap="round" opacity="0.28"/>' +
-        '<path d="M1296,955 C1282,960 1268,966 1254,972" fill="none" stroke="#c9a468" stroke-width="21" stroke-linecap="round" opacity="0.11"/>' +
-        '<circle cx="1472" cy="970" r="3.6" fill="#9c7740" opacity="0.72"/>' +
-        '<circle cx="1426" cy="956" r="4.2" fill="#9c7740" opacity="0.52"/>' +
-        '<circle cx="1376" cy="945" r="4.8" fill="#9c7740" opacity="0.32"/>' +
-        '<circle cx="1324" cy="947" r="5.2" fill="#9c7740" opacity="0.16"/>' +
+        '<path d="M1578,1029 C1546,1022 1520,1014 1494,1006" fill="none" stroke="#c9a468" stroke-width="15" stroke-linecap="round" opacity="0.88"/>' +
+        '<path d="M1494,1006 C1470,999 1450,995 1428,994" fill="none" stroke="#c9a468" stroke-width="17" stroke-linecap="round" opacity="0.58"/>' +
+        '<path d="M1428,994 C1406,993 1386,998 1366,1005" fill="none" stroke="#c9a468" stroke-width="19" stroke-linecap="round" opacity="0.28"/>' +
+        '<path d="M1366,1005 C1352,1010 1338,1016 1324,1022" fill="none" stroke="#c9a468" stroke-width="21" stroke-linecap="round" opacity="0.11"/>' +
+        '<circle cx="1542" cy="1020" r="3.6" fill="#9c7740" opacity="0.72"/>' +
+        '<circle cx="1496" cy="1006" r="4.2" fill="#9c7740" opacity="0.52"/>' +
+        '<circle cx="1446" cy="995" r="4.8" fill="#9c7740" opacity="0.32"/>' +
+        '<circle cx="1394" cy="997" r="5.2" fill="#9c7740" opacity="0.16"/>' +
       '</g>' +
 
       '<g class="island-ship-group">' +
-        '<ellipse cx="1645" cy="1035" rx="92" ry="18" fill="rgba(8, 34, 54, 0.55)"/>' +
-        '<path d="M1585,1032 Q1645,1018 1705,1032" fill="none" stroke="rgba(210,244,255,0.55)" stroke-width="3" stroke-linecap="round"/>' +
-        '<path d="M1562,995 L1728,995 L1708,1028 L1584,1028 Z" fill="#6b3e1a" stroke="#2d1807" stroke-width="3"/>' +
-        '<path d="M1568,1004 L1722,1004" stroke="#fbbf24" stroke-width="2.5"/>' +
-        '<rect x="1638" y="925" width="7" height="70" fill="#4a2a10" stroke="#231205" stroke-width="2"/>' +
-        '<path d="M1645,932 Q1692,950 1682,982 L1645,982 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>' +
-        '<path d="M1645,942 Q1678,954 1672,976 L1645,976 Z" fill="#b91c1c"/>' +
-        '<polygon points="1638,925 1612,932 1638,939" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>' +
+        '<ellipse cx="1695" cy="1085" rx="92" ry="18" fill="rgba(8, 34, 54, 0.55)"/>' +
+        '<path d="M1635,1082 Q1695,1068 1755,1082" fill="none" stroke="rgba(210,244,255,0.55)" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M1612,1045 L1778,1045 L1758,1078 L1634,1078 Z" fill="#6b3e1a" stroke="#2d1807" stroke-width="3"/>' +
+        '<path d="M1618,1054 L1772,1054" stroke="#fbbf24" stroke-width="2.5"/>' +
+        '<rect x="1688" y="975" width="7" height="70" fill="#4a2a10" stroke="#231205" stroke-width="2"/>' +
+        '<path d="M1695,982 Q1742,1000 1732,1032 L1695,1032 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>' +
+        '<path d="M1695,992 Q1728,1004 1722,1026 L1695,1026 Z" fill="#b91c1c"/>' +
+        '<polygon points="1688,975 1662,982 1688,989" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>' +
       '</g>' +
     '</svg>' +
   '</div>';
@@ -1716,9 +1714,9 @@ function populateMapScenery(mapEl, options) {
   }
 
   var rockSpots = [
-    { x: 1320, y: 395,  s: 52, v: 0 },
-    { x: 525,  y: 1015, s: 54, v: 1 },
-    { x: 1295, y: 1005, s: 50, v: 0 }
+    { x: 1415, y: 365,  s: 54, v: 0 },
+    { x: 485,  y: 1065, s: 56, v: 1 },
+    { x: 1355, y: 1055, s: 52, v: 0 }
   ];
   for (var r = 0; r < rockSpots.length; r++) {
     var rk = rockSpots[r];
@@ -1770,7 +1768,7 @@ function renderCocGrid(mapEl, isEditorGrid, clipIdSuffix) {
   }
 
   layer.innerHTML = '<svg viewBox="0 0 ' + MAP_W + ' ' + MAP_H + '" width="' + MAP_W + '" height="' + MAP_H + '" style="display:block;width:100%;height:100%;overflow:visible;">' +
-    '<defs><clipPath id="' + clipId + '"><path d="' + ISLAND_CLIFF_PATH + '"/></clipPath></defs>' +
+    '<defs><clipPath id="' + clipId + '"><path d="' + ISLAND_GRASS_PATH + '"/></clipPath></defs>' +
     '<g clip-path="url(#' + clipId + ')">' +
       altCells +
       '<path d="' + linesPath + '" fill="none" stroke="' + (isEditorGrid ? 'rgba(255,255,255,0.38)' : 'rgba(255,255,255,0.16)') + '" stroke-width="1"/>' +
@@ -3873,103 +3871,90 @@ function finishBattle() {
   var destroyedCnt = battle.buildings.filter(function(b) { return b.destroyed; }).length;
   var aliveTroops = battle.troops.filter(function(t) { return !t.dead && !t.deathProcessed; });
   var won = battle.stars > 0;
-  var trophyDelta = battle.stars === 3 ? 30 : (battle.stars === 2 ? 18 : (battle.stars === 1 ? 10 : -12));
-  var earnedNC = Math.max(0, Math.round(battle.earnedNC || 0));
-  var defGainNC = Math.max(0, Math.round(battle.defenderEarnedNC || 0));
-  var deadCount = battle.deadTroopsCount || 0;
-
-  var survivorArmy = {};
-  for (var i = 0; i < aliveTroops.length; i++) {
-    var tp = aliveTroops[i].type;
-    survivorArmy[tp] = (survivorArmy[tp] || 0) + 1;
-  }
-  currentVillage.army = survivorArmy;
+  var trophyDelta = won ? (battle.stars * 10) : -8;
+  var earnedNC = battle.earnedNC || 0;
+  var defEarnedNC = battle.defenderEarnedNC || 0;
 
   currentNC = Math.max(0, currentNC + earnedNC);
   currentTrophies = Math.max(0, currentTrophies + trophyDelta);
-  savedVillageLockUntil = Date.now() + 2500;
 
-  if (currentUser) {
-    var cleanArmy = {};
-    for (var k in TROOP_STATS) {
-      if (currentVillage.army[k] > 0) cleanArmy[k] = currentVillage.army[k];
-    }
-    var userRef = db.collection('users').doc(currentUser.uid);
-    userRef.set({
-      balance: currentNC,
-      nc: currentNC,
-      trophies: currentTrophies,
-      village: {
-        buildings: currentVillage.buildings.map(function(b) {
-          return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
-        }),
-        army: cleanArmy,
-        removedTrees: Array.isArray(currentVillage.removedTrees) ? currentVillage.removedTrees : []
-      },
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    }, { merge: true }).catch(function(err) { console.error(err); });
-
-    userRef.collection('logs').add({
-      enemyName: battle.enemy.name,
-      stars: battle.stars,
-      lootNC: earnedNC,
-      defenderEarnedNC: defGainNC,
-      deadTroopsCount: deadCount,
-      trophyDelta: trophyDelta,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    }).catch(function() {});
-
-    if (!battle.enemy.isBot && battle.enemy.uid && battle.enemy.uid !== currentUser.uid) {
-      var enemyRef = db.collection('users').doc(battle.enemy.uid);
-      var newShieldUntil = won ? (Date.now() + SHIELD_DURATION_MS) : null;
-      var enemyUpdates = {
-        activeRaidBy: null,
-        activeRaidUntil: null,
-        trophies: firebase.firestore.FieldValue.increment(-trophyDelta)
-      };
-      if (earnedNC > 0) {
-        enemyUpdates.balance = firebase.firestore.FieldValue.increment(-earnedNC);
-        enemyUpdates.nc = firebase.firestore.FieldValue.increment(-earnedNC);
-      }
-      if (won) {
-        enemyUpdates.shieldUntil = newShieldUntil;
-      }
-      enemyRef.update(enemyUpdates).catch(function() {});
-
-      enemyRef.collection('incomingAttacks').add({
-        attackerUid: currentUser.uid,
-        attackerName: (currentUser.displayName || currentUser.email || 'Akıncı'),
-        stars: battle.stars,
-        lootNC: earnedNC,
-        defenderEarnedNC: defGainNC,
-        deadTroopsCount: deadCount,
-        defenderTrophyDelta: -trophyDelta,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).catch(function() {});
-    }
+  var survivors = {};
+  for (var k in TROOP_STATS) survivors[k] = battle.remainingArmy[k] || 0;
+  for (var i = 0; i < aliveTroops.length; i++) {
+    var tType = aliveTroops[i].type;
+    survivors[tType] = (survivors[tType] || 0) + 1;
   }
-
-  releaseRaidLock(battle.enemy.uid);
+  currentVillage.army = survivors;
 
   var box = document.getElementById('result-box');
   box.className = 'result-box ' + (won ? 'win' : 'lose');
   document.getElementById('result-icon').textContent = won ? '🏆' : '💥';
-  document.getElementById('result-title').textContent = won ? 'ZAFER!' : 'YENİLGİ!';
+  document.getElementById('result-title').textContent = won ? 'ZAFER!' : 'YENİLGİ';
   document.getElementById('result-reward').textContent = '+' + earnedNC + ' NC';
   document.getElementById('stat-destroyed').textContent = destroyedCnt + '/' + battle.buildings.length;
   document.getElementById('stat-troops').textContent = aliveTroops.length;
   document.getElementById('stat-trophies').textContent = (trophyDelta >= 0 ? '+' : '') + trophyDelta;
 
   for (var s = 1; s <= 3; s++) {
-    document.getElementById('rs-' + s).classList.toggle('earned', s <= battle.stars);
+    var rs = document.getElementById('rs-' + s);
+    if (rs) rs.classList.toggle('earned', s <= battle.stars);
   }
   document.getElementById('result-overlay').classList.add('active');
+
+  var enemyRef = battle.enemy;
+  var targetUid = enemyRef && enemyRef.uid;
+  var deadCount = battle.deadTroopsCount || 0;
+
+  releaseRaidLock(targetUid).finally(function() {
+    if (!currentUser) return;
+
+    saveVillageNow();
+
+    db.collection('users').doc(currentUser.uid).collection('logs').add({
+      enemyName: enemyRef ? enemyRef.name : 'Rakip Ada',
+      stars: battle.stars,
+      lootNC: earnedNC,
+      trophyDelta: trophyDelta,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function() {});
+
+    if (targetUid && !enemyRef.isBot && targetUid !== currentUser.uid) {
+      var defTrophyDelta = won ? -(battle.stars * 6) : 5;
+      var defUpdates = {
+        activeRaidBy: null,
+        activeRaidUntil: null,
+        trophies: firebase.firestore.FieldValue.increment(defTrophyDelta)
+      };
+      if (earnedNC > 0) {
+        defUpdates.balance = firebase.firestore.FieldValue.increment(-earnedNC);
+        defUpdates.nc = firebase.firestore.FieldValue.increment(-earnedNC);
+      }
+      if (won) {
+        defUpdates.shieldUntil = Date.now() + SHIELD_DURATION_MS;
+      }
+
+      db.collection('users').doc(targetUid).set(defUpdates, { merge: true }).catch(function(err) {
+        console.error('Savunmacı güncelleme hatası:', err);
+      });
+
+      db.collection('users').doc(targetUid).collection('incomingAttacks').add({
+        attackerUid: currentUser.uid,
+        attackerName: currentUser.displayName || currentUser.email || 'Akıncı',
+        stars: battle.stars,
+        lootNC: earnedNC,
+        defenderEarnedNC: defEarnedNC,
+        deadTroopsCount: deadCount,
+        defenderTrophyDelta: defTrophyDelta,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function() {});
+    }
+  });
 }
 
 function closeResult() {
   document.getElementById('result-overlay').classList.remove('active');
-  battle = null;
   currentEnemy = null;
+  battle = null;
   activeRingIdx = null;
   activePopoverIdx = null;
   resetCamera('home');
@@ -3978,26 +3963,51 @@ function closeResult() {
   renderHomeVillage();
 }
 
+function attachUserListener(uid) {
+  if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
+  userDocUnsub = db.collection('users').doc(uid).onSnapshot(function(doc) {
+    if (!doc.exists) return;
+    var d = doc.data() || {};
+    var now = Date.now();
+
+    if (!isSavingVillage && now > savedVillageLockUntil && !editMode && !isDraggingBuilding) {
+      currentNC = getUserNC(d);
+      currentTrophies = getUserTrophies(d);
+      currentShieldUntil = d.shieldUntil || null;
+
+      var norm = normalizeVillage(d.village);
+      currentVillage.buildings = norm.buildings;
+      currentVillage.army = norm.army;
+      currentVillage.removedTrees = norm.removedTrees;
+
+      updateHomeHUD();
+      renderShieldHUD(getShieldRemainingMinutes(d));
+      renderHomeVillage();
+    } else if (!editMode && !isDraggingBuilding) {
+      renderShieldHUD(getShieldRemainingMinutes(d));
+    }
+  }, function(err) {
+    console.error('Kullanıcı dinleme hatası:', err);
+  });
+}
+
 function initUserData(user) {
   currentUser = user;
-  var nameEl = document.getElementById('home-village-name');
-  if (nameEl) {
-    nameEl.textContent = '🏝️ ' + (user.displayName || user.email || 'Ada İmparatorluğum');
-  }
-  var userRef = db.collection('users').doc(user.uid);
-  userRef.get().then(function(doc) {
+  var ref = db.collection('users').doc(user.uid);
+  ref.get().then(function(doc) {
     if (doc.exists) {
       var d = doc.data() || {};
       currentNC = getUserNC(d);
       currentTrophies = getUserTrophies(d);
       currentShieldUntil = d.shieldUntil || null;
-      currentVillage = normalizeVillage(d.village);
-      if (!d.village) {
+      var norm = normalizeVillage(d.village);
+      currentVillage = norm;
+      if (!d.village || !Array.isArray(d.village.buildings) || d.village.buildings.length === 0) {
         saveVillageNow();
       }
     } else {
-      currentNC = 2500;
-      currentTrophies = 0;
+      currentNC = 1500;
+      currentTrophies = 100;
       currentShieldUntil = null;
       currentVillage = createDefaultVillage();
       saveVillageNow();
@@ -4005,60 +4015,32 @@ function initUserData(user) {
     updateHomeHUD();
     renderShieldHUD(getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }));
     renderHomeVillage();
+    attachUserListener(user.uid);
   }).catch(function(err) {
-    console.error('Kullanıcı verisi yüklenemedi:', err);
-    currentNC = 2500;
-    currentTrophies = 0;
-    currentShieldUntil = null;
+    console.error('Veri yükleme hatası:', err);
+    currentNC = 1500;
+    currentTrophies = 100;
     currentVillage = createDefaultVillage();
     updateHomeHUD();
-    renderShieldHUD(0);
     renderHomeVillage();
-  });
-
-  if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
-  userDocUnsub = userRef.onSnapshot(function(doc) {
-    if (!doc.exists || isSavingVillage || editMode || isDraggingBuilding || Date.now() < savedVillageLockUntil) return;
-    var d = doc.data() || {};
-    currentNC = getUserNC(d);
-    currentTrophies = getUserTrophies(d);
-    currentShieldUntil = d.shieldUntil || null;
-    if (d.village) {
-      currentVillage = normalizeVillage(d.village);
-    }
-    updateHomeHUD();
-    renderShieldHUD(getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }));
-    if (document.getElementById('screen-home').classList.contains('active')) {
-      renderHomeVillage();
-    }
   });
 }
 
 setupMapPanZoom('home');
 setupMapPanZoom('search');
 setupMapPanZoom('battle');
-resetCamera('home');
-renderHomeVillage();
 
 auth.onAuthStateChanged(function(user) {
   if (user) {
     initUserData(user);
   } else {
-    currentNC = 2500;
-    currentTrophies = 0;
-    currentShieldUntil = null;
-    currentVillage = createDefaultVillage();
-    updateHomeHUD();
-    renderShieldHUD(0);
-    renderHomeVillage();
-  }
-});
-
-window.addEventListener('beforeunload', function() {
-  releaseRaidLock();
-  if (currentUser) {
-    flushStashToVillage();
-    saveVillageNow();
+    auth.signInAnonymously().catch(function() {
+      currentNC = 1500;
+      currentTrophies = 100;
+      currentVillage = createDefaultVillage();
+      updateHomeHUD();
+      renderHomeVillage();
+    });
   }
 });
 </script>
