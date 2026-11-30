@@ -5345,6 +5345,12 @@ function finishBattle() {
   document.getElementById('result-overlay').classList.add('active');
 }
 /* ===== KALKAN DÜZELTMESİ SONU ===== */
+/* Teşhis yazısını gizle */
+var _origToast = showToast;
+showToast = function (msg, type) {
+  if (String(msg).indexOf('Hata kodu:') === 0) return;
+  _origToast(msg, type);
+};
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
