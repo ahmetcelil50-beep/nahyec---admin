@@ -5224,7 +5224,128 @@ setInterval(function() {
   renderShieldHUD(getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }));
 }, 30000);
 /* ===== DÜZELTME PAKETİ SONU ===== */
-resetCamera('home');
+/* ===== KALKAN DÜZELTMESİ (transaction'sız) ===== */
+function finishBattle() {
+  if (!battle || battle.ended) return;
+  battle.ended = true;
+  stopHoldDeploy();
+  if (rafId) cancelAnimationFrame(rafId);
+  for (var p = battle.projectiles.length - 1; p >= 0; p--) {
+    var pr = battle.projectiles[p];
+    if (pr.el && pr.el.parentNode) pr.el.parentNode.removeChild(pr.el);
+  }
+  battle.projectiles = [];
+
+  var targetBuildings = getTargetBuildingsList(battle.buildings);
+  var destroyed = 0;
+  for (var i = 0; i < targetBuildings.length; i++) if (targetBuildings[i].destroyed) destroyed++;
+  var totalT = targetBuildings.length;
+  var stars = Math.max(battle.stars, computeStars(destroyed, totalT, battle.elapsed));
+  battle.stars = stars;
+
+  var survivedOnField = 0;
+  for (var tr = 0; tr < battle.troops.length; tr++) if (battle.troops[tr] && battle.troops[tr].hp > 0) survivedOnField++;
+  var totalSurvivedTroops = (battle.remainingArmy.janissary || 0) + survivedOnField;
+  var deadTroops = Math.max(0, battle.deadTroopsCount || 0);
+  var defenderGainNC = deadTroops * NC_PER_DEAD_TROOP;
+  battle.defenderEarnedNC = defenderGainNC;
+
+  var earnedNC = battle.earnedNC;
+  var enemyTrophiesNow = Math.max(0, battle.enemy.trophies || 0);
+  var trophyDelta = stars > 0 ? Math.min(stars * 10, enemyTrophiesNow) : -Math.min(6, currentTrophies);
+  var defTrDeltaFinal = -trophyDelta;
+  currentNC += earnedNC;
+  currentTrophies = Math.max(0, currentTrophies + trophyDelta);
+
+  if (!currentVillage.army) currentVillage.army = {};
+  currentVillage.army.janissary = Math.max(0, totalSurvivedTroops);
+  savedVillageLockUntil = Date.now() + 2500;
+
+  var pct = totalT > 0 ? Math.round((destroyed / totalT) * 100) : 0;
+  var destroyedSummary = destroyed + '/' + totalT + ' (%' + pct + ')';
+
+  if (currentUser && currentUser.uid !== 'guest_demo') {
+    var cleanArmy = {};
+    for (var k in TROOP_STATS) if (currentVillage.army[k] > 0) cleanArmy[k] = currentVillage.army[k];
+    var cleanBuildings = currentVillage.buildings.map(function(b) {
+      return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
+    });
+    var cleanStash = editorStash
+      .filter(function(st) { return st && isStorableType(st.type); })
+      .map(function(st) { return { type: st.type, level: st.level || 1 }; });
+
+    db.collection('users').doc(currentUser.uid).set({
+      balance: currentNC, nc: currentNC, trophies: currentTrophies,
+      village: {
+        buildings: cleanBuildings, army: cleanArmy,
+        removedTrees: Array.isArray(currentVillage.removedTrees) ? currentVillage.removedTrees : [],
+        stash: cleanStash
+      },
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(function(err) { console.error('Saldıran verisi kaydedilemedi:', err); });
+
+    db.collection('users').doc(currentUser.uid).collection('logs').add({
+      enemyUid: battle.enemy.uid || null, enemyName: battle.enemy.name,
+      stars: stars, lootNC: earnedNC, trophyDelta: trophyDelta,
+      destructionPct: pct, destroyedText: destroyedSummary,
+      deadTroopsCount: deadTroops, defenderEarnedNC: defenderGainNC,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function() {});
+
+    if (!battle.enemy.isBot && battle.enemy.uid) {
+      var enemyUid = battle.enemy.uid;
+      var enemyRef = db.collection('users').doc(enemyUid);
+      var FV = firebase.firestore.FieldValue;
+      var ncDelta = -earnedNC + defenderGainNC;
+
+      enemyRef.set({
+        balance: FV.increment(ncDelta),
+        nc: FV.increment(ncDelta),
+        trophies: FV.increment(defTrDeltaFinal),
+        shieldUntil: Date.now() + SHIELD_DURATION_MS,
+        activeRaidBy: null,
+        activeRaidUntil: null,
+        updatedAt: FV.serverTimestamp()
+      }, { merge: true }).then(function() {
+        for (var c = 0; c < top100Cache.length; c++) {
+          if (top100Cache[c].uid === enemyUid) {
+            top100Cache[c].shieldMin = Math.ceil(SHIELD_DURATION_MS / 60000);
+            top100Cache[c].raidLocked = false;
+          }
+        }
+      }).catch(function(err) {
+        console.error('Savunmacı güncelleme hatası:', err);
+        showToast('Rakip güncellenemedi: ' + (err && (err.code || err.message) || 'bilinmiyor'), 'error');
+      });
+
+      enemyRef.collection('incomingAttacks').add({
+        attackerUid: currentUser.uid,
+        attackerName: currentUser.displayName || currentUser.email || 'Akıncı',
+        stars: stars, lootNC: earnedNC, deadTroopsCount: deadTroops,
+        defenderEarnedNC: defenderGainNC, defenderTrophyDelta: defTrDeltaFinal,
+        destructionPct: pct, destroyedText: destroyedSummary, shieldGranted: true,
+        createdAt: FV.serverTimestamp()
+      }).catch(function() {});
+    }
+  }
+
+  var box = document.getElementById('result-box');
+  box.className = 'result-box ' + (stars > 0 ? 'win' : 'lose');
+  document.getElementById('result-icon').textContent = stars > 0 ? '🏆' : '💥';
+  document.getElementById('result-title').textContent = stars > 0 ? 'ZAFER!' : 'BASKIN BİTTİ';
+  document.getElementById('result-reward').textContent = '+' + earnedNC + ' NC';
+  document.getElementById('stat-destroyed').textContent = destroyedSummary;
+  document.getElementById('stat-troops').textContent = totalSurvivedTroops + (deadTroops > 0 ? (' (-' + deadTroops + ')') : '');
+  document.getElementById('stat-trophies').textContent = (trophyDelta >= 0 ? '+' : '') + trophyDelta;
+  for (var s = 1; s <= 3; s++) {
+    var rs = document.getElementById('rs-' + s);
+    rs.classList.remove('earned');
+    if (s <= stars) (function(el, idx) { setTimeout(function() { el.classList.add('earned'); }, idx * 200); })(rs, s);
+  }
+  document.getElementById('result-overlay').classList.add('active');
+}
+/* ===== KALKAN DÜZELTMESİ SONU ===== */
+  resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
 setupMapPanZoom('home');
