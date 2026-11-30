@@ -3,31 +3,56 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Nahyec - İmparatorluk Savunma & Baskın</title>
+<title>Nahyec - Ada İmparatorluğu & Baskın</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap');
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta+Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #1d3b18; user-select: none; touch-action: none; color: #fff; }
+html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; background: #0d3b59; user-select: none; touch-action: none; color: #fff; }
 
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; overflow: hidden; z-index: 100; }
 .screen.active { display: flex; }
 
-.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; }
+.map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; background: radial-gradient(circle at 50% 48%, #1d709e 0%, #13537a 58%, #0c3652 100%); }
 .map {
   position: absolute; left: 50%; top: 50%; width: 1800px; height: 1350px;
   transform: translate3d(-50%, -50%, 0) translate3d(0px, 0px, 0) scale(1);
   transform-origin: center center;
   will-change: transform;
-  background: linear-gradient(180deg, #87c442 0%, #6ba82e 55%, #4b7f1c 100%);
+  background: transparent;
   overflow: hidden;
 }
-.map::before {
-  content: ''; position: absolute; left: 50%; top: 50%;
-  width: 1348px; height: 1024px; transform: translate3d(-50%, -50%, 0);
-  border-radius: 32px;
-  background: rgba(166, 218, 86, 0.22);
-  border: 6px solid rgba(112, 168, 52, 0.35);
+.map::before { display: none; }
+
+.island-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  z-index: 2;
+}
+.island-backdrop-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@keyframes waveDrift {
+  0% { transform: translate3d(-12px, 0, 0); }
+  50% { transform: translate3d(12px, 2px, 0); }
+  100% { transform: translate3d(-12px, 0, 0); }
+}
+.sea-wave-band {
+  animation: waveDrift 5.5s ease-in-out infinite;
+}
+@keyframes shipBob {
+  0% { transform: translate3d(0, 0, 0) rotate(-1.2deg); }
+  50% { transform: translate3d(0, -4px, 0) rotate(1.4deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(-1.2deg); }
+}
+.island-ship-group {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shipBob 3.6s ease-in-out infinite;
 }
 
 .coc-grid-layer {
@@ -475,7 +500,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 
   <div class="coc-editor-dock" id="coc-editor-dock">
     <div class="coc-editor-top">
-      <div class="coc-editor-title" id="coc-editor-hint">📐 KÖY DÜZENLEME: Seçili parçayı yerleştir veya sürükle</div>
+      <div class="coc-editor-title" id="coc-editor-hint">📐 ADA DÜZENLEME: Seçili parçayı yerleştir veya sürükle</div>
       <div class="coc-editor-btns">
         <button class="coc-mini-btn clear-all" onclick="clearVillageToStash()">🗑️ Hepsini Kaldır</button>
         <button class="coc-mini-btn save-done" onclick="toggleEditMode()">✓ Kaydet & Çık</button>
@@ -486,7 +511,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 
   <div class="home-bottom" id="home-bottom">
     <div class="village-banner">
-      <div class="v-name" id="home-village-name">🏰 İmparatorluğum</div>
+      <div class="v-name" id="home-village-name">🏝️ Ada İmparatorluğum</div>
       <div class="v-status"><span class="shield-badge" id="home-shield" onclick="onHomeShieldClick()">🛡️ Kalkan Yok</span></div>
     </div>
     <button class="btn-attack" onclick="goToSearch()">⚔️ BASKINA GİT</button>
@@ -560,8 +585,8 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 <div class="modal-overlay" id="modal-shield">
   <div class="modal-box">
     <div class="micon">🛡️</div>
-    <div class="mtitle">KÖY KALKANI</div>
-    <div class="msub" id="ms-sub">Kalkan aktif olduğu sürece diğer oyuncular köyüne saldıramaz.</div>
+    <div class="mtitle">ADA KALKANI</div>
+    <div class="msub" id="ms-sub">Kalkan aktif olduğu sürece diğer oyuncular adana saldıramaz.</div>
     <div class="mrow"><span class="lbl">Kalan Süre</span><span class="val green" id="ms-rem">-</span></div>
     <div class="mrow"><span class="lbl">Kalkan Kaldırma Bedeli</span><span class="val gold">Ücretsiz</span></div>
     <button class="m-btn danger" onclick="confirmRemoveShield()">🛡️ KALKANI KALDIR</button>
@@ -571,9 +596,9 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 
 <div class="modal-overlay" id="modal-tree">
   <div class="modal-box">
-    <div class="micon">🌲</div>
-    <div class="mtitle" id="mt-title">Orman Ağacı</div>
-    <div class="msub">Köy çevresindeki ağaçları kaldırabilirsin</div>
+    <div class="micon">🌴</div>
+    <div class="mtitle" id="mt-title">Ada Ağacı</div>
+    <div class="msub">Ada üzerindeki ağaçları kaldırabilirsin</div>
     <div class="mrow"><span class="lbl">Durum</span><span class="val green">Kaldırılabilir</span></div>
     <div class="mrow"><span class="lbl">Maliyet</span><span class="val gold">Ücretsiz</span></div>
     <button class="m-btn danger" onclick="confirmRemoveTree()">🪓 AĞACI KALDIR</button>
@@ -638,7 +663,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="modal-box">
     <div class="micon">🏅</div>
     <div class="mtitle">İLK 100 KUPA SIRALAMASI</div>
-    <div class="msub">Kupaya göre sıralama • İmparatorlukları incele veya saldır</div>
+    <div class="msub">Kupaya göre sıralama • Adaları incele veya saldır</div>
     <div id="top100-list" style="max-height:390px;overflow-y:auto">
       <div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>
     </div>
@@ -704,20 +729,20 @@ var GRID_MIN = -26;
 var GRID_MAX = 25;
 
 var DEFAULT_TREES = [
-  { id: 't1',  x: 245,  y: 340,  s: 66, v: 0 },
-  { id: 't2',  x: 350,  y: 255,  s: 60, v: 1 },
-  { id: 't3',  x: 520,  y: 245,  s: 64, v: 0 },
-  { id: 't4',  x: 1280, y: 245,  s: 62, v: 1 },
-  { id: 't5',  x: 1450, y: 265,  s: 66, v: 0 },
-  { id: 't6',  x: 1555, y: 365,  s: 68, v: 1 },
-  { id: 't7',  x: 1575, y: 585,  s: 64, v: 0 },
-  { id: 't8',  x: 1570, y: 805,  s: 66, v: 1 },
-  { id: 't9',  x: 1545, y: 1015, s: 68, v: 0 },
-  { id: 't10', x: 1435, y: 1095, s: 62, v: 1 },
-  { id: 't11', x: 365,  y: 1090, s: 64, v: 1 },
-  { id: 't12', x: 250,  y: 1005, s: 68, v: 0 },
-  { id: 't13', x: 225,  y: 790,  s: 62, v: 1 },
-  { id: 't14', x: 230,  y: 570,  s: 66, v: 0 }
+  { id: 't1',  x: 355,  y: 425,  s: 66, v: 0 },
+  { id: 't2',  x: 455,  y: 335,  s: 60, v: 1 },
+  { id: 't3',  x: 615,  y: 315,  s: 64, v: 0 },
+  { id: 't4',  x: 1195, y: 315,  s: 62, v: 1 },
+  { id: 't5',  x: 1365, y: 345,  s: 66, v: 0 },
+  { id: 't6',  x: 1455, y: 450,  s: 68, v: 1 },
+  { id: 't7',  x: 1475, y: 635,  s: 64, v: 0 },
+  { id: 't8',  x: 1465, y: 825,  s: 66, v: 1 },
+  { id: 't9',  x: 1435, y: 985,  s: 68, v: 0 },
+  { id: 't10', x: 1320, y: 1055, s: 62, v: 1 },
+  { id: 't11', x: 475,  y: 1045, s: 64, v: 1 },
+  { id: 't12', x: 365,  y: 955,  s: 68, v: 0 },
+  { id: 't13', x: 330,  y: 775,  s: 62, v: 1 },
+  { id: 't14', x: 335,  y: 590,  s: 66, v: 0 }
 ];
 
 var cameras = {
@@ -752,6 +777,82 @@ var BUILDING_DATA = {
     buildCost: 75, maxCount: Infinity
   }
 };
+
+function getIslandBackdropSVG() {
+  return '<div class="island-backdrop-layer">' +
+    '<svg class="island-backdrop-svg" viewBox="0 0 1800 1350" preserveAspectRatio="none">' +
+      '<defs>' +
+        '<radialGradient id="seaGrad" cx="50%" cy="48%" r="62%">' +
+          '<stop offset="0%" stop-color="#2279a8"/>' +
+          '<stop offset="55%" stop-color="#14567d"/>' +
+          '<stop offset="100%" stop-color="#0b324c"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="islandCliffGrad" x1="0%" y1="0%" x2="0%" y2="100%">' +
+          '<stop offset="0%" stop-color="#9e7a48"/>' +
+          '<stop offset="55%" stop-color="#75552c"/>' +
+          '<stop offset="100%" stop-color="#4d3518"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="islandGrassGrad" cx="50%" cy="45%" r="55%">' +
+          '<stop offset="0%" stop-color="#8fd147"/>' +
+          '<stop offset="58%" stop-color="#69ab2c"/>' +
+          '<stop offset="100%" stop-color="#497d1a"/>' +
+        '</radialGradient>' +
+        '<linearGradient id="pathGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+          '<stop offset="0%" stop-color="#e3c58b"/>' +
+          '<stop offset="100%" stop-color="#c49d5e"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+
+      '<rect width="1800" height="1350" fill="url(#seaGrad)"/>' +
+
+      '<g class="sea-wave-band" fill="none" stroke-linecap="round">' +
+        '<path d="M90,190 Q145,172 200,190 T310,190" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
+        '<path d="M1430,165 Q1490,147 1550,165 T1670,165" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
+        '<path d="M75,540 Q135,522 195,540 T315,540" stroke="rgba(148,226,255,0.20)" stroke-width="4"/>' +
+        '<path d="M1495,515 Q1555,497 1615,515 T1735,515" stroke="rgba(148,226,255,0.20)" stroke-width="4"/>' +
+        '<path d="M110,985 Q175,967 240,985 T370,985" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
+        '<path d="M1440,1150 Q1505,1132 1570,1150 T1700,1150" stroke="rgba(148,226,255,0.22)" stroke-width="4"/>' +
+        '<path d="M580,1220 Q645,1202 710,1220 T840,1220" stroke="rgba(148,226,255,0.18)" stroke-width="3.5"/>' +
+      '</g>' +
+
+      '<path d="M235,635 C225,470 335,310 515,245 C685,185 890,188 1090,202 C1295,216 1495,295 1568,455 C1632,595 1592,785 1545,935 C1498,1085 1355,1178 1165,1195 C965,1212 775,1185 575,1162 C385,1140 245,1035 225,865 C212,775 242,705 235,635 Z" fill="rgba(7, 32, 51, 0.45)"/>' +
+
+      '<path d="M250,628 C242,472 348,320 522,256 C690,196 892,199 1088,213 C1288,227 1482,304 1552,458 C1612,592 1575,775 1528,920 C1482,1062 1342,1150 1158,1166 C962,1183 776,1156 582,1134 C398,1112 262,1012 242,848 C230,762 257,695 250,628 Z" fill="url(#islandCliffGrad)" stroke="#3d2810" stroke-width="5"/>' +
+
+      '<path d="M262,616 C255,466 358,318 528,256 C694,198 892,201 1084,215 C1278,229 1468,304 1536,452 C1594,580 1558,758 1512,898 C1468,1034 1332,1118 1152,1134 C962,1150 778,1124 588,1102 C410,1082 276,986 256,826 C245,744 269,680 262,616 Z" fill="#ebd294" stroke="#c7a55b" stroke-width="4"/>' +
+
+      '<path d="M286,612 C280,472 376,334 540,276 C698,220 888,223 1072,237 C1256,251 1438,322 1502,462 C1556,580 1522,748 1478,880 C1436,1006 1308,1084 1136,1100 C954,1115 778,1090 596,1070 C426,1050 300,960 282,808 C272,730 293,670 286,612 Z" fill="url(#islandGrassGrad)" stroke="#3e6e14" stroke-width="4"/>' +
+
+      '<ellipse cx="520" cy="435" rx="135" ry="78" fill="#9be052" opacity="0.22"/>' +
+      '<ellipse cx="1235" cy="865" rx="145" ry="82" fill="#9be052" opacity="0.20"/>' +
+
+      '<g>' +
+        '<path d="M900,795 C925,845 975,882 1055,896 C1135,910 1235,905 1335,922 C1415,935 1475,952 1538,972" fill="none" stroke="#8f6b36" stroke-width="28" stroke-linecap="round" opacity="0.55"/>' +
+        '<path d="M900,795 C925,845 975,882 1055,896 C1135,910 1235,905 1335,922 C1415,935 1475,952 1538,972" fill="none" stroke="url(#pathGrad)" stroke-width="20" stroke-linecap="round" stroke-dasharray="28 8"/>' +
+        '<circle cx="955" cy="848" r="4.5" fill="#a88249" opacity="0.7"/>' +
+        '<circle cx="1045" cy="893" r="5" fill="#a88249" opacity="0.65"/>' +
+        '<circle cx="1165" cy="903" r="4" fill="#a88249" opacity="0.7"/>' +
+        '<circle cx="1290" cy="914" r="5" fill="#a88249" opacity="0.65"/>' +
+        '<circle cx="1415" cy="936" r="4.5" fill="#a88249" opacity="0.7"/>' +
+        '<polygon points="1522,952 1576,966 1564,1004 1510,990" fill="#8b5a2b" stroke="#4a2e12" stroke-width="2.5"/>' +
+        '<line x1="1532" y1="955" x2="1520" y2="993" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1548" y1="959" x2="1536" y2="997" stroke="#5c3a18" stroke-width="2"/>' +
+        '<line x1="1564" y1="963" x2="1552" y2="1001" stroke="#5c3a18" stroke-width="2"/>' +
+      '</g>' +
+
+      '<g class="island-ship-group">' +
+        '<ellipse cx="1645" cy="1035" rx="92" ry="18" fill="rgba(8, 34, 54, 0.55)"/>' +
+        '<path d="M1585,1032 Q1645,1018 1705,1032" fill="none" stroke="rgba(210,244,255,0.55)" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M1562,995 L1728,995 L1708,1028 L1584,1028 Z" fill="#6b3e1a" stroke="#2d1807" stroke-width="3"/>' +
+        '<path d="M1568,1004 L1722,1004" stroke="#fbbf24" stroke-width="2.5"/>' +
+        '<rect x="1638" y="925" width="7" height="70" fill="#4a2a10" stroke="#231205" stroke-width="2"/>' +
+        '<path d="M1645,932 Q1692,950 1682,982 L1645,982 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>' +
+        '<path d="M1645,942 Q1678,954 1672,976 L1645,976 Z" fill="#b91c1c"/>' +
+        '<polygon points="1638,925 1612,932 1638,939" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>' +
+      '</g>' +
+    '</svg>' +
+  '</div>';
+}
 
 function parseNumVal(v) {
   if (typeof v === 'number' && isFinite(v)) return v;
@@ -881,7 +982,7 @@ function confirmRemoveShield() {
       console.error('Kalkan kaldırılamadı:', err);
     });
   }
-  showToast('Köy kalkanı kaldırıldı! Artık baskına açıksın.', 'success');
+  showToast('Ada kalkanı kaldırıldı! Artık baskına açıksın.', 'success');
 }
 
 function clampCamera(mode) {
@@ -1546,7 +1647,7 @@ function getRockSVG(variant) {
 function openTreeModal(treeId) {
   selectedTreeId = treeId;
   var titleEl = document.getElementById('mt-title');
-  if (titleEl) titleEl.textContent = 'Orman Ağacı';
+  if (titleEl) titleEl.textContent = 'Ada Ağacı';
   document.getElementById('modal-tree').classList.add('active');
 }
 
@@ -1594,9 +1695,9 @@ function populateMapScenery(mapEl, options) {
   }
 
   var rockSpots = [
-    { x: 1385, y: 295,  s: 52, v: 0 },
-    { x: 420,  y: 1065, s: 54, v: 1 },
-    { x: 1375, y: 1060, s: 50, v: 0 }
+    { x: 1320, y: 395,  s: 52, v: 0 },
+    { x: 525,  y: 1015, s: 54, v: 1 },
+    { x: 1295, y: 1005, s: 50, v: 0 }
   ];
   for (var r = 0; r < rockSpots.length; r++) {
     var rk = rockSpots[r];
@@ -1633,12 +1734,12 @@ function renderCocGrid(mapEl, isEditorGrid) {
     for (var gy = 0; gy < spanTiles; gy++) {
       for (var gx = 0; gx < spanTiles; gx++) {
         if (((gx + gy) & 1) === 0) {
-          ctx.fillStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.035)' : 'rgba(255, 255, 255, 0.018)';
+          ctx.fillStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.045)' : 'rgba(255, 255, 255, 0.02)';
           ctx.fillRect(gx * TILE_SIZE, gy * cellH, TILE_SIZE, cellH);
         }
       }
     }
-    ctx.strokeStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.14)';
+    ctx.strokeStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.36)' : 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (var i = 0; i <= spanTiles; i++) {
@@ -1825,7 +1926,7 @@ function renderEditorDock() {
       var dSel = BUILDING_DATA[selectedStashType];
       hint.textContent = (dSel ? dSel.icon + ' ' + dSel.name : 'Yapı') + ' seçili: Haritada kareye dokun veya mevcut yapıyı sürükle';
     } else {
-      hint.textContent = '📐 KÖY DÜZENLEME: Yapıları sıfıra sıfır sürükle veya "Hepsini Kaldır" ile sıfırla';
+      hint.textContent = '📐 ADA DÜZENLEME: Yapıları sıfıra sıfır sürükle veya "Hepsini Kaldır" ile sıfırla';
     }
   }
 
@@ -1973,7 +2074,7 @@ function drawVillage(mapEl, buildings, options) {
   var showDeployZones = !!options.showDeployZones;
   var lootPerBuilding = options.lootPerBuilding || 0;
 
-  mapEl.innerHTML = '';
+  mapEl.innerHTML = getIslandBackdropSVG();
   populateMapScenery(mapEl, {
     canRemoveTrees: isHome,
     removedTrees: options.removedTrees || []
@@ -2101,7 +2202,7 @@ function toggleEditMode() {
     activePopoverIdx = null;
     isPaintingWalls = false;
     scheduleVillageSave();
-    showToast('Köy yerleşimi kaydedildi!', 'success');
+    showToast('Ada yerleşimi kaydedildi!', 'success');
   } else {
     editorStash = [];
     selectedStashType = null;
@@ -2433,7 +2534,7 @@ function openTop100() {
       allUsers.push({
         uid: doc.id,
         isMe: isMe,
-        name: d.displayName || d.username || d.name || d.email || (isMe ? 'Ben (İmparatorluğum)' : 'İmparatorluk'),
+        name: d.displayName || d.username || d.name || d.email || (isMe ? 'Ben (Ada İmparatorluğum)' : 'Ada İmparatorluğu'),
         trophies: trVal,
         nc: ncVal,
         shieldMin: getShieldRemainingMinutes(d),
@@ -2459,7 +2560,7 @@ function openTop100() {
       var raidClass = (hasShield || isBusy) ? 't100-act-btn shielded-raid' : 't100-act-btn raid';
       var actionsHtml = item.isMe
         ? '<span style="font-size:10px;font-weight:900;color:#00e676">SEN</span>'
-        : '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ İmparatorluk</button>' +
+        : '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ Ada</button>' +
           '<button class="' + raidClass + '" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>';
       html += '<div class="top100-item' + (item.isMe ? ' me' : '') + '">' +
         '<div class="top100-rank">#' + rank + '</div>' +
@@ -2501,11 +2602,11 @@ function raidTop100User(idx) {
   var item = top100Cache[idx];
   if (!item || item.isMe) return;
   if ((item.shieldMin || 0) > 0) {
-    showToast('Şu anda köy koruması var! (' + item.shieldMin + ' dk kalkan aktif)', 'error');
+    showToast('Şu anda ada koruması var! (' + item.shieldMin + ' dk kalkan aktif)', 'error');
     return;
   }
   if (item.raidLocked) {
-    showToast('Bu köye şu anda başka bir oyuncu baskın yapıyor!', 'error');
+    showToast('Bu adaya şu anda başka bir oyuncu baskın yapıyor!', 'error');
     return;
   }
   closeModal('modal-top100');
@@ -2549,7 +2650,7 @@ function switchLogTab(tab) {
         for (var s = 1; s <= 3; s++) stHtml += '<span class="star' + (s <= stars ? ' earned' : '') + '">★</span>';
         html += '<div class="log-item' + (stars === 0 ? ' lose' : '') + '">' +
           '<div class="li-info">' +
-            '<div class="li-name">' + (d.enemyName || 'Düşman') + ' (🪙 +' + (d.lootNC || 0) + ' NC)</div>' +
+            '<div class="li-name">' + (d.enemyName || 'Düşman Ada') + ' (🪙 +' + (d.lootNC || 0) + ' NC)</div>' +
             '<div class="li-time">Kupa: ' + (d.trophyDelta >= 0 ? '+' : '') + (d.trophyDelta || 0) + '</div>' +
           '</div>' +
           '<div class="li-stars">' + stHtml + '</div>' +
@@ -2562,7 +2663,7 @@ function switchLogTab(tab) {
   } else {
     db.collection('users').doc(currentUser.uid).collection('incomingAttacks').orderBy('createdAt', 'desc').limit(25).get().then(function(snap) {
       incomingAttacksCache = [];
-      if (snap.empty) { list.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Sana saldıran olmamış</div>'; return; }
+      if (snap.empty) { list.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Adana saldıran olmamış</div>'; return; }
       var html = '';
       var idx = 0;
       snap.forEach(function(doc) {
@@ -2605,7 +2706,7 @@ function revengeAttack(idx) {
     var d = doc.data() || {};
     currentEnemy = {
       uid: doc.id,
-      name: d.displayName || d.username || item.attackerName || 'Rakip',
+      name: d.displayName || d.username || item.attackerName || 'Rakip Ada',
       trophies: getUserTrophies(d),
       nc: getUserNC(d),
       shieldMin: getShieldRemainingMinutes(d),
@@ -2634,7 +2735,7 @@ function showAllShieldedState() {
   var lootEl = document.getElementById('enemy-banner-nc');
   var btnAtk = document.getElementById('btn-attack-now');
 
-  if (nameEl) nameEl.textContent = '🛡️ Uygun Hedef Yok';
+  if (nameEl) nameEl.textContent = '🛡️ Uygun Ada Yok';
   if (infoEl) infoEl.textContent = 'Kalkanı olmayan veya boşta olan başka oyuncu bulunamadı';
   if (shEl) {
     shEl.className = 'eb-shield active-shield';
@@ -2652,7 +2753,7 @@ function showAllShieldedState() {
     lootPerBuilding: 0,
     removedTrees: []
   });
-  showToast('Şu anda saldırılabilir boş hedef bulunamadı.', 'error');
+  showToast('Şu anda saldırılabilir boş ada bulunamadı.', 'error');
 }
 
 function goToSearch() {
@@ -2684,7 +2785,7 @@ function findNextEnemy() {
       if (v && v.buildings && v.buildings.length > 0) {
         allAttackable.push({
           uid: doc.id,
-          name: d.displayName || d.username || d.name || d.email || 'Rakip İmparatorluk',
+          name: d.displayName || d.username || d.name || d.email || 'Rakip Ada',
           trophies: getUserTrophies(d),
           nc: getUserNC(d),
           shieldMin: 0,
@@ -2865,11 +2966,11 @@ function launchBattleNow(enemyObj) {
 
 function startAttackMode() {
   if (!currentEnemy) {
-    showToast('Şu anda saldırılabilir hedef yok.', 'error');
+    showToast('Şu anda saldırılabilir ada yok.', 'error');
     return;
   }
   if ((currentEnemy.shieldMin || 0) > 0) {
-    showToast('Şu anda köy koruması var! Kalkan bitene kadar baskın yapılamaz.', 'error');
+    showToast('Şu anda ada koruması var! Kalkan bitene kadar baskın yapılamaz.', 'error');
     return;
   }
   var armyCopy = {};
@@ -3014,17 +3115,17 @@ function deployTroopAt(type, x, y, silent) {
 function findSafeDropPoint(angle) {
   var cos = Math.cos(angle);
   var sin = Math.sin(angle);
-  for (var dist = 260; dist <= 640; dist += 24) {
+  for (var dist = 260; dist <= 520; dist += 24) {
     var rx = MAP_W / 2 + cos * dist;
     var ry = MAP_H / 2 + sin * dist;
-    if (rx < 90 || rx > MAP_W - 90 || ry < 130 || ry > MAP_H - 130) continue;
+    if (rx < 290 || rx > MAP_W - 290 || ry < 260 || ry > MAP_H - 260) continue;
     if (!isPointDeployBlocked(rx, ry)) {
       return { x: rx, y: ry };
     }
   }
   return {
-    x: Math.max(90, Math.min(MAP_W - 90, MAP_W / 2 + cos * 620)),
-    y: Math.max(130, Math.min(MAP_H - 130, MAP_H / 2 + sin * 500))
+    x: Math.max(300, Math.min(MAP_W - 300, MAP_W / 2 + cos * 440)),
+    y: Math.max(270, Math.min(MAP_H - 270, MAP_H / 2 + sin * 400))
   };
 }
 
@@ -3834,82 +3935,77 @@ function finishBattle() {
 }
 
 function closeResult() {
-  stopHoldDeploy();
-  releaseRaidLock();
   document.getElementById('result-overlay').classList.remove('active');
   battle = null;
   currentEnemy = null;
-  backToHome();
-}
-
-window.addEventListener('pagehide', function() {
-  stopHoldDeploy();
-  if (lockedEnemyUid && currentUser) {
-    releaseRaidLock(lockedEnemyUid);
-  }
-});
-
-function applyUserSnapshot(d) {
-  if (!d) return;
-  if (!isSavingVillage && Date.now() > savedVillageLockUntil) {
-    currentNC = getUserNC(d);
-    currentTrophies = getUserTrophies(d);
-    currentShieldUntil = d.shieldUntil || null;
-  }
-  if (d.village && !editMode && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil && (!battle || battle.ended)) {
-    currentVillage = normalizeVillage(d.village);
-    renderHomeVillage();
-  }
-  var shMin = getShieldRemainingMinutes({ shieldUntil: currentShieldUntil });
-  renderShieldHUD(shMin);
+  activeRingIdx = null;
+  activePopoverIdx = null;
+  resetCamera('home');
+  showScreen('screen-home');
   updateHomeHUD();
+  renderHomeVillage();
 }
 
-function initGameWithUser(user) {
-  currentUser = user;
-  setupMapPanZoom('home');
-  setupMapPanZoom('search');
-  setupMapPanZoom('battle');
+function subscribeUserDoc(uid) {
+  if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
+  userDocUnsub = db.collection('users').doc(uid).onSnapshot(function(doc) {
+    if (!doc.exists) return;
+    var d = doc.data() || {};
+    var nameEl = document.getElementById('home-village-name');
+    if (nameEl) nameEl.textContent = '🏝️ ' + (d.displayName || d.username || d.name || d.email || 'Ada İmparatorluğum');
 
-  var userRef = db.collection('users').doc(user.uid);
-  userRef.get().then(function(doc) {
-    if (doc.exists) {
-      var d = doc.data() || {};
+    currentShieldUntil = d.shieldUntil || null;
+    renderShieldHUD(getShieldRemainingMinutes(d));
+
+    var isLockedByLocalSave = isSavingVillage || (Date.now() < savedVillageLockUntil);
+    if (!isLockedByLocalSave) {
       currentNC = getUserNC(d);
       currentTrophies = getUserTrophies(d);
-      currentShieldUntil = d.shieldUntil || null;
-      currentVillage = normalizeVillage(d.village);
-      applyUserSnapshot(d);
-    } else {
-      currentNC = 500;
-      currentTrophies = 100;
-      currentShieldUntil = null;
-      currentVillage = createDefaultVillage();
-      saveVillageNow();
+    }
+
+    if (!battle && !isDraggingBuilding && !isLockedByLocalSave) {
+      var prevArmy = currentVillage.army || {};
+      var prevTrees = currentVillage.removedTrees || [];
+      if (!d.village) {
+        currentVillage = createDefaultVillage();
+        currentVillage.army = prevArmy;
+        currentVillage.removedTrees = prevTrees;
+      } else {
+        var norm = normalizeVillage(d.village);
+        if (!editMode) {
+          currentVillage = norm;
+        } else {
+          currentVillage.army = norm.army;
+          currentVillage.removedTrees = norm.removedTrees;
+        }
+      }
+      renderHomeVillage();
     }
     updateHomeHUD();
-    renderHomeVillage();
-  }).catch(function(err) {
-    console.error('Kullanıcı verisi alınamadı:', err);
-    currentVillage = createDefaultVillage();
-    updateHomeHUD();
-    renderHomeVillage();
+  }, function(err) {
+    console.error('Kullanıcı verisi dinleme hatası:', err);
   });
-
-  if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
-  userDocUnsub = userRef.onSnapshot(function(doc) {
-    if (!doc.exists || isReturningToHome) return;
-    applyUserSnapshot(doc.data() || {});
-  }, function() {});
 }
 
+setupMapPanZoom('home');
+setupMapPanZoom('search');
+setupMapPanZoom('battle');
+
+currentVillage = createDefaultVillage();
+resetCamera('home');
+updateHomeHUD();
+renderShieldHUD(0);
+renderHomeVillage();
+
 auth.onAuthStateChanged(function(user) {
-  if (isReturningToHome) return;
-  if (user) {
-    initGameWithUser(user);
-  } else {
-    window.location.replace('user.html');
+  if (!user) {
+    window.location.href = 'login.html';
+    return;
   }
+  currentUser = user;
+  var nameEl = document.getElementById('home-village-name');
+  if (nameEl) nameEl.textContent = '🏝️ ' + (user.displayName || user.email || 'Ada İmparatorluğum');
+  subscribeUserDoc(user.uid);
 });
 </script>
 </body>
