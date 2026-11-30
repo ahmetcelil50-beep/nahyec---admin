@@ -625,7 +625,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
     <div class="mtitle">YENİÇERİ OCAĞI</div>
     <div class="msub" id="barrack-sub">NC ile Yeniçeri eğit</div>
     <div class="capacity-bar" id="cap-bar" style="--cap: 0%">
-      <div class="cap-label" id="cap-label">0 / 24</div>
+      <div class="cap-label" id="cap-label">0 / Sınırsız</div>
     </div>
     <div id="train-list"></div>
     <button class="m-btn secondary" onclick="closeModal('modal-barracks')">Kapat</button>
@@ -709,6 +709,7 @@ var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = nu
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
 var RAID_LOCK_MS = 45000;
+var SHIELD_DURATION_MS = 6 * 60 * 60 * 1000;
 
 var TILE_SIZE = 24;
 var GRID_MIN = -26;
@@ -737,7 +738,7 @@ var cameras = {
   battle: { x: 0, y: 0, scale: 1 }
 };
 
-var ARMY_CAPACITY = 24;
+var ARMY_CAPACITY = Infinity;
 var TROOP_STATS = {
   janissary: { hp: 190, speed: 1.95, dmg: 92, range: 14, cooldown: 0.46, emoji: '⚔️', cost: 15, size: 1, name: 'Yeniçeri', desc: 'Cesur ve dayanıklı piyade birliği' }
 };
@@ -755,12 +756,12 @@ var BUILDING_DATA = {
   shahi: {
     icon: '💣', name: 'Şahi Topu', baseHp: 750, tiles: 2,
     upgradeCost: [0, 300, 650, 1150, 1900, 3000, 4600, 6800, 9800, 14000],
-    buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: 25
+    buildCost: 220, baseDmg: 70, range: SHAHI_RANGE, maxCount: Infinity
   },
   wall: {
     icon: '🏯', name: 'Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
-    buildCost: 75, maxCount: 100
+    buildCost: 75, maxCount: Infinity
   }
 };
 
@@ -1967,10 +1968,14 @@ function toggleEditMode() {
   renderEditorDock();
 }
 
+function formatLimitLabel(maxCount) {
+  return isFinite(maxCount) ? maxCount : '∞';
+}
+
 function openBuildModal() {
   var list = document.getElementById('build-list');
   var sub = document.getElementById('build-sub');
-  if (sub) sub.textContent = 'Mevcut NC: ' + currentNC + ' NC';
+  if (sub) sub.textContent = 'Mevcut NC: ' + currentNC + ' NC • Sınırsız İnşaat';
   var html = '';
   for (var type in BUILDING_DATA) {
     var d = BUILDING_DATA[type];
@@ -1985,7 +1990,7 @@ function openBuildModal() {
     html += '<div class="train-row">' +
       '<div class="tr-icon">' + d.icon + '</div>' +
       '<div class="tr-info">' +
-        '<div class="tr-name">' + d.name + ' (' + count + '/' + d.maxCount + ')</div>' +
+        '<div class="tr-name">' + d.name + ' (' + count + '/' + formatLimitLabel(d.maxCount) + ')</div>' +
         '<div class="tr-cost">🪙 ' + d.buildCost + ' NC • ' + statText + '</div>' +
       '</div>' +
       '<button class="tr-add" ' + (canAfford ? '' : 'disabled') + ' onclick="buildNewBuilding(\'' + type + '\')">+</button>' +
@@ -2104,12 +2109,11 @@ function openBarracks() {
   var list = document.getElementById('train-list');
   var sub = document.getElementById('barrack-sub');
   var total = getTotalArmySize(currentVillage.army);
-  if (sub) sub.textContent = 'Mevcut NC: ' + currentNC + ' NC';
+  if (sub) sub.textContent = 'Mevcut NC: ' + currentNC + ' NC • Sınırsız Ordu';
   var capBar = document.getElementById('cap-bar');
   var capLbl = document.getElementById('cap-label');
-  var pct = Math.min(100, Math.round((total / ARMY_CAPACITY) * 100));
-  if (capBar) capBar.style.setProperty('--cap', pct + '%');
-  if (capLbl) capLbl.textContent = total + ' / ' + ARMY_CAPACITY;
+  if (capBar) capBar.style.setProperty('--cap', isFinite(ARMY_CAPACITY) ? Math.min(100, Math.round((total / ARMY_CAPACITY) * 100)) + '%' : '100%');
+  if (capLbl) capLbl.textContent = total + ' / Sınırsız';
 
   var html = '';
   for (var k in TROOP_STATS) {
@@ -3628,7 +3632,7 @@ function finishBattle() {
       var defTrophyDelta = won ? -Math.min(10, battle.stars * 4) : 4;
       var shieldUpdate = {};
       if (battle.stars >= 1) {
-        shieldUpdate.shieldUntil = Date.now() + 12 * 60 * 60 * 1000;
+        shieldUpdate.shieldUntil = Date.now() + SHIELD_DURATION_MS;
       }
       defRef.collection('incomingAttacks').add({
         attackerUid: currentUser.uid,
