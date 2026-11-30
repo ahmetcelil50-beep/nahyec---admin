@@ -832,8 +832,7 @@ function acquireRaidLock(targetUid) {
   }).then(function(res) {
     if (res === 'locked') lockedEnemyUid = targetUid;
     return res;
-  }).catch(function(err) {
-    console.warn('Kilit işlemi atlandı:', err);
+  }).catch(function() {
     return 'allow';
   });
 }
@@ -2731,23 +2730,9 @@ function startAttackMode() {
     return;
   }
 
-  var btnAtk = document.getElementById('btn-attack-now');
-  if (btnAtk) btnAtk.disabled = true;
-
   var targetEnemy = currentEnemy;
-  acquireRaidLock(targetEnemy.uid).then(function(state) {
-    if (state === 'shielded') {
-      showToast('Bu köyün kalkanı aktifleşmiş! Yeni hedef aranıyor...', 'error');
-      findNextEnemy();
-      return;
-    }
-    if (state === 'busy') {
-      showToast('Bu köye şu anda başka bir oyuncu baskın yapıyor! Yeni hedef aranıyor...', 'error');
-      findNextEnemy();
-      return;
-    }
-    launchBattleNow(targetEnemy);
-  });
+  launchBattleNow(targetEnemy);
+  acquireRaidLock(targetEnemy.uid);
 }
 
 function renderTroopPicker() {
