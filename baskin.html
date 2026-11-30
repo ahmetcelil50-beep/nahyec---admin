@@ -700,7 +700,7 @@ var auth = firebase.auth();
 var db = firebase.firestore();
 
 var currentUser = null, currentNC = 0, currentTrophies = 0, currentShieldUntil = null;
-var currentVillage = { buildings: [], army: { janissary: 6 }, removedTrees: [] };
+var currentVillage = { buildings: [], army: {}, removedTrees: [] };
 var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
@@ -1214,7 +1214,7 @@ function createDefaultVillage() {
       { type: 'wall',    level: 1, x: w4.x, y: w4.y },
       { type: 'wall',    level: 1, x: w5.x, y: w5.y }
     ],
-    army: { janissary: 6 },
+    army: {},
     removedTrees: []
   };
 }
@@ -1248,9 +1248,6 @@ function normalizeVillage(raw) {
     for (var k in TROOP_STATS) {
       if (raw.army[k]) army[k] = Math.max(0, parseInt(raw.army[k], 10) || 0);
     }
-  }
-  if (!army.janissary && Object.keys(army).length === 0) {
-    army.janissary = 6;
   }
   var removedTrees = Array.isArray(raw.removedTrees) ? raw.removedTrees.filter(function(id) { return typeof id === 'string'; }) : [];
   return { buildings: outBuildings, army: army, removedTrees: removedTrees };
@@ -2162,6 +2159,11 @@ function saveVillageNow() {
     var spot = findFreeTileNear(combined, 0, 0, st.type);
     combined.push({ type: st.type, level: st.level || 1, x: Math.round(spot.x), y: Math.round(spot.y) });
   }
+  var cleanArmy = {};
+  for (var k in TROOP_STATS) {
+    var val = Math.max(0, parseInt(currentVillage.army && currentVillage.army[k], 10) || 0);
+    if (val > 0) cleanArmy[k] = val;
+  }
   return db.collection('users').doc(currentUser.uid).set({
     balance: currentNC,
     nc: currentNC,
@@ -2169,7 +2171,7 @@ function saveVillageNow() {
     shieldUntil: currentShieldUntil || null,
     village: {
       buildings: combined,
-      army: currentVillage.army || { janissary: 6 },
+      army: cleanArmy,
       removedTrees: Array.isArray(currentVillage.removedTrees) ? currentVillage.removedTrees : []
     },
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2430,7 +2432,7 @@ function showAllShieldedState() {
 
 function goToSearch() {
   var total = getTotalArmySize(currentVillage.army);
-  if (total <= 0) { showToast('Önce Yeniçeri Ocağından asker eğit!', 'error'); return; }
+  if (total <= 0) { showToast('Önce Yeniçeri Ocağından NC ile asker eğit!', 'error'); return; }
   recentEnemyIds = [];
   showScreen('screen-search');
   resetCamera('search');
@@ -2553,7 +2555,7 @@ function startAttackMode() {
     armyCopy[k] = (currentVillage.army && currentVillage.army[k]) || 0;
   }
   if (getTotalArmySize(armyCopy) <= 0) {
-    showToast('Yeniçeri birliğin yok!', 'error');
+    showToast('Yeniçeri birliğin yok! Önce NC ile asker eğit.', 'error');
     return;
   }
 
