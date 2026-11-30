@@ -869,7 +869,7 @@ var editorStash = [];
 var selectedStashType = null;
 var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = null, rafId = null, lastFrameTime = 0, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', troopSelectedForBattle = false, holdDeployTimer = null, holdDeployPos = null, lastBlockedToastTime = 0;
-var selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
+var selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0, pendingServerSync = null;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var activeDragState = null;
 var holdTrainTimer = null, holdTrainDelayTimer = null, isHoldingTrainBtn = false;
@@ -911,20 +911,19 @@ function initGrassMaskChecker() {
   return ctx;
 }
 
+/* wx, wy: izometrik ekran/harita koordinat uzayinda nokta */
 function isWorldPointOnGrass(wx, wy) {
   var ctx = initGrassMaskChecker();
-  var vis = worldToVisualPos(wx, wy);
-  var px = Math.round(vis.x);
-  var py = Math.round(vis.y);
+  var px = Math.round(wx);
+  var py = Math.round(wy);
   if (px < 0 || py < 0 || px >= MAP_W || py >= MAP_H) return false;
   var data = ctx.getImageData(px, py, 1, 1).data;
   return data[1] >= 128;
 }
 
 function isTileOnGrass(gx, gy) {
-  var cx = MAP_W / 2 + (gx + 0.5) * TILE_SIZE;
-  var cy = MAP_H / 2 + (gy + 0.5) * TILE_SIZE;
-  return isWorldPointOnGrass(cx, cy);
+  var c = anchorToWorld(gx, gy, 'wall');
+  return isWorldPointOnGrass(c.x, c.y);
 }
 
 var DEFAULT_TREES = [
@@ -1300,6 +1299,7 @@ function stepZoom(mode, delta) {
   applyCamera(mode);
 }
 
+/* Ekran koordinatini izometrik harita koordinatina (x, y) cevirir */
 function screenToMapWorld(mode, clientX, clientY) {
   var c = cameras[mode] || { x: 0, y: 0, scale: 1 };
   var vp = document.getElementById(mode + '-viewport');
@@ -1308,19 +1308,14 @@ function screenToMapWorld(mode, clientX, clientY) {
   var sc = c.scale || 1;
   var centerX = vw * 0.5 + (c.x || 0);
   var centerY = vh * 0.5 + (c.y || 0);
-  var rawX = MAP_W * 0.5 + (clientX - centerX) / sc;
-  var rawY = MAP_H * 0.5 + (clientY - centerY) / sc;
-  return {
-    x: rawX,
-    y: MAP_H * 0.5 + (rawY - MAP_H * 0.5) / ISO_Y_SCALE
-  };
+  var mapX = MAP_W * 0.5 + (clientX - centerX) / sc;
+  var mapY = MAP_H * 0.5 + (clientY - centerY) / sc;
+  return { x: mapX, y: mapY };
 }
 
+/* Izometrik harita koordinati doğrudan .map üzerindeki x, y pikselidir */
 function worldToVisualPos(x, y) {
-  return {
-    x: x,
-    y: MAP_H * 0.5 + (y - MAP_H * 0.5) * ISO_Y_SCALE
-  };
+  return { x: x, y: y };
 }
 
 function stopHoldDeploy() {
@@ -1347,7 +1342,7 @@ function deployAtHoldPoint(silentBlockedToast) {
   var jitterAngle = Math.random() * Math.PI * 2;
   var jitterRadius = Math.random() * 14;
   var wx = holdDeployPos.x + Math.cos(jitterAngle) * jitterRadius;
-  var wy = holdDeployPos.y + Math.sin(jitterAngle) * jitterRadius;
+  var wy = holdDeployPos.y + Math.sin(jitterAngle) * jitterRadius * ISO_Y_SCALE;
   var ok = deployTroopAt(selectedTroopType, wx, wy, true);
   if (!ok && !silentBlockedToast) {
     var now = Date.now();
@@ -1626,20 +1621,26 @@ function getBuildingSize(type) {
   return { w: px, h: Math.round(px * ISO_Y_SCALE) };
 }
 
+function getIsoTileH() {
+  return TILE_SIZE * ISO_Y_SCALE;
+}
+
 function anchorToWorld(gx, gy, type) {
   var span = getBuildingTiles(type);
   var halfSpan = span * 0.5;
+  var isoH = getIsoTileH();
   return {
     x: MAP_W / 2 + (gx + halfSpan) * TILE_SIZE,
-    y: MAP_H / 2 + (gy + halfSpan) * TILE_SIZE
+    y: MAP_H / 2 + (gy + halfSpan) * isoH
   };
 }
 
 function worldToAnchor(x, y, type) {
   var span = getBuildingTiles(type);
   var halfSpan = span * 0.5;
+  var isoH = getIsoTileH();
   var rawGx = Math.round((x - MAP_W / 2) / TILE_SIZE - halfSpan);
-  var rawGy = Math.round((y - MAP_H / 2) / TILE_SIZE - halfSpan);
+  var rawGy = Math.round((y - MAP_H / 2) / isoH - halfSpan);
   var minA = GRID_MIN;
   var maxA = GRID_MAX + 1 - span;
   return {
@@ -1649,9 +1650,10 @@ function worldToAnchor(x, y, type) {
 }
 
 function getWallCellIndex(x, y) {
+  var isoH = getIsoTileH();
   return {
     gx: Math.round((x - MAP_W / 2) / TILE_SIZE - 0.5),
-    gy: Math.round((y - MAP_H / 2) / TILE_SIZE - 0.5)
+    gy: Math.round((y - MAP_H / 2) / isoH - 0.5)
   };
 }
 
@@ -1716,8 +1718,9 @@ function renderDeployRestrictionOverlay(mapEl, buildings) {
   var layer = document.createElement('div');
   layer.className = 'deploy-no-zone-layer';
   var spanTiles = GRID_MAX - GRID_MIN + 1;
+  var isoH = getIsoTileH();
   var totalW = spanTiles * TILE_SIZE;
-  var totalH = Math.round(totalW * ISO_Y_SCALE);
+  var totalH = Math.round(spanTiles * isoH);
   layer.style.width = totalW + 'px';
   layer.style.height = totalH + 'px';
 
@@ -1730,9 +1733,9 @@ function renderDeployRestrictionOverlay(mapEl, buildings) {
     var cell = document.createElement('div');
     cell.className = 'deploy-no-tile';
     cell.style.width = TILE_SIZE + 'px';
-    cell.style.height = (TILE_SIZE * ISO_Y_SCALE).toFixed(2) + 'px';
+    cell.style.height = isoH.toFixed(2) + 'px';
     cell.style.left = ((gx - GRID_MIN) * TILE_SIZE) + 'px';
-    cell.style.top = ((gy - GRID_MIN) * TILE_SIZE * ISO_Y_SCALE).toFixed(2) + 'px';
+    cell.style.top = ((gy - GRID_MIN) * isoH).toFixed(2) + 'px';
     frag.appendChild(cell);
   });
   layer.appendChild(frag);
@@ -2155,19 +2158,23 @@ function renderCocGrid(mapEl, isEditorGrid, clipIdSuffix) {
   layer.style.opacity = isEditorGrid ? '0.52' : '0.36';
 
   var step = TILE_SIZE;
-  var isoStep = TILE_SIZE * ISO_Y_SCALE;
-  var startX = Math.floor(195 / step) * step;
-  var endX = Math.ceil((MAP_W - 195) / step) * step;
-  var startY = Math.floor(165 / isoStep) * isoStep;
-  var endY = Math.ceil((MAP_H - 165) / isoStep) * isoStep;
+  var isoStep = getIsoTileH();
+  var originX = MAP_W * 0.5;
+  var originY = MAP_H * 0.5;
+  var minX = originX + GRID_MIN * step;
+  var maxX = originX + (GRID_MAX + 1) * step;
+  var minY = originY + GRID_MIN * isoStep;
+  var maxY = originY + (GRID_MAX + 1) * isoStep;
   var clipId = 'gridGrassClip_' + (clipIdSuffix || 'default');
 
   var linesSvg = '';
-  for (var x = startX; x <= endX; x += step) {
-    linesSvg += '<line x1="' + x.toFixed(1) + '" y1="' + startY.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + endY.toFixed(1) + '"/>';
+  for (var gx = GRID_MIN; gx <= GRID_MAX + 1; gx++) {
+    var lx = originX + gx * step;
+    linesSvg += '<line x1="' + lx.toFixed(1) + '" y1="' + minY.toFixed(1) + '" x2="' + lx.toFixed(1) + '" y2="' + maxY.toFixed(1) + '"/>';
   }
-  for (var y = startY; y <= endY; y += isoStep) {
-    linesSvg += '<line x1="' + startX.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + endX.toFixed(1) + '" y2="' + y.toFixed(1) + '"/>';
+  for (var gy = GRID_MIN; gy <= GRID_MAX + 1; gy++) {
+    var ly = originY + gy * isoStep;
+    linesSvg += '<line x1="' + minX.toFixed(1) + '" y1="' + ly.toFixed(1) + '" x2="' + maxX.toFixed(1) + '" y2="' + ly.toFixed(1) + '"/>';
   }
 
   layer.innerHTML = '<svg viewBox="0 0 ' + MAP_W + ' ' + MAP_H + '" width="' + MAP_W + '" height="' + MAP_H + '" style="display:block;width:100%;height:100%;overflow:visible;">' +
@@ -2291,6 +2298,7 @@ function renderBuildingPopover(mapEl, buildings, popIdx) {
 }
 
 function refreshAllWallSVGs(buildings, mapEl) {
+  if (!Array.isArray(buildings) || !mapEl) return;
   var wallCells = new Map();
   for (var i = 0; i < buildings.length; i++) {
     var b = buildings[i];
@@ -2641,6 +2649,11 @@ function toggleEditMode() {
   updateStashHomeBadge();
   renderHomeVillage();
   renderEditorDock();
+  if (!editMode && pendingServerSync) {
+    var syncData = pendingServerSync;
+    pendingServerSync = null;
+    applyRemoteUserSnapshot(syncData);
+  }
 }
 
 function formatLimitLabel(maxCount) {
@@ -2984,6 +2997,7 @@ function scheduleVillageSave() {
 }
 
 function saveVillageNow() {
+  clearTimeout(saveTimeout);
   if (!currentUser) return Promise.resolve();
   isSavingVillage = true;
   savedVillageLockUntil = Date.now() + 2500;
@@ -3027,14 +3041,9 @@ function exitGame() {
   stopHoldTrain();
   if (rafId) cancelAnimationFrame(rafId);
   if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
-  releaseRaidLock().finally(function() {
-    return saveVillageNow();
-  }).finally(function() {
+  Promise.all([releaseRaidLock(), saveVillageNow()]).catch(function() {}).finally(function() {
     window.location.replace('user.html');
   });
-  setTimeout(function() {
-    window.location.href = 'user.html';
-  }, 450);
 }
 
 function backToHome() {
@@ -3047,6 +3056,11 @@ function backToHome() {
   showScreen('screen-home');
   updateHomeHUD();
   renderHomeVillage();
+  if (pendingServerSync) {
+    var syncData = pendingServerSync;
+    pendingServerSync = null;
+    applyRemoteUserSnapshot(syncData);
+  }
 }
 
 function buildTop100ListFromSnap(snap) {
@@ -3659,73 +3673,67 @@ function selectTroop(btn, type) {
 function getTroopSVG(type) {
   return '<svg viewBox="0 0 56 56">' +
     '<g class="t-anim">' +
-      '<ellipse cx="25" cy="49" rx="14.5" ry="4.2" fill="rgba(0,0,0,0.46)"/>' +
-      '<rect x="17" y="40" width="5.5" height="8" rx="2.2" fill="#3e2723" stroke="#1b100d" stroke-width="1.2"/>' +
-      '<rect x="27.5" y="40" width="5.5" height="8" rx="2.2" fill="#3e2723" stroke="#1b100d" stroke-width="1.2"/>' +
-      '<path d="M14,25 L36,25 L38,42 L12,42 Z" fill="#991b1b" stroke="#450a0a" stroke-width="1.8"/>' +
-      '<path d="M25,25 L29,42 L21,42 Z" fill="#fbbf24"/>' +
-      '<rect x="13" y="34" width="24" height="4" rx="1.2" fill="#f59e0b" stroke="#451a03" stroke-width="1.1"/>' +
-      '<circle cx="25" cy="19" r="7.2" fill="#fed7aa" stroke="#5d4037" stroke-width="1.5"/>' +
-      '<circle cx="22.8" cy="18.8" r="1.1" fill="#1f2937"/>' +
-      '<circle cx="27.2" cy="18.8" r="1.1" fill="#1f2937"/>' +
-      '<path d="M16.5,16.5 C16.5,10 33.5,10 33.5,16.5 Z" fill="#e5e7eb" stroke="#374151" stroke-width="1.6"/>' +
-      '<path d="M15,16.5 L35,16.5 L33,19.2 L17,19.2 Z" fill="#d1d5db" stroke="#374151" stroke-width="1.3"/>' +
-      '<path d="M25,11 C25,5 37,5 39,13 C35,10.5 31,11.5 29,14 Z" fill="#ffffff" stroke="#b91c1c" stroke-width="1.2"/>' +
+      '<ellipse cx="25" cy="45.5" rx="12" ry="4.5" fill="rgba(0,0,0,0.48)"/>' +
+      '<rect x="18" y="34" width="5.5" height="9" rx="2.5" fill="#1e293b"/>' +
+      '<rect x="26.5" y="34" width="5.5" height="9" rx="2.5" fill="#1e293b"/>' +
+      '<path d="M15,23 Q25,21 35,23 L37,36 L13,36 Z" fill="#b91c1c" stroke="#450a0a" stroke-width="1.6"/>' +
+      '<path d="M18,23 L25,36 L32,23" fill="none" stroke="#fbbf24" stroke-width="1.5"/>' +
+      '<circle cx="25" cy="18" r="7.5" fill="#fcd34d" stroke="#78350f" stroke-width="1.5"/>' +
+      '<path d="M17.5,16 Q25,6 32.5,16 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>' +
+      '<rect x="23.5" y="6.5" width="3" height="8" rx="1" fill="#dc2626"/>' +
+      '<line x1="25" y1="7" x2="25" y2="14.5" stroke="#fbbf24" stroke-width="1.2"/>' +
+      '<circle cx="22.5" cy="18" r="1.2" fill="#0f172a"/>' +
+      '<circle cx="27.5" cy="18" r="1.2" fill="#0f172a"/>' +
       '<g class="t-aim-group">' +
         '<g class="t-sword-blade">' +
-          '<rect x="33" y="23" width="16" height="3.2" rx="1" fill="#e2e8f0" stroke="#334155" stroke-width="1.1"/>' +
-          '<rect x="31.5" y="21" width="2.5" height="7.2" rx="1" fill="#fbbf24" stroke="#78350f" stroke-width="1"/>' +
-          '<rect x="27.5" y="23.4" width="4.2" height="2.4" rx="1" fill="#78350f"/>' +
+          '<rect x="33" y="25.5" width="5.5" height="4" rx="1.5" fill="#d97706" stroke="#451a03" stroke-width="1"/>' +
+          '<polygon points="38.5,24.8 53,26.8 51.5,29.5 38.5,28.8" fill="#e2e8f0" stroke="#334155" stroke-width="1.2"/>' +
+          '<line x1="39.5" y1="26.3" x2="51" y2="27.6" stroke="#ffffff" stroke-width="1.1"/>' +
         '</g>' +
       '</g>' +
     '</g>' +
   '</svg>';
 }
 
-function deployTroopAt(type, x, y, silentBlockedToast) {
+function deployTroopAt(type, x, y, silentToast) {
   if (!battle || battle.ended) return false;
-  if (!troopSelectedForBattle) {
-    if (!silentBlockedToast) {
-      showToast('Önce alttan YENİÇERİ butonuna basıp seç!', 'error');
-    }
-    return false;
-  }
-  if ((battle.remainingArmy[type] || 0) <= 0) {
-    if (!silentBlockedToast) showToast('Bu birlikten kalmadı!', 'error');
+  var cnt = battle.remainingArmy[type] || 0;
+  if (cnt <= 0) {
+    if (!silentToast) showToast('Bu birlikten kalmadı!', 'error');
     return false;
   }
   if (!isWorldPointOnGrass(x, y)) {
-    if (!silentBlockedToast) showToast('Askerler yalnızca yeşil çimen alana bırakılabilir!', 'error');
+    if (!silentToast) showToast('Askerler sadece yeşil çimen üzerine bırakılabilir!', 'error');
     return false;
   }
   if (isPointDeployBlocked(x, y)) {
-    if (!silentBlockedToast) {
-      var now = Date.now();
-      if (now - lastBlockedToastTime > 1100) {
-        lastBlockedToastTime = now;
-        flashDeployRestrictionZone(x, y);
-        showToast('Kırmızı alana ve surların içine asker bırakılamaz!', 'error');
-      }
-    }
+    if (!silentToast) showToast('Kırmızı alana ve surların içine asker bırakılamaz!', 'error');
     return false;
   }
-
-  battle.remainingArmy[type]--;
+  battle.remainingArmy[type] = cnt - 1;
   battle.deployedAny = true;
+
   var cntEl = document.getElementById('cnt-' + type);
   if (cntEl) cntEl.textContent = 'x' + battle.remainingArmy[type];
+  var btnEl = document.querySelector('#troop-picker .troop-btn[data-type="' + type + '"]');
+  if (btnEl && battle.remainingArmy[type] <= 0) btnEl.classList.add('empty');
+
+  var hint = document.getElementById('hint');
+  if (hint) hint.classList.add('hidden');
 
   var st = TROOP_STATS[type];
   var mapEl = document.getElementById('battle-map');
   var el = document.createElement('div');
   el.className = 'troop';
   el.innerHTML = '<div class="t-hp-bar"><div class="t-hp-fill"></div></div>' + getTroopSVG(type);
+  var vis = worldToVisualPos(x, y);
+  el.style.transform = 'translate3d(' + (vis.x - 24).toFixed(1) + 'px, ' + (vis.y - 24).toFixed(1) + 'px, 0)';
   mapEl.appendChild(el);
 
   var hpBarEl = el.querySelector('.t-hp-bar');
   setEntityHpBar(hpBarEl, st.hp, st.hp);
 
-  var tObj = {
+  battle.troops.push({
     type: type,
     x: x,
     y: y,
@@ -3735,225 +3743,96 @@ function deployTroopAt(type, x, y, silentBlockedToast) {
     dmg: st.dmg,
     range: st.range,
     cooldown: 0,
-    attackTimer: 0,
-    aimAngle: 0,
-    dead: false,
     el: el,
     hpBarEl: hpBarEl,
     aimGroupEl: el.querySelector('.t-aim-group'),
-    path: null,
-    pathGoalKey: null,
+    target: null,
+    blockingWall: null,
+    path: [],
     repathTimer: 0
-  };
-  battle.troops.push(tObj);
-  syncTroopVisual(tObj);
-
-  var hint = document.getElementById('hint');
-  if (hint) hint.classList.add('hidden');
+  });
   return true;
 }
 
 function autoDeploy() {
   if (!battle || battle.ended) return;
-  troopSelectedForBattle = true;
-  selectedTroopType = 'janissary';
-  var btns = document.querySelectorAll('#troop-picker .troop-btn');
-  for (var i = 0; i < btns.length; i++) {
-    btns[i].classList.toggle('selected', btns[i].dataset.type === 'janissary');
+  if (!troopSelectedForBattle) {
+    showToast('Önce alttan YENİÇERİ butonuna basıp seç!', 'error');
+    return;
   }
-  var totalLeft = getTotalArmySize(battle.remainingArmy);
-  if (totalLeft <= 0) return;
+  var total = 0;
+  for (var k in battle.remainingArmy) total += battle.remainingArmy[k] || 0;
+  if (total <= 0) { showToast('Bırakılacak birlik kalmadı!', 'error'); return; }
 
-  var spawnPoints = [];
-  for (var r = 0; r < 60; r++) {
-    var ang = (r / 60) * Math.PI * 2;
-    var rad = 260 + (r % 5) * 52;
+  var spawned = 0;
+  for (var attempt = 0; attempt < 260 && total > 0; attempt++) {
+    var ang = Math.random() * Math.PI * 2;
+    var rad = 260 + Math.random() * 240;
     var sx = MAP_W / 2 + Math.cos(ang) * rad;
-    var sy = MAP_H / 2 + Math.sin(ang) * rad;
-    if (isWorldPointOnGrass(sx, sy) && !isPointDeployBlocked(sx, sy)) {
-      spawnPoints.push({ x: sx, y: sy });
-    }
-  }
-  if (spawnPoints.length === 0) {
-    spawnPoints.push({ x: MAP_W / 2 - 260, y: MAP_H / 2 });
-  }
-
-  var idx = 0;
-  for (var k in TROOP_STATS) {
-    var n = battle.remainingArmy[k] || 0;
-    for (var c = 0; c < n; c++) {
-      var sp = spawnPoints[idx % spawnPoints.length];
-      deployTroopAt(k, sp.x + (Math.random() - 0.5) * 14, sp.y + (Math.random() - 0.5) * 14, true);
-      idx++;
-    }
-  }
-}
-
-function syncTroopVisual(t) {
-  if (!t || !t.el) return;
-  var vis = worldToVisualPos(t.x, t.y);
-  t.el.style.transform = 'translate3d(' + (vis.x - 24).toFixed(1) + 'px, ' + (vis.y - 24).toFixed(1) + 'px, 0)';
-  t.el.style.zIndex = Math.round(25 + vis.y / 25);
-  if (t.aimGroupEl) {
-    var deg = (t.aimAngle * 180 / Math.PI);
-    t.aimGroupEl.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
-  }
-}
-
-function rebuildBattleNavGrid() {
-  if (!battle) return;
-  var blocked = new Set();
-  for (var i = 0; i < battle.buildings.length; i++) {
-    var b = battle.buildings[i];
-    if (!b || b.destroyed) continue;
-    var span = getBuildingTiles(b.type);
-    var a = worldToAnchor(b.x, b.y, b.type);
-    for (var dx = 0; dx < span; dx++) {
-      for (var dy = 0; dy < span; dy++) {
-        blocked.add((a.gx + dx) + ',' + (a.gy + dy));
+    var sy = MAP_H / 2 + Math.sin(ang) * rad * ISO_Y_SCALE;
+    if (!isWorldPointOnGrass(sx, sy) || isPointDeployBlocked(sx, sy)) continue;
+    for (var t in battle.remainingArmy) {
+      if ((battle.remainingArmy[t] || 0) > 0) {
+        if (deployTroopAt(t, sx, sy, true)) {
+          total--;
+          spawned++;
+        }
+        break;
       }
     }
   }
-  battle.navGrid = blocked;
-  battle.navDirty = false;
-}
-
-function isTileWalkableForTroop(gx, gy) {
-  if (!battle) return false;
-  if (battle.navDirty || !battle.navGrid) rebuildBattleNavGrid();
-  if (!isTileOnGrass(gx, gy)) return false;
-  return !battle.navGrid.has(gx + ',' + gy);
-}
-
-function findNearestWalkableTile(gx, gy) {
-  if (isTileWalkableForTroop(gx, gy)) return { gx: gx, gy: gy };
-  for (var r = 1; r <= 8; r++) {
-    for (var dx = -r; dx <= r; dx++) {
-      for (var dy = -r; dy <= r; dy++) {
-        if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-        var nx = gx + dx;
-        var ny = gy + dy;
-        if (isTileWalkableForTroop(nx, ny)) return { gx: nx, gy: ny };
-      }
-    }
+  if (spawned === 0) {
+    showToast('Uygun yeşil çimen noktası bulunamadı!', 'error');
   }
-  return { gx: gx, gy: gy };
 }
 
-function computeAStarPath(startX, startY, goalX, goalY) {
-  if (!battle) return null;
-  if (battle.navDirty || !battle.navGrid) rebuildBattleNavGrid();
-
-  var sTileRaw = getWallCellIndex(startX, startY);
-  var gTileRaw = getWallCellIndex(goalX, goalY);
-  var sTile = findNearestWalkableTile(sTileRaw.gx, sTileRaw.gy);
-  var gTile = findNearestWalkableTile(gTileRaw.gx, gTileRaw.gy);
-
-  var sx = sTile.gx, sy = sTile.gy;
-  var gx = gTile.gx, gy = gTile.gy;
-  if (sx === gx && sy === gy) return [{ x: goalX, y: goalY }];
-
-  var startKey = sx + ',' + sy;
-  var goalKey = gx + ',' + gy;
-
-  var open = [{ gx: sx, gy: sy, g: 0, f: Math.abs(gx - sx) + Math.abs(gy - sy), key: startKey }];
-  var cameFrom = new Map();
-  var gScore = new Map();
-  gScore.set(startKey, 0);
-  var closed = new Set();
-
-  var dirs = [
-    { dx: 1, dy: 0, c: 1 },
-    { dx: -1, dy: 0, c: 1 },
-    { dx: 0, dy: 1, c: 1 },
-    { dx: 0, dy: -1, c: 1 }
-  ];
-
-  var steps = 0;
-  var bestNode = open[0];
-  var bestH = Math.abs(gx - sx) + Math.abs(gy - sy);
-
-  while (open.length > 0 && steps < 900) {
-    steps++;
-    open.sort(function(a, b) { return a.f - b.f; });
-    var cur = open.shift();
-    if (closed.has(cur.key)) continue;
-    closed.add(cur.key);
-
-    var hCur = Math.abs(gx - cur.gx) + Math.abs(gy - cur.gy);
-    if (hCur < bestH) {
-      bestH = hCur;
-      bestNode = cur;
-    }
-
-    if (cur.key === goalKey) {
-      bestNode = cur;
-      break;
-    }
-
-    for (var d = 0; d < dirs.length; d++) {
-      var nx = cur.gx + dirs[d].dx;
-      var ny = cur.gy + dirs[d].dy;
-      if (nx < GRID_MIN - 3 || nx > GRID_MAX + 3 || ny < GRID_MIN - 3 || ny > GRID_MAX + 3) continue;
-      var nKey = nx + ',' + ny;
-      if (closed.has(nKey)) continue;
-      if (!isTileWalkableForTroop(nx, ny)) continue;
-
-      var tentG = cur.g + dirs[d].c;
-      var prevG = gScore.has(nKey) ? gScore.get(nKey) : Infinity;
-      if (tentG < prevG) {
-        cameFrom.set(nKey, cur.key);
-        gScore.set(nKey, tentG);
-        var h = Math.abs(gx - nx) + Math.abs(gy - ny);
-        open.push({ gx: nx, gy: ny, g: tentG, f: tentG + h, key: nKey });
-      }
-    }
-  }
-
-  var pts = [];
-  var traceKey = bestNode.key;
-  var guard = 0;
-  while (traceKey && traceKey !== startKey && guard < 400) {
-    guard++;
-    var parts = traceKey.split(',');
-    var px = parseInt(parts[0], 10);
-    var py = parseInt(parts[1], 10);
-    pts.unshift({
-      x: MAP_W / 2 + (px + 0.5) * TILE_SIZE,
-      y: MAP_H / 2 + (py + 0.5) * TILE_SIZE
-    });
-    traceKey = cameFrom.get(traceKey);
-  }
-  pts.push({ x: goalX, y: goalY });
-  return pts;
+function getBuildingEdgePoint(b, fromX, fromY) {
+  var span = getBuildingTiles(b.type);
+  var halfW = span * TILE_SIZE * 0.5;
+  var halfH = span * getIsoTileH() * 0.5;
+  var dx = fromX - b.x;
+  var dy = fromY - b.y;
+  var normX = halfW > 0 ? Math.abs(dx) / halfW : 0;
+  var normY = halfH > 0 ? Math.abs(dy) / halfH : 0;
+  var maxNorm = Math.max(normX, normY, 0.0001);
+  return {
+    x: b.x + (dx / maxNorm) * 0.92,
+    y: b.y + (dy / maxNorm) * 0.92
+  };
 }
 
-function findNearestTarget(x, y) {
-  if (!battle) return null;
+function getBuildingVisualDist(b, fromX, fromY) {
+  var edge = getBuildingEdgePoint(b, fromX, fromY);
+  return Math.hypot(edge.x - fromX, edge.y - fromY);
+}
+
+function findNearestTarget(fromX, fromY, buildings) {
   var best = null;
-  var bestDist = Infinity;
-  for (var i = 0; i < battle.buildings.length; i++) {
-    var b = battle.buildings[i];
+  var bestD = Infinity;
+  for (var i = 0; i < buildings.length; i++) {
+    var b = buildings[i];
     if (b.destroyed || !isTargetBuilding(b)) continue;
-    var d = Math.hypot(b.x - x, b.y - y);
-    if (d < bestDist) {
-      bestDist = d;
-      best = b;
-    }
+    var d = getBuildingVisualDist(b, fromX, fromY);
+    if (d < bestD) { bestD = d; best = b; }
   }
   return best;
 }
 
-function findBlockingWallAlongLine(x1, y1, x2, y2) {
-  if (!battle) return null;
+function findBlockingWallAlongSegment(x1, y1, x2, y2, buildings) {
   var bestWall = null;
   var bestDist = Infinity;
-  for (var i = 0; i < battle.buildings.length; i++) {
-    var b = battle.buildings[i];
-    if (!b || b.type !== 'wall' || b.destroyed) continue;
-    var distToLine = pointToSegmentDist(b.x, b.y, x1, y1, x2, y2);
-    var distFromTroop = Math.hypot(b.x - x1, b.y - y1);
-    if (distToLine < 16 && distFromTroop < 56 && distFromTroop < bestDist) {
+  var segLen = Math.hypot(x2 - x1, y2 - y1);
+  if (segLen < 1) return null;
+
+  for (var i = 0; i < buildings.length; i++) {
+    var b = buildings[i];
+    if (b.destroyed || b.type !== 'wall') continue;
+    var distToTarget = getBuildingVisualDist(b, x2, y2);
+    if (distToTarget > segLen + 14) continue;
+
+    var edge = getBuildingEdgePoint(b, x1, y1);
+    var distFromTroop = Math.hypot(edge.x - x1, edge.y - y1);
+    if (distFromTroop < 56 && distFromTroop < bestDist) {
       bestDist = distFromTroop;
       bestWall = b;
     }
@@ -3961,115 +3840,147 @@ function findBlockingWallAlongLine(x1, y1, x2, y2) {
   return bestWall;
 }
 
-function pointToSegmentDist(px, py, x1, y1, x2, y2) {
-  var dx = x2 - x1;
-  var dy = y2 - y1;
-  var lenSq = dx * dx + dy * dy;
-  if (lenSq < 0.0001) return Math.hypot(px - x1, py - y1);
-  var t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+function getWallKeyAtWorld(x, y) {
+  var c = getWallCellIndex(x, y);
+  return c.gx + ',' + c.gy;
 }
 
-function handleVaultDamageLoot(vault, actualDmg) {
-  if (!battle || !vault || vault.type !== 'ncvault') return;
-  if (battle.totalLootNC <= 0 || battle.remainingLootNC <= 0) return;
-  if (actualDmg <= 0) return;
-
-  battle.vaultDamageAccumulator += actualDmg;
-  var maxHp = Math.max(1, vault.maxHp || 1);
-  var expectedTotalLoot = Math.round(battle.totalLootNC * (battle.vaultDamageAccumulator / maxHp));
-  expectedTotalLoot = Math.min(battle.totalLootNC, Math.max(0, expectedTotalLoot));
-
-  if (vault.hp <= 0) {
-    expectedTotalLoot = battle.totalLootNC;
+function buildNavGrid(buildings) {
+  var blockedWalls = new Set();
+  for (var i = 0; i < buildings.length; i++) {
+    var b = buildings[i];
+    if (!b || b.destroyed || b.type !== 'wall') continue;
+    blockedWalls.add(getWallKeyAtWorld(b.x, b.y));
   }
-
-  var deltaGain = expectedTotalLoot - battle.earnedNC;
-  if (deltaGain > 0) {
-    deltaGain = Math.min(deltaGain, battle.remainingLootNC);
-    battle.earnedNC += deltaGain;
-    battle.remainingLootNC = Math.max(0, battle.totalLootNC - battle.earnedNC);
-    spawnFloatingText(vault.x, vault.y - 26, '+' + deltaGain + ' NC', 'nc-gain');
-  }
+  return { blockedWalls: blockedWalls };
 }
 
-function damageBuilding(b, dmg) {
-  if (!b || b.destroyed || !battle) return;
-  var actualDmg = Math.min(b.hp, dmg);
-  b.hp = Math.max(0, b.hp - dmg);
-  setEntityHpBar(b.hpBarEl, b.hp, b.maxHp);
-
-  if (b.type === 'ncvault') {
-    handleVaultDamageLoot(b, actualDmg);
-  }
-
-  if (b.el) {
-    b.el.classList.remove('hit');
-    void b.el.offsetWidth;
-    b.el.classList.add('hit');
-  }
-
-  if (b.hp <= 0) {
-    b.destroyed = true;
-    battle.navDirty = true;
-    if (b.el) b.el.classList.add('destroyed');
-    spawnExplosion(b.x, b.y);
-    spawnFloatingText(b.x, b.y - 16, '-' + Math.round(dmg), '');
-    checkStarsAndVictory();
-  }
+function isTileWalkableForAStar(gx, gy, navGrid) {
+  if (gx < GRID_MIN - 3 || gx > GRID_MAX + 3 || gy < GRID_MIN - 3 || gy > GRID_MAX + 3) return false;
+  var wp = anchorToWorld(gx, gy, 'wall');
+  if (!isWorldPointOnGrass(wp.x, wp.y)) return false;
+  if (navGrid && navGrid.blockedWalls && navGrid.blockedWalls.has(gx + ',' + gy)) return false;
+  return true;
 }
 
-function spawnFloatingText(x, y, txt, cls) {
-  var mapEl = document.getElementById('battle-map');
-  if (!mapEl) return;
+function computeAStarPath(startX, startY, goalX, goalY, navGrid) {
+  var startCell = getWallCellIndex(startX, startY);
+  var goalCell = getWallCellIndex(goalX, goalY);
+  var sx = startCell.gx, sy = startCell.gy;
+  var gx = goalCell.gx, gy = goalCell.gy;
+
+  if (sx === gx && sy === gy) return [{ x: goalX, y: goalY }];
+
+  var startKey = sx + ',' + sy;
+  var goalKey = gx + ',' + gy;
+  var open = [{ gx: sx, gy: sy, key: startKey, g: 0, h: Math.hypot(gx - sx, gy - sy), parent: null }];
+  var closed = new Set();
+  var gScore = new Map();
+  gScore.set(startKey, 0);
+
+  var dirs = [
+    [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
+    [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]
+  ];
+
+  var bestNode = open[0];
+  var iterations = 0;
+
+  while (open.length > 0 && iterations < 120) {
+    iterations++;
+    open.sort(function(a, b) { return (a.g + a.h) - (b.g + b.h); });
+    var cur = open.shift();
+    if (closed.has(cur.key)) continue;
+    closed.add(cur.key);
+
+    if (cur.h < bestNode.h) bestNode = cur;
+    if (cur.key === goalKey) { bestNode = cur; break; }
+
+    for (var i = 0; i < dirs.length; i++) {
+      var nx = cur.gx + dirs[i][0];
+      var ny = cur.gy + dirs[i][1];
+      var nKey = nx + ',' + ny;
+      if (closed.has(nKey)) continue;
+      if (nKey !== goalKey && !isTileWalkableForAStar(nx, ny, navGrid)) continue;
+      var ng = cur.g + dirs[i][2];
+      var prevG = gScore.get(nKey);
+      if (prevG === undefined || ng < prevG) {
+        gScore.set(nKey, ng);
+        open.push({
+          gx: nx,
+          gy: ny,
+          key: nKey,
+          g: ng,
+          h: Math.hypot(gx - nx, gy - ny),
+          parent: cur
+        });
+      }
+    }
+  }
+
+  var pts = [];
+  var node = bestNode;
+  while (node && node.parent) {
+    var wp = anchorToWorld(node.gx, node.gy, 'wall');
+    pts.unshift({ x: wp.x, y: wp.y });
+    node = node.parent;
+  }
+  pts.push({ x: goalX, y: goalY });
+  return pts;
+}
+
+function findNearestTowerTarget(fromX, fromY, buildings) {
+  var best = null;
+  var bestD = Infinity;
+  for (var i = 0; i < buildings.length; i++) {
+    var b = buildings[i];
+    if (b.destroyed || b.type !== 'shahi') continue;
+    var d = Math.hypot(b.x - fromX, b.y - fromY);
+    if (d <= SHAHI_RANGE && d < bestD) { bestD = d; best = b; }
+  }
+  return best;
+}
+
+function spawnSpark(x, y, mapEl) {
   var vis = worldToVisualPos(x, y);
-  var el = document.createElement('div');
-  el.className = 'dmg-text' + (cls ? ' ' + cls : '');
-  el.textContent = txt;
-  el.style.left = vis.x + 'px';
-  el.style.top = vis.y + 'px';
-  mapEl.appendChild(el);
-  setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 620);
+  var sp = document.createElement('div');
+  sp.className = 'spark';
+  sp.style.left = vis.x + 'px';
+  sp.style.top = vis.y + 'px';
+  mapEl.appendChild(sp);
+  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 270);
 }
 
-function spawnExplosion(x, y) {
-  var mapEl = document.getElementById('battle-map');
-  if (!mapEl) return;
+function spawnDmgText(x, y, text, mapEl, extraClass) {
   var vis = worldToVisualPos(x, y);
-  var el = document.createElement('div');
-  el.className = 'explosion';
-  el.style.left = vis.x + 'px';
-  el.style.top = vis.y + 'px';
-  mapEl.appendChild(el);
-  setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 360);
+  var d = document.createElement('div');
+  d.className = 'dmg-text' + (extraClass ? (' ' + extraClass) : '');
+  d.textContent = text;
+  d.style.left = vis.x + 'px';
+  d.style.top = (vis.y - 12) + 'px';
+  mapEl.appendChild(d);
+  setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 610);
 }
 
-function spawnSpark(x, y) {
-  var mapEl = document.getElementById('battle-map');
-  if (!mapEl) return;
+function spawnExplosion(x, y, mapEl) {
   var vis = worldToVisualPos(x, y);
-  var el = document.createElement('div');
-  el.className = 'spark';
-  el.style.left = vis.x + 'px';
-  el.style.top = vis.y + 'px';
-  mapEl.appendChild(el);
-  setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 270);
+  var ex = document.createElement('div');
+  ex.className = 'explosion';
+  ex.style.left = vis.x + 'px';
+  ex.style.top = vis.y + 'px';
+  mapEl.appendChild(ex);
+  setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 350);
 }
 
-function spawnCannonball(fromB, targetTroop, dmg) {
-  if (!battle || !fromB || !targetTroop || targetTroop.dead) return;
-  var mapEl = document.getElementById('battle-map');
-  if (!mapEl) return;
+function spawnCannonball(fromX, fromY, targetTroop, dmg, mapEl) {
   var el = document.createElement('div');
   el.className = 'cannonball';
+  var startVis = worldToVisualPos(fromX, fromY);
+  el.style.transform = 'translate3d(' + startVis.x.toFixed(1) + 'px, ' + startVis.y.toFixed(1) + 'px, 0)';
   mapEl.appendChild(el);
-  var vis = worldToVisualPos(fromB.x, fromB.y);
-  el.style.transform = 'translate3d(' + vis.x.toFixed(1) + 'px, ' + (vis.y - 12).toFixed(1) + 'px, 0)';
-
   battle.projectiles.push({
-    x: fromB.x,
-    y: fromB.y,
+    x: fromX,
+    y: fromY,
     target: targetTroop,
     dmg: dmg,
     speed: 390,
@@ -4077,81 +3988,142 @@ function spawnCannonball(fromB, targetTroop, dmg) {
   });
 }
 
-function getTargetBuildingStats() {
-  if (!battle) return { destroyed: 0, total: 0 };
-  var list = getTargetBuildingsList(battle.buildings);
-  var total = list.length;
-  var destroyed = 0;
-  for (var i = 0; i < list.length; i++) {
-    if (list[i].destroyed) destroyed++;
+function awardVaultLootByDamage(b, dmgDealt, mapEl) {
+  if (!battle || !b || b.type !== 'ncvault' || b.destroyed) return;
+  if (battle.totalLootNC <= 0 || battle.remainingLootNC <= 0) return;
+  var maxHp = Math.max(1, b.maxHp || 1);
+  battle.vaultDamageAccumulator += Math.max(0, dmgDealt);
+  var expectedEarned = Math.floor((battle.totalLootNC * battle.vaultDamageAccumulator) / maxHp);
+  if (b.hp <= 0) {
+    expectedEarned = battle.totalLootNC;
   }
-  return { destroyed: destroyed, total: total };
+  expectedEarned = Math.min(battle.totalLootNC, Math.max(battle.earnedNC, expectedEarned));
+  var delta = expectedEarned - battle.earnedNC;
+  if (delta > 0) {
+    battle.earnedNC += delta;
+    battle.remainingLootNC = Math.max(0, battle.totalLootNC - battle.earnedNC);
+    if (!battle.enemy.isBot) {
+      battle.defenderEarnedNC = (battle.defenderEarnedNC || 0) + delta;
+    }
+    spawnDmgText(b.x, b.y - 16, '+' + delta + ' NC', mapEl, 'nc-gain');
+  }
 }
 
-function checkStarsAndVictory() {
-  if (!battle || battle.ended) return;
-  var st = getTargetBuildingStats();
-  var pct = st.total > 0 ? (st.destroyed / st.total) : 1;
-  var newStars = 0;
-  if (st.total === 0 || st.destroyed >= st.total) newStars = 3;
-  else if (pct >= 0.5) newStars = 2;
-  else if (pct >= 0.25) newStars = 1;
-  if (newStars > battle.stars) battle.stars = newStars;
-
-  if (st.total > 0 && st.destroyed >= st.total) {
-    battle.stars = 3;
-    finishBattle(true);
+function refreshAdjacentWallVisuals(destroyedWall, mapEl) {
+  if (!battle || !destroyedWall || destroyedWall.type !== 'wall' || !mapEl) return;
+  var dCell = getWallCellIndex(destroyedWall.x, destroyedWall.y);
+  var wallMap = new Map();
+  for (var i = 0; i < battle.buildings.length; i++) {
+    var wb = battle.buildings[i];
+    if (!wb || wb.type !== 'wall' || wb.destroyed) continue;
+    var wc = getWallCellIndex(wb.x, wb.y);
+    wallMap.set(wc.gx + ',' + wc.gy, wb);
   }
+  var offsets = [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0]];
+  for (var o = 0; o < offsets.length; o++) {
+    var gx = dCell.gx + offsets[o][0];
+    var gy = dCell.gy + offsets[o][1];
+    var targetW = wallMap.get(gx + ',' + gy);
+    if (!targetW || !targetW.el) continue;
+    var nb = {
+      n: wallMap.has(gx + ',' + (gy - 1)),
+      s: wallMap.has(gx + ',' + (gy + 1)),
+      e: wallMap.has((gx + 1) + ',' + gy),
+      w: wallMap.has((gx - 1) + ',' + gy)
+    };
+    var svgNode = targetW.el.querySelector('.b-svg');
+    if (svgNode) svgNode.outerHTML = getBuildingSVG('wall', targetW.level || 1, nb);
+  }
+}
+
+function damageBuilding(b, dmg, mapEl) {
+  if (b.destroyed) return;
+  var actualDmg = Math.min(b.hp, dmg);
+  b.hp -= actualDmg;
+  if (b.type === 'ncvault') {
+    awardVaultLootByDamage(b, actualDmg, mapEl);
+  }
+  if (b.hpBarEl) {
+    setEntityHpBar(b.hpBarEl, b.hp, b.maxHp);
+  }
+  if (b.el) {
+    b.el.classList.remove('hit');
+    void b.el.offsetWidth;
+    b.el.classList.add('hit');
+  }
+  if (b.hp <= 0) {
+    b.hp = 0;
+    b.destroyed = true;
+    if (battle) battle.navDirty = true;
+    if (b.el) b.el.classList.add('destroyed');
+    spawnExplosion(b.x, b.y, mapEl);
+    if (b.type === 'wall') {
+      refreshAdjacentWallVisuals(b, mapEl);
+    }
+  }
+}
+
+function calculateStars(destroyedCount, totalTargets) {
+  if (totalTargets <= 0) return 3;
+  var ratio = destroyedCount / totalTargets;
+  if (destroyedCount >= totalTargets) return 3;
+  if (ratio >= 0.5) return 2;
+  if (ratio >= 0.25 || destroyedCount >= 1) return 1;
+  return 0;
 }
 
 function updateBattleHUD() {
   if (!battle) return;
-  var st = getTargetBuildingStats();
-  var tSec = Math.max(0, Math.ceil(battle.timeLeft));
-
-  if (st.destroyed !== battle.lastDestroyedCount || st.total !== battle.lastTargetTotal) {
-    battle.lastDestroyedCount = st.destroyed;
-    battle.lastTargetTotal = st.total;
-    var dEl = document.getElementById('destroyed-count');
-    if (dEl) dEl.textContent = st.destroyed + '/' + st.total;
+  var targetList = getTargetBuildingsList(battle.buildings);
+  var destroyed = 0;
+  for (var i = 0; i < targetList.length; i++) {
+    if (targetList[i].destroyed) destroyed++;
   }
+  var totalTargets = targetList.length;
+  var newStars = calculateStars(destroyed, totalTargets);
+  if (newStars > battle.stars) battle.stars = newStars;
+  var sec = Math.max(0, Math.ceil(battle.timeLeft));
 
+  if (destroyed !== battle.lastDestroyedCount || totalTargets !== battle.lastTargetTotal) {
+    battle.lastDestroyedCount = destroyed;
+    battle.lastTargetTotal = totalTargets;
+    var dcEl = document.getElementById('destroyed-count');
+    if (dcEl) dcEl.textContent = destroyed + '/' + totalTargets;
+  }
   if (battle.earnedNC !== battle.lastEarnedNC) {
     battle.lastEarnedNC = battle.earnedNC;
-    var lEl = document.getElementById('loot-nc');
-    if (lEl) lEl.textContent = '+' + battle.earnedNC;
+    var lnEl = document.getElementById('loot-nc');
+    if (lnEl) lnEl.textContent = '+' + battle.earnedNC;
   }
-
   if (battle.remainingLootNC !== battle.lastEnemyRemNC) {
     battle.lastEnemyRemNC = battle.remainingLootNC;
-    var remEl = document.getElementById('enemy-rem-nc');
-    if (remEl) remEl.textContent = battle.remainingLootNC;
+    var erEl = document.getElementById('enemy-rem-nc');
+    if (erEl) erEl.textContent = battle.remainingLootNC;
   }
-
-  if (tSec !== battle.lastTimeLeft) {
-    battle.lastTimeLeft = tSec;
-    var m = Math.floor(tSec / 60);
-    var s = tSec % 60;
-    var timerEl = document.getElementById('timer-val');
-    if (timerEl) {
-      timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-      timerEl.classList.toggle('warn', tSec <= 20);
-    }
-  }
-
   if (battle.stars !== battle.lastStars) {
     battle.lastStars = battle.stars;
-    for (var i = 1; i <= 3; i++) {
-      var starEl = document.getElementById('star-' + i);
-      if (starEl) starEl.classList.toggle('earned', i <= battle.stars);
+    for (var s = 1; s <= 3; s++) {
+      var stEl = document.getElementById('star-' + s);
+      if (stEl) stEl.classList.toggle('earned', s <= battle.stars);
+    }
+  }
+  if (sec !== battle.lastTimeLeft) {
+    battle.lastTimeLeft = sec;
+    var m = Math.floor(sec / 60);
+    var r = sec % 60;
+    var tEl = document.getElementById('timer-val');
+    if (tEl) {
+      tEl.textContent = m + ':' + (r < 10 ? '0' : '') + r;
+      tEl.classList.toggle('warn', sec <= 20);
     }
   }
 }
 
 function battleLoop(now) {
   if (!battle || battle.ended) return;
-  var dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  var rawDt = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
+  var dt = Math.max(0.001, Math.min(0.05, rawDt || 0.016));
 
   battle.elapsed += dt;
   battle.timeAcc += dt;
@@ -4159,407 +4131,487 @@ function battleLoop(now) {
     var wholeSec = Math.floor(battle.timeAcc);
     battle.timeAcc -= wholeSec;
     battle.timeLeft = Math.max(0, battle.timeLeft - wholeSec);
-    if (battle.timeLeft <= 0) {
-      updateBattleHUD();
-      finishBattle(false);
-      return;
-    }
+  }
+
+  var mapEl = document.getElementById('battle-map');
+
+  if (battle.navDirty || !battle.navGrid) {
+    battle.navGrid = buildNavGrid(battle.buildings);
+    battle.navDirty = false;
   }
 
   for (var i = 0; i < battle.troops.length; i++) {
-    var t = battle.troops[i];
-    if (t.dead) continue;
-    if (t.cooldown > 0) t.cooldown -= dt;
-    if (t.attackTimer > 0) t.attackTimer -= dt;
-    if (t.repathTimer > 0) t.repathTimer -= dt;
+    var tr = battle.troops[i];
+    if (tr.hp <= 0) continue;
+    if (tr.cooldown > 0) tr.cooldown -= dt;
+    if (tr.repathTimer > 0) tr.repathTimer -= dt;
 
-    var target = findNearestTarget(t.x, t.y);
-    if (!target) {
-      t.el.classList.remove('attacking');
+    if (!tr.target || tr.target.destroyed || !isTargetBuilding(tr.target)) {
+      tr.target = findNearestTarget(tr.x, tr.y, battle.buildings);
+      tr.blockingWall = null;
+      tr.path = [];
+      tr.repathTimer = 0;
+    }
+
+    if (!tr.target) {
+      tr.el.classList.remove('attacking');
       continue;
     }
 
-    var dx = target.x - t.x;
-    var dy = target.y - t.y;
-    var dist = Math.hypot(dx, dy);
-    var bSpan = getBuildingTiles(target.type);
-    var hitRadius = t.range + (bSpan * TILE_SIZE * 0.52);
+    var edgePt = getBuildingEdgePoint(tr.target, tr.x, tr.y);
+    var distToTarget = Math.hypot(edgePt.x - tr.x, edgePt.y - tr.y);
 
-    var wallBlocker = findBlockingWallAlongLine(t.x, t.y, target.x, target.y);
-    var activeCombatTarget = wallBlocker || target;
-    var combatDx = activeCombatTarget.x - t.x;
-    var combatDy = activeCombatTarget.y - t.y;
-    var combatDist = Math.hypot(combatDx, combatDy);
-    var combatHitRadius = wallBlocker
-      ? (t.range + TILE_SIZE * 0.65)
-      : hitRadius;
-
-    if (combatDist <= combatHitRadius) {
-      t.el.classList.add('attacking');
-      t.aimAngle = Math.atan2(combatDy, combatDx);
-      syncTroopVisual(t);
-      if (t.cooldown <= 0) {
-        t.cooldown = TROOP_STATS[t.type].cooldown;
-        t.attackTimer = 0.28;
-        spawnSpark(activeCombatTarget.x, activeCombatTarget.y);
-        damageBuilding(activeCombatTarget, t.dmg);
-        if (battle && battle.ended) return;
+    if (distToTarget <= tr.range) {
+      tr.el.classList.add('attacking');
+      var aimDeg = Math.atan2(edgePt.y - tr.y, edgePt.x - tr.x) * 180 / Math.PI;
+      if (tr.aimGroupEl) tr.aimGroupEl.style.transform = 'rotate(' + aimDeg.toFixed(1) + 'deg)';
+      if (tr.cooldown <= 0) {
+        tr.cooldown = TROOP_STATS[tr.type].cooldown;
+        damageBuilding(tr.target, tr.dmg, mapEl);
+        spawnSpark(edgePt.x, edgePt.y, mapEl);
+        spawnDmgText(edgePt.x, edgePt.y, '-' + tr.dmg, mapEl);
       }
-    } else {
-      t.el.classList.remove('attacking');
-      var goalKey = target.idx + ',' + Math.round(target.x / 24) + ',' + Math.round(target.y / 24);
-      if (t.repathTimer <= 0 || t.pathGoalKey !== goalKey || !t.path || t.path.length === 0) {
-        t.path = computeAStarPath(t.x, t.y, target.x, target.y);
-        t.pathGoalKey = goalKey;
-        t.repathTimer = 0.35;
-      }
+      continue;
+    }
 
-      var moveTargetX = target.x;
-      var moveTargetY = target.y;
-      if (t.path && t.path.length > 0) {
-        var wp = t.path[0];
-        var wpDist = Math.hypot(wp.x - t.x, wp.y - t.y);
-        if (wpDist < 12 && t.path.length > 1) {
-          t.path.shift();
-          wp = t.path[0];
+    if (!tr.blockingWall || tr.blockingWall.destroyed) {
+      tr.blockingWall = findBlockingWallAlongSegment(tr.x, tr.y, edgePt.x, edgePt.y, battle.buildings);
+    }
+
+    if (tr.blockingWall && !tr.blockingWall.destroyed) {
+      var wEdge = getBuildingEdgePoint(tr.blockingWall, tr.x, tr.y);
+      var wDist = Math.hypot(wEdge.x - tr.x, wEdge.y - tr.y);
+      if (wDist <= tr.range + 6) {
+        tr.el.classList.add('attacking');
+        var wAimDeg = Math.atan2(wEdge.y - tr.y, wEdge.x - tr.x) * 180 / Math.PI;
+        if (tr.aimGroupEl) tr.aimGroupEl.style.transform = 'rotate(' + wAimDeg.toFixed(1) + 'deg)';
+        if (tr.cooldown <= 0) {
+          tr.cooldown = TROOP_STATS[tr.type].cooldown;
+          damageBuilding(tr.blockingWall, tr.dmg, mapEl);
+          spawnSpark(wEdge.x, wEdge.y, mapEl);
+          spawnDmgText(wEdge.x, wEdge.y, '-' + tr.dmg, mapEl);
         }
-        moveTargetX = wp.x;
-        moveTargetY = wp.y;
+        continue;
       }
+    }
 
-      var mdx = moveTargetX - t.x;
-      var mdy = moveTargetY - t.y;
-      var mdist = Math.max(0.001, Math.hypot(mdx, mdy));
-      var step = t.speed * 60 * dt;
-      var nextX = t.x + (mdx / mdist) * Math.min(step, mdist);
-      var nextY = t.y + (mdy / mdist) * Math.min(step, mdist);
-      t.aimAngle = Math.atan2(mdy, mdx);
+    tr.el.classList.remove('attacking');
 
-      if (isWorldPointOnGrass(nextX, nextY)) {
-        t.x = nextX;
-        t.y = nextY;
+    if (tr.repathTimer <= 0 || !tr.path || tr.path.length === 0) {
+      tr.path = computeAStarPath(tr.x, tr.y, edgePt.x, edgePt.y, battle.navGrid);
+      tr.repathTimer = 0.55;
+    }
+
+    var wp = (tr.path && tr.path.length > 0) ? tr.path[0] : edgePt;
+    var dx = wp.x - tr.x;
+    var dy = wp.y - tr.y;
+    var stepDist = Math.hypot(dx, dy);
+    if (stepDist < 6 && tr.path && tr.path.length > 1) {
+      tr.path.shift();
+      wp = tr.path[0];
+      dx = wp.x - tr.x;
+      dy = wp.y - tr.y;
+      stepDist = Math.hypot(dx, dy);
+    }
+
+    if (stepDist > 0.01) {
+      var moveSpeedPx = tr.speed * 26 * dt;
+      var moveDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+      if (tr.aimGroupEl) tr.aimGroupEl.style.transform = 'rotate(' + moveDeg.toFixed(1) + 'deg)';
+      if (stepDist <= moveSpeedPx) {
+        tr.x = wp.x;
+        tr.y = wp.y;
+        if (tr.path && tr.path.length > 0) tr.path.shift();
       } else {
-        t.repathTimer = 0;
+        tr.x += (dx / stepDist) * moveSpeedPx;
+        tr.y += (dy / stepDist) * moveSpeedPx;
       }
-      syncTroopVisual(t);
+      var visT = worldToVisualPos(tr.x, tr.y);
+      tr.el.style.transform = 'translate3d(' + (visT.x - 24).toFixed(1) + 'px, ' + (visT.y - 24).toFixed(1) + 'px, 0)';
     }
   }
 
   for (var bIdx = 0; bIdx < battle.buildings.length; bIdx++) {
     var b = battle.buildings[bIdx];
-    if (b.type !== 'shahi' || b.destroyed) continue;
+    if (b.destroyed || b.type !== 'shahi') continue;
     if (b.cooldown > 0) b.cooldown -= dt;
-
-    var bData = BUILDING_DATA.shahi;
-    var bestTroop = null;
-    var bestTDist = bData.range;
-    for (var ti = 0; ti < battle.troops.length; ti++) {
-      var tr = battle.troops[ti];
-      if (tr.dead || tr.hp <= 0) continue;
-      var td = Math.hypot(tr.x - b.x, tr.y - b.y);
-      if (td <= bestTDist) {
-        bestTDist = td;
-        bestTroop = tr;
-      }
-    }
-
-    if (bestTroop) {
-      var angleRad = Math.atan2(bestTroop.y - b.y, bestTroop.x - b.x);
-      b.aimAngle = angleRad;
+    var towerTarget = findNearestTowerTarget(b.x, b.y, battle.buildings);
+    if (towerTarget) {
+      var angDeg = Math.atan2(towerTarget.y - b.y, towerTarget.x - b.x) * 180 / Math.PI;
+      b.aimAngle = angDeg;
       if (b.rotatorEl) {
-        var deg2 = (angleRad * 180 / Math.PI);
-        b.rotatorEl.style.transform = 'rotate(' + deg2.toFixed(1) + 'deg)';
+        b.rotatorEl.style.transform = 'rotate(' + angDeg.toFixed(1) + 'deg)';
       }
       if (b.cooldown <= 0) {
-        b.cooldown = 1.15;
-        spawnCannonball(b, bestTroop, getBuildingDmg('shahi', b.level || 1));
+        b.cooldown = 1.35;
+        spawnCannonball(b.x, b.y, towerTarget, getBuildingDmg(b.type, b.level || 1), mapEl);
       }
     }
   }
 
-  for (var pIdx = battle.projectiles.length - 1; pIdx >= 0; pIdx--) {
-    var pr = battle.projectiles[pIdx];
-    var tgt = pr.target;
-    if (!tgt || tgt.dead || tgt.hp <= 0) {
+  for (var p = battle.projectiles.length - 1; p >= 0; p--) {
+    var pr = battle.projectiles[p];
+    if (!pr.target || pr.target.hp <= 0) {
       if (pr.el && pr.el.parentNode) pr.el.parentNode.removeChild(pr.el);
-      battle.projectiles.splice(pIdx, 1);
+      battle.projectiles.splice(p, 1);
       continue;
     }
-    var pdx = tgt.x - pr.x;
-    var pdy = tgt.y - pr.y;
+    var pdx = pr.target.x - pr.x;
+    var pdy = pr.target.y - pr.y;
     var pdist = Math.hypot(pdx, pdy);
-    var pstep = pr.speed * dt;
-    if (pdist <= pstep + 8) {
-      tgt.hp = Math.max(0, tgt.hp - pr.dmg);
-      setEntityHpBar(tgt.hpBarEl, tgt.hp, tgt.maxHp);
-      spawnSpark(tgt.x, tgt.y);
-      spawnFloatingText(tgt.x, tgt.y - 12, '-' + Math.round(pr.dmg), '');
-      if (tgt.hp <= 0 && !tgt.dead) {
-        tgt.dead = true;
-        battle.deadTroopsCount++;
-        tgt.el.classList.add('dying');
-        setTimeout((function(node) {
-          return function() { if (node && node.parentNode) node.parentNode.removeChild(node); };
-        })(tgt.el), 260);
+    var pStep = pr.speed * dt;
+    if (pdist <= pStep + 8) {
+      pr.target.hp -= pr.dmg;
+      if (pr.target.hpBarEl) {
+        setEntityHpBar(pr.target.hpBarEl, pr.target.hp, pr.target.maxHp);
+      }
+      spawnSpark(pr.target.x, pr.target.y, mapEl);
+      spawnDmgText(pr.target.x, pr.target.y, '-' + pr.dmg, mapEl);
+      if (pr.target.hp <= 0) {
+        pr.target.hp = 0;
+        battle.deadTroopsCount = (battle.deadTroopsCount || 0) + 1;
+        if (pr.target.el) {
+          pr.target.el.classList.add('dying');
+          (function(node) {
+            setTimeout(function() { if (node && node.parentNode) node.parentNode.removeChild(node); }, 260);
+          })(pr.target.el);
+        }
       }
       if (pr.el && pr.el.parentNode) pr.el.parentNode.removeChild(pr.el);
-      battle.projectiles.splice(pIdx, 1);
-    } else {
-      pr.x += (pdx / pdist) * pstep;
-      pr.y += (pdy / pdist) * pstep;
-      var pvis = worldToVisualPos(pr.x, pr.y);
-      pr.el.style.transform = 'translate3d(' + pvis.x.toFixed(1) + 'px, ' + (pvis.y - 10).toFixed(1) + 'px, 0)';
+      battle.projectiles.splice(p, 1);
+    } else if (pdist > 0.01) {
+      pr.x += (pdx / pdist) * pStep;
+      pr.y += (pdy / pdist) * pStep;
+      var visP = worldToVisualPos(pr.x, pr.y);
+      pr.el.style.transform = 'translate3d(' + visP.x.toFixed(1) + 'px, ' + visP.y.toFixed(1) + 'px, 0)';
     }
-  }
-
-  var aliveTroops = 0;
-  for (var k = 0; k < battle.troops.length; k++) {
-    if (!battle.troops[k].dead && battle.troops[k].hp > 0) aliveTroops++;
-  }
-  var totalRemArmy = getTotalArmySize(battle.remainingArmy);
-  if (battle.deployedAny && aliveTroops === 0 && totalRemArmy === 0) {
-    updateBattleHUD();
-    finishBattle(false);
-    return;
   }
 
   updateBattleHUD();
+
+  var targetList = getTargetBuildingsList(battle.buildings);
+  var allDestroyed = targetList.length > 0 && targetList.every(function(x) { return x.destroyed; });
+  var aliveTroops = battle.troops.some(function(t) { return t.hp > 0; });
+  var leftTroops = 0;
+  for (var rk in battle.remainingArmy) leftTroops += battle.remainingArmy[rk] || 0;
+
+  if (allDestroyed || battle.timeLeft <= 0 || (battle.deployedAny && !aliveTroops && leftTroops === 0)) {
+    finishBattle();
+    return;
+  }
+
   rafId = requestAnimationFrame(battleLoop);
 }
 
 function endBattleEarly() {
   if (!battle || battle.ended) return;
-  finishBattle(false);
+  finishBattle();
 }
 
-function finishBattle(isVictory) {
+function finishBattle() {
   if (!battle || battle.ended) return;
   battle.ended = true;
   stopHoldDeploy();
   if (rafId) cancelAnimationFrame(rafId);
 
-  var st = getTargetBuildingStats();
-  var pct = st.total > 0 ? Math.round((st.destroyed / st.total) * 100) : 100;
-  var won = isVictory || battle.stars > 0;
-  var trophyDelta = won ? (battle.stars * 10) : -8;
-  var lootNC = battle.earnedNC || 0;
+  var targetList = getTargetBuildingsList(battle.buildings);
+  var destroyedCount = 0;
+  for (var i = 0; i < targetList.length; i++) {
+    if (targetList[i].destroyed) destroyedCount++;
+  }
+  var totalTargets = targetList.length;
+  var stars = Math.max(battle.stars, calculateStars(destroyedCount, totalTargets));
+  battle.stars = stars;
+
+  var earnedNC = battle.earnedNC || 0;
   var aliveTroops = 0;
   for (var i = 0; i < battle.troops.length; i++) {
-    if (!battle.troops[i].dead && battle.troops[i].hp > 0) aliveTroops++;
+    if (battle.troops[i].hp > 0) aliveTroops++;
   }
+  for (var k in battle.remainingArmy) aliveTroops += battle.remainingArmy[k] || 0;
+
+  var trophyDelta = 0;
+  if (stars === 3) trophyDelta = 24;
+  else if (stars === 2) trophyDelta = 15;
+  else if (stars === 1) trophyDelta = 8;
+  else trophyDelta = -10;
 
   var newArmy = {};
   for (var k in TROOP_STATS) {
-    var rem = battle.remainingArmy[k] || 0;
     var aliveOfType = 0;
-    for (var j = 0; j < battle.troops.length; j++) {
-      var tr = battle.troops[j];
-      if (!tr.dead && tr.hp > 0 && tr.type === k) aliveOfType++;
+    for (var i = 0; i < battle.troops.length; i++) {
+      if (battle.troops[i].type === k && battle.troops[i].hp > 0) aliveOfType++;
     }
-    var finalCnt = rem + aliveOfType;
-    if (finalCnt > 0) newArmy[k] = finalCnt;
+    newArmy[k] = aliveOfType + (battle.remainingArmy[k] || 0);
   }
   currentVillage.army = newArmy;
-
   var prevNC = currentNC;
-  var prevTrophies = currentTrophies;
-  currentNC = Math.max(0, currentNC + lootNC);
+  currentNC = currentNC + earnedNC;
   currentTrophies = Math.max(0, currentTrophies + trophyDelta);
-  savedVillageLockUntil = Date.now() + 3000;
+  savedVillageLockUntil = Date.now() + 2500;
   updateHomeHUD();
 
-  var enemyObj = battle.enemy;
-  var grantShield = (!enemyObj.isBot && enemyObj.uid && enemyObj.uid !== (currentUser && currentUser.uid) && battle.stars >= 1);
-  var newShieldUntil = grantShield ? (Date.now() + SHIELD_DURATION_MS) : null;
-  var defTrophyDelta = grantShield ? -(battle.stars * 5) : 0;
-
-  var logPayload = {
-    enemyUid: enemyObj.uid || 'bot',
-    enemyName: enemyObj.name || 'Düşman Ada',
-    stars: battle.stars,
-    lootNC: lootNC,
-    trophyDelta: trophyDelta,
-    destructionPct: pct,
-    destroyedText: st.destroyed + '/' + st.total,
-    deadTroopsCount: battle.deadTroopsCount || 0,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
+  var destructionPct = totalTargets > 0 ? Math.round((destroyedCount / totalTargets) * 100) : 0;
+  var destroyedText = destroyedCount + '/' + totalTargets;
+  var deadTroopsCount = battle.deadTroopsCount || 0;
 
   if (currentUser) {
     var attackerRef = db.collection('users').doc(currentUser.uid);
+    var cleanArmyForSave = {};
+    for (var ak in newArmy) {
+      if ((newArmy[ak] || 0) > 0) cleanArmyForSave[ak] = newArmy[ak];
+    }
+
     db.runTransaction(function(tx) {
       return tx.get(attackerRef).then(function(doc) {
-        var d = doc.exists ? (doc.data() || {}) : {};
-        var serverNC = getUserNC(d);
-        var serverTr = getUserTrophies(d);
-        var baseNC = Math.max(serverNC, prevNC);
-        var baseTr = Math.max(serverTr, prevTrophies);
-        var finalNC = Math.max(0, baseNC + lootNC);
+        var curData = doc.exists ? (doc.data() || {}) : {};
+        var baseNC = getUserNC(curData);
+        var baseTr = getUserTrophies(curData);
+        var serverEarned = Math.max(0, currentNC - prevNC);
+        var finalNC = Math.max(0, baseNC + serverEarned);
         var finalTr = Math.max(0, baseTr + trophyDelta);
-        currentNC = finalNC;
-        currentTrophies = finalTr;
+        var mergedVillage = Object.assign({}, curData.village || {}, {
+          army: cleanArmyForSave
+        });
         tx.set(attackerRef, {
           balance: finalNC,
           nc: finalNC,
           trophies: finalTr,
-          village: {
-            buildings: currentVillage.buildings.map(function(b) {
-              return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) };
-            }),
-            army: newArmy,
-            removedTrees: currentVillage.removedTrees || [],
-            stash: editorStash.slice()
-          },
+          village: mergedVillage,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return { finalNC: finalNC, finalTr: finalTr };
+      });
+    }).then(function(res) {
+      if (res) {
+        currentNC = res.finalNC;
+        currentTrophies = res.finalTr;
+        updateHomeHUD();
+      }
+    }).catch(function(err) { console.error('Saldıran kayıt hatası:', err); });
+
+    attackerRef.collection('logs').add({
+      enemyUid: battle.enemy.uid || 'enemy',
+      enemyName: battle.enemy.name || 'Düşman Ada',
+      stars: stars,
+      lootNC: earnedNC,
+      trophyDelta: trophyDelta,
+      destructionPct: destructionPct,
+      destroyedText: destroyedText,
+      deadTroopsCount: deadTroopsCount,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(err) { console.error('Log kayıt hatası:', err); });
+  }
+
+  var enemyUidToRelease = battle.enemy && !battle.enemy.isBot ? battle.enemy.uid : null;
+  if (enemyUidToRelease && currentUser && enemyUidToRelease !== currentUser.uid) {
+    var defRef = db.collection('users').doc(enemyUidToRelease);
+    var defEarnedNC = battle.defenderEarnedNC || 0;
+    var defTrophyDelta = stars > 0 ? -Math.max(5, Math.round(trophyDelta * 0.6)) : 5;
+    var shieldUntilTs = Date.now() + SHIELD_DURATION_MS;
+    var attackerName = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Akıncı');
+
+    db.runTransaction(function(tx) {
+      return tx.get(defRef).then(function(doc) {
+        if (!doc.exists) return;
+        var dData = doc.data() || {};
+        var defNC = getUserNC(dData);
+        var defTr = getUserTrophies(dData);
+        var nextDefNC = Math.max(0, defNC - earnedNC + defEarnedNC);
+        var nextDefTr = Math.max(0, defTr + defTrophyDelta);
+        tx.set(defRef, {
+          balance: nextDefNC,
+          nc: nextDefNC,
+          trophies: nextDefTr,
+          shieldUntil: shieldUntilTs,
+          activeRaidBy: null,
+          activeRaidUntil: null,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       });
-    }).then(function() {
-      updateHomeHUD();
-      attackerRef.collection('logs').add(logPayload).catch(function() {});
     }).catch(function(err) {
-      console.error('Saldıran kayıt hatası:', err);
+      console.error('Savunan güncelleme hatası:', err);
+      releaseRaidLock(enemyUidToRelease);
     });
 
-    if (!enemyObj.isBot && enemyObj.uid && enemyObj.uid !== currentUser.uid) {
-      var defRef = db.collection('users').doc(enemyObj.uid);
-      db.runTransaction(function(tx) {
-        return tx.get(defRef).then(function(doc) {
-          if (!doc.exists) return;
-          var dd = doc.data() || {};
-          var defNC = getUserNC(dd);
-          var defTr = getUserTrophies(dd);
-          var nextDefNC = Math.max(0, defNC - lootNC);
-          var nextDefTr = Math.max(0, defTr + defTrophyDelta);
-          var upd = {
-            balance: nextDefNC,
-            nc: nextDefNC,
-            trophies: nextDefTr,
-            activeRaidBy: null,
-            activeRaidUntil: null,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          };
-          if (grantShield && newShieldUntil) {
-            upd.shieldUntil = newShieldUntil;
-          }
-          tx.set(defRef, upd, { merge: true });
-        });
-      }).then(function() {
-        if (lockedEnemyUid === enemyObj.uid) lockedEnemyUid = null;
-        return defRef.collection('incomingAttacks').add({
-          attackerUid: currentUser.uid,
-          attackerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Akıncı'),
-          stars: battle.stars,
-          lootNC: lootNC,
-          defenderEarnedNC: 0,
-          defenderTrophyDelta: defTrophyDelta,
-          destructionPct: pct,
-          destroyedText: st.destroyed + '/' + st.total,
-          deadTroopsCount: battle.deadTroopsCount || 0,
-          shieldGranted: grantShield,
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      }).catch(function(err) {
-        console.error('Savunan güncelleme hatası:', err);
-        releaseRaidLock(enemyObj.uid);
-      });
-    }
+    defRef.collection('incomingAttacks').add({
+      attackerUid: currentUser.uid,
+      attackerName: attackerName,
+      stars: stars,
+      lootNC: earnedNC,
+      defenderEarnedNC: defEarnedNC,
+      defenderTrophyDelta: defTrophyDelta,
+      destructionPct: destructionPct,
+      destroyedText: destroyedText,
+      deadTroopsCount: deadTroopsCount,
+      shieldGranted: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(function(err) { console.error('Savunma log hatası:', err); });
+  } else if (enemyUidToRelease) {
+    releaseRaidLock(enemyUidToRelease);
   }
 
+  var overlay = document.getElementById('result-overlay');
   var box = document.getElementById('result-box');
-  box.className = 'result-box ' + (won ? 'win' : 'lose');
-  document.getElementById('result-icon').textContent = won ? '🏆' : '💥';
-  document.getElementById('result-title').textContent = won ? 'ZAFER!' : 'BASKIN BİTTİ';
-  document.getElementById('result-reward').textContent = '+' + lootNC + ' NC';
-  document.getElementById('stat-destroyed').textContent = st.destroyed + '/' + st.total + ' (%' + pct + ')';
-  document.getElementById('stat-troops').textContent = String(aliveTroops);
-  document.getElementById('stat-trophies').textContent = (trophyDelta >= 0 ? '+' : '') + trophyDelta;
-
+  box.className = 'result-box ' + (stars > 0 ? 'win' : 'lose');
+  document.getElementById('result-icon').textContent = stars === 3 ? '👑' : (stars > 0 ? '🏆' : '💥');
+  document.getElementById('result-title').textContent = stars === 3 ? 'MÜKEMMEL ZAFER!' : (stars > 0 ? 'ZAFER!' : 'YENİLGİ');
   for (var s = 1; s <= 3; s++) {
     var rs = document.getElementById('rs-' + s);
-    if (rs) rs.classList.toggle('earned', s <= battle.stars);
+    if (rs) rs.classList.toggle('earned', s <= stars);
   }
-  document.getElementById('result-overlay').classList.add('active');
+  document.getElementById('result-reward').textContent = '+' + earnedNC + ' NC';
+  document.getElementById('stat-destroyed').textContent = destroyedCount + '/' + totalTargets;
+  document.getElementById('stat-troops').textContent = aliveTroops;
+  document.getElementById('stat-trophies').textContent = (trophyDelta >= 0 ? '+' : '') + trophyDelta;
+  overlay.classList.add('active');
 }
 
 function closeResult() {
+  stopHoldDeploy();
   document.getElementById('result-overlay').classList.remove('active');
-  battle = null;
-  backToHome();
+  currentEnemy = null;
+  activeRingIdx = null;
+  activePopoverIdx = null;
+  troopSelectedForBattle = false;
+  resetCamera('home');
+  showScreen('screen-home');
+  updateHomeHUD();
+  renderHomeVillage();
+  if (pendingServerSync) {
+    var syncData = pendingServerSync;
+    pendingServerSync = null;
+    applyRemoteUserSnapshot(syncData);
+  }
+}
+
+function applyRemoteUserSnapshot(d) {
+  if (!d) return;
+  if (Date.now() < savedVillageLockUntil || isSavingVillage) {
+    return;
+  }
+  var isBattleActive = !!(battle && !battle.ended);
+  if (editMode || isDraggingBuilding || isBattleActive) {
+    pendingServerSync = d;
+    return;
+  }
+
+  currentNC = getUserNC(d);
+  currentTrophies = getUserTrophies(d);
+  currentShieldUntil = d.shieldUntil || null;
+  var normV = normalizeVillage(d.village);
+  currentVillage = normV;
+  editorStash = Array.isArray(normV.stash) ? normV.stash.slice() : [];
+  selectedStashType = null;
+
+  var nameEl = document.getElementById('home-village-name');
+  var vName = d.displayName || d.username || (d.email ? String(d.email).split('@')[0] : '');
+  if (nameEl) nameEl.textContent = vName ? ('🏝️ ' + vName) : '🏝️ Ada İmparatorluğum';
+
+  renderShieldHUD(getShieldRemainingMinutes(d));
+  updateHomeHUD();
+  renderHomeVillage();
+  renderEditorDock();
 }
 
 function subscribeUserDoc(uid) {
-  if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
+  if (userDocUnsub) {
+    try { userDocUnsub(); } catch (e) {}
+    userDocUnsub = null;
+  }
   userDocUnsub = db.collection('users').doc(uid).onSnapshot(function(doc) {
     if (!doc.exists) return;
-    if (isSavingVillage || Date.now() < savedVillageLockUntil) return;
-    var d = doc.data() || {};
-    currentNC = getUserNC(d);
-    currentTrophies = getUserTrophies(d);
-    currentShieldUntil = d.shieldUntil || null;
-    renderShieldHUD(getShieldRemainingMinutes(d));
-    if (!editMode && !isDraggingBuilding && !activeDragState && (!battle || battle.ended)) {
-      var norm = normalizeVillage(d.village);
-      currentVillage.buildings = norm.buildings;
-      currentVillage.army = norm.army;
-      currentVillage.removedTrees = norm.removedTrees;
-      editorStash = norm.stash.slice();
-      currentVillage.stash = editorStash.slice();
-      updateHomeHUD();
-      renderHomeVillage();
-    } else {
-      updateHomeHUD();
-    }
+    applyRemoteUserSnapshot(doc.data() || {});
   }, function(err) {
-    console.error('Kullanıcı dinleme hatası:', err);
+    console.error('Canlı senkronizasyon hatası:', err);
   });
 }
 
-auth.onAuthStateChanged(function(user) {
-  if (!user) {
-    window.location.replace('index.html');
-    return;
-  }
+function loadUserData(user) {
   currentUser = user;
   var ref = db.collection('users').doc(user.uid);
   ref.get().then(function(doc) {
-    var d = doc.exists ? (doc.data() || {}) : {};
-    currentNC = getUserNC(d);
-    currentTrophies = getUserTrophies(d);
-    currentShieldUntil = d.shieldUntil || null;
-    renderShieldHUD(getShieldRemainingMinutes(d));
+    if (doc.exists) {
+      var d = doc.data() || {};
+      var normV = normalizeVillage(d.village);
+      currentVillage = normV;
+      editorStash = Array.isArray(normV.stash) ? normV.stash.slice() : [];
+      selectedStashType = null;
+      currentNC = getUserNC(d);
+      currentTrophies = getUserTrophies(d);
+      currentShieldUntil = d.shieldUntil || null;
+      var nameEl = document.getElementById('home-village-name');
+      var vName = d.displayName || d.username || (user.email ? user.email.split('@')[0] : '');
+      if (nameEl) nameEl.textContent = vName ? ('🏝️ ' + vName) : '🏝️ Ada İmparatorluğum';
+      renderShieldHUD(getShieldRemainingMinutes(d));
+      updateHomeHUD();
+      renderHomeVillage();
+      renderEditorDock();
 
-    var norm = normalizeVillage(d.village);
-    currentVillage = norm;
-    editorStash = norm.stash.slice();
-
-    if (!doc.exists || !d.village || !Array.isArray(d.village.buildings) || d.village.buildings.length === 0) {
+      var needsInit = (!d.village || !Array.isArray(d.village.buildings) || d.village.buildings.length === 0) ||
+        (parseNumVal(d.balance) === null && parseNumVal(d.nc) === null) ||
+        (parseNumVal(d.trophies) === null);
+      if (needsInit) {
+        saveVillageNow();
+      }
+    } else {
+      currentVillage = createDefaultVillage();
+      editorStash = [];
+      selectedStashType = null;
+      currentNC = 500;
+      currentTrophies = 0;
+      currentShieldUntil = null;
+      renderShieldHUD(0);
+      updateHomeHUD();
+      renderHomeVillage();
+      renderEditorDock();
       saveVillageNow();
     }
-
-    var vNameEl = document.getElementById('home-village-name');
-    var displayName = d.displayName || d.username || (user.email ? user.email.split('@')[0] : '');
-    if (vNameEl && displayName) {
-      vNameEl.textContent = '🏝️ ' + displayName + ' Adası';
-    }
-
-    updateHomeHUD();
-    renderHomeVillage();
     subscribeUserDoc(user.uid);
   }).catch(function(err) {
-    console.error('Ada verisi alınamadı:', err);
+    console.error('Kullanıcı verisi yüklenemedi:', err);
     currentVillage = createDefaultVillage();
     editorStash = [];
+    selectedStashType = null;
+    currentNC = 500;
+    currentTrophies = 0;
+    renderShieldHUD(0);
     updateHomeHUD();
     renderHomeVillage();
+    renderEditorDock();
   });
-});
+}
 
 setupMapPanZoom('home');
 setupMapPanZoom('search');
 setupMapPanZoom('battle');
 resetCamera('home');
-resetCamera('search');
-resetCamera('battle');
+initGrassMaskChecker();
+
+auth.onAuthStateChanged(function(user) {
+  if (user) {
+    loadUserData(user);
+  } else {
+    currentUser = { uid: 'guest_demo' };
+    currentVillage = createDefaultVillage();
+    editorStash = [];
+    selectedStashType = null;
+    currentNC = 500;
+    currentTrophies = 0;
+    currentShieldUntil = null;
+    renderShieldHUD(0);
+    updateHomeHUD();
+    renderHomeVillage();
+    renderEditorDock();
+  }
+});
+
+window.addEventListener('beforeunload', function() {
+  releaseRaidLock();
+  if (currentUser && currentUser.uid !== 'guest_demo' && !isReturningToHome) {
+    saveVillageNow();
+  }
+});
 </script>
 </body>
 </html>
