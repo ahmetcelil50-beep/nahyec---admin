@@ -704,7 +704,7 @@ var currentVillage = { buildings: [], army: { janissary: 6 }, removedTrees: [] }
 var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
-var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
+var currentEnemy = null, recentEnemyIds = [], battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
@@ -2397,26 +2397,41 @@ function getEnemyLootNC(balance) {
   return Math.max(0, Math.floor((balance || 0) * 0.25));
 }
 
-function getFallbackEnemy() {
-  var botBal = 320;
-  var vil = {
-    buildings: [
-      { type: 'ncvault', level: 1, x: anchorToWorld(-1, -1, 'ncvault').x, y: anchorToWorld(-1, -1, 'ncvault').y },
-      { type: 'shahi',   level: 1, x: anchorToWorld(-5, -2, 'shahi').x,   y: anchorToWorld(-5, -2, 'shahi').y },
-      { type: 'shahi',   level: 1, x: anchorToWorld(3,  -2, 'shahi').x,   y: anchorToWorld(3,  -2, 'shahi').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(-1,  3, 'wall').x,    y: anchorToWorld(-1,  3, 'wall').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(0,   3, 'wall').x,    y: anchorToWorld(0,   3, 'wall').y },
-      { type: 'wall',    level: 1, x: anchorToWorld(1,   3, 'wall').x,    y: anchorToWorld(1,   3, 'wall').y }
-    ],
-    army: { janissary: 6 },
+function showAllShieldedState() {
+  currentEnemy = null;
+  var ncPill = document.getElementById('search-nc');
+  if (ncPill) ncPill.textContent = currentNC;
+  var nameEl = document.getElementById('enemy-banner-name');
+  var infoEl = document.getElementById('enemy-banner-info');
+  var shEl = document.getElementById('enemy-banner-shield');
+  var lootEl = document.getElementById('enemy-banner-nc');
+  var btnAtk = document.getElementById('btn-attack-now');
+
+  if (nameEl) nameEl.textContent = '🛡️ Kalkan Kontrolü';
+  if (infoEl) infoEl.textContent = 'Saldırılabilir başka oyuncu bulunamadı';
+  if (shEl) {
+    shEl.className = 'eb-shield active-shield';
+    shEl.textContent = '🛡️ Şu anda tüm oyuncuların kalkanı var.';
+  }
+  if (lootEl) lootEl.textContent = '🪙 0 NC';
+  if (btnAtk) btnAtk.disabled = true;
+
+  var mapEl = document.getElementById('search-map');
+  drawVillage(mapEl, [], {
+    interactive: false,
+    showHp: false,
+    showGrid: false,
+    isHome: false,
+    lootPerBuilding: 0,
     removedTrees: []
-  };
-  return { uid: 'bot_nahyec_outpost', name: '⚔️ Osmanlı Karakolu', trophies: 120, nc: botBal, shieldMin: 0, village: normalizeVillage(vil), isBot: true };
+  });
+  showToast('Şu anda tüm oyuncuların kalkanı var.', 'error');
 }
 
 function goToSearch() {
   var total = getTotalArmySize(currentVillage.army);
   if (total <= 0) { showToast('Önce Yeniçeri Ocağından asker eğit!', 'error'); return; }
+  recentEnemyIds = [];
   showScreen('screen-search');
   resetCamera('search');
   findNextEnemy();
@@ -2430,8 +2445,8 @@ function findNextEnemy() {
   if (btnNext) btnNext.disabled = true;
   if (btnAtk) btnAtk.disabled = true;
 
-  db.collection('users').limit(60).get().then(function(snap) {
-    var candidates = [];
+  db.collection('users').limit(150).get().then(function(snap) {
+    var allAttackable = [];
     snap.forEach(function(doc) {
       if (currentUser && doc.id === currentUser.uid) return;
       var d = doc.data() || {};
@@ -2439,9 +2454,9 @@ function findNextEnemy() {
       if (shieldMin > 0) return;
       var v = normalizeVillage(d.village);
       if (v && v.buildings && v.buildings.length > 0) {
-        candidates.push({
+        allAttackable.push({
           uid: doc.id,
-          name: d.displayName || d.username || d.email || 'Rakip İmparatorluk',
+          name: d.displayName || d.username || d.name || d.email || 'Rakip İmparatorluk',
           trophies: getUserTrophies(d),
           nc: getUserNC(d),
           shieldMin: 0,
@@ -2450,14 +2465,31 @@ function findNextEnemy() {
         });
       }
     });
-    if (candidates.length > 0) {
-      var pick = candidates[Math.floor(Math.random() * candidates.length)];
-      showEnemyInSearch(pick);
-    } else {
-      showEnemyInSearch(getFallbackEnemy());
+
+    if (allAttackable.length === 0) {
+      showAllShieldedState();
+      return;
     }
-  }).catch(function() {
-    showEnemyInSearch(getFallbackEnemy());
+
+    var unseen = allAttackable.filter(function(c) {
+      return recentEnemyIds.indexOf(c.uid) === -1;
+    });
+
+    if (unseen.length === 0) {
+      recentEnemyIds = currentEnemy && currentEnemy.uid ? [currentEnemy.uid] : [];
+      unseen = allAttackable.filter(function(c) {
+        return recentEnemyIds.indexOf(c.uid) === -1;
+      });
+      if (unseen.length === 0) unseen = allAttackable;
+    }
+
+    var pick = unseen[Math.floor(Math.random() * unseen.length)];
+    recentEnemyIds.push(pick.uid);
+    if (recentEnemyIds.length > 30) recentEnemyIds.shift();
+    showEnemyInSearch(pick);
+  }).catch(function(err) {
+    console.error('Rakip arama hatası:', err);
+    showAllShieldedState();
   }).finally(function() {
     if (loading) loading.classList.add('hidden');
     if (btnNext) btnNext.disabled = false;
@@ -2508,7 +2540,10 @@ function showEnemyInSearch(enemy) {
 }
 
 function startAttackMode() {
-  if (!currentEnemy) return;
+  if (!currentEnemy) {
+    showToast('Şu anda tüm oyuncuların kalkanı var.', 'error');
+    return;
+  }
   if ((currentEnemy.shieldMin || 0) > 0) {
     showToast('Şu anda köy koruması var! Kalkan bitene kadar baskın yapılamaz.', 'error');
     return;
