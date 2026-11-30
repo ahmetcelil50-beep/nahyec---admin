@@ -15,7 +15,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .map-viewport { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; }
 .map {
   position: absolute; left: 50%; top: 50%; width: 1800px; height: 1350px;
-  transform: translate(-50%, -50%) translate(0px, 0px) scale(1);
+  transform: translate3d(-50%, -50%, 0) translate3d(0px, 0px, 0) scale(1);
   transform-origin: center center;
   background:
     radial-gradient(ellipse 68% 62% at 50% 50%, rgba(178, 224, 98, 0.52) 0%, rgba(132, 190, 62, 0.34) 48%, rgba(56, 122, 46, 0.65) 78%, rgba(22, 62, 28, 0.95) 100%),
@@ -26,7 +26,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 }
 .map::before {
   content: ''; position: absolute; left: 50%; top: 50%;
-  width: 1348px; height: 1348px; transform: translate(-50%, -50%);
+  width: 1348px; height: 1348px; transform: translate3d(-50%, -50%, 0);
   border-radius: 28px;
   background:
     radial-gradient(ellipse at 50% 50%, rgba(190, 232, 108, 0.26) 0%, rgba(124, 184, 58, 0.14) 64%, rgba(52, 112, 36, 0.34) 100%);
@@ -41,35 +41,30 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   background: radial-gradient(ellipse at center, transparent 52%, rgba(8, 24, 12, 0.55) 100%);
 }
 
-.coc-grid-layer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; }
-.coc-tile-cell {
-  position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 0 0 1px rgba(24, 64, 20, 0.08);
-  background: rgba(255, 255, 255, 0.012);
+.coc-grid-layer {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none; z-index: 6;
 }
-.coc-tile-cell:nth-child(odd) {
-  background: rgba(255, 255, 255, 0.022);
+.coc-grid-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.coc-grid-layer.editor-grid .coc-tile-cell {
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: rgba(255, 255, 255, 0.03);
-}
+
 .coc-footprint-box {
   position: absolute; border-radius: 3px; pointer-events: none; z-index: 11;
   border: 2px solid rgba(0,230,118,0.98); background: rgba(0,230,118,0.16);
-  box-shadow: inset 0 0 8px rgba(0,230,118,0.25);
 }
 .coc-footprint-box.invalid {
   border-color: rgba(244,67,54,0.98); background: rgba(244,67,54,0.22);
-  box-shadow: inset 0 0 8px rgba(244,67,54,0.3);
 }
 
 .deploy-no-zone-layer {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   pointer-events: none;
   z-index: 10;
   opacity: 0;
@@ -87,7 +82,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   position: absolute;
   width: 26px;
   height: 26px;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   border-radius: 50%;
   border: 2.5px solid #ff5252;
   background: rgba(244, 67, 54, 0.38);
@@ -96,44 +91,49 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   animation: blockedPing 0.45s ease-out forwards;
 }
 @keyframes blockedPing {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.55); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65); }
+  0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.55); }
+  100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.65); }
 }
 
 .range-ring {
-  position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
+  position: absolute; border-radius: 50%; transform: translate3d(-50%, -50%, 0);
   pointer-events: none; z-index: 12;
   border: 2.5px dashed rgba(255,213,79,0.9);
   background: radial-gradient(circle, rgba(255,152,0,0.14) 0%, rgba(255,87,34,0.06) 72%, rgba(255,213,79,0.22) 100%);
-  box-shadow: 0 0 18px rgba(255,152,0,0.35), inset 0 0 14px rgba(255,213,79,0.15);
   animation: ringPulse 2.2s ease-in-out infinite;
 }
-@keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
+@keyframes ringPulse { 0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); } 50% { transform: translate3d(-50%, -50%, 0) scale(1.015); } }
 
-.building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.35s, filter 0.35s; filter: drop-shadow(0 7px 10px rgba(0,0,0,0.52)); z-index: 15; will-change: transform, opacity; }
-.building.wall-passable { z-index: 14; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.42)); }
+.building {
+  position: absolute;
+  transform: translate3d(-50%, -50%, 0);
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 15;
+  will-change: transform, opacity;
+}
+.building.wall-passable { z-index: 14; }
 .building.clickable { pointer-events: auto; cursor: pointer; }
 .building.edit-mode { outline: 1.5px dashed rgba(0,230,118,0.88); border-radius: 3px; touch-action: none; cursor: grab; }
 .building.wall-passable.edit-mode { border-radius: 2px; outline-width: 1.5px; }
-.building.edit-mode.dragging { cursor: grabbing; z-index: 95; filter: drop-shadow(0 16px 24px rgba(0,0,0,0.78)) brightness(1.1); transition: none; }
+.building.edit-mode.dragging { cursor: grabbing; z-index: 95; transition: none; }
 .building.selected-ring { outline: 2px solid #ffd54f; border-radius: 3px; }
 .building.destroyed { opacity: 0.14; filter: grayscale(1); }
-.building .b-inner { position: relative; width: 100%; height: 100%; animation: bPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
-@keyframes bPop { 0% { transform: scale(0.45); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.building .b-inner { position: relative; width: 100%; height: 100%; }
 .building .b-hp { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); width: 84%; height: 5px; background: rgba(0,0,0,0.82); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.65); z-index: 10; display: none; }
 .building .b-hp.visible { display: block; }
-.building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); transition: width 0.12s linear; }
+.building .b-hp::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, #d32f2f, #ff5722, #ff9800); width: var(--hp, 100%); }
 .building .b-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .building .b-level { display: none; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.94); color: #ffcc00; font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 4px; border: 1px solid #ffcc00; white-space: nowrap; z-index: 15; }
 .building .b-level.show-on-tap { display: block; }
-.building.hit { animation: bShake 0.2s; }
-@keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 30% { transform: translate(-50%, -50%) rotate(-2.5deg) translateX(-2px); } 70% { transform: translate(-50%, -50%) rotate(2.5deg) translateX(2px); } }
-.building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
-.shahi-rotator { transform-box: view-box; transform-origin: 24px 23px; transition: transform 0.08s linear; }
+.building.hit { animation: bShake 0.18s; }
+@keyframes bShake { 0%, 100% { transform: translate3d(-50%, -50%, 0) rotate(0); } 35% { transform: translate3d(calc(-50% - 2px), -50%, 0) rotate(-2deg); } 75% { transform: translate3d(calc(-50% + 2px), -50%, 0) rotate(2deg); } }
+.building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; }
+.shahi-rotator { transform-box: view-box; transform-origin: 24px 23px; }
 
 .b-action-popover {
   position: absolute;
-  transform: translate(-50%, 6px);
+  transform: translate3d(-50%, 6px, 0);
   z-index: 98;
   display: flex;
   gap: 5px;
@@ -207,45 +207,55 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   border: 1.5px solid #ffcc00; border-radius: 7px; padding: 0 5px; font-size: 10px; font-weight: 900;
 }
 
-.tree, .rock { position: absolute; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 8px 9px rgba(8, 28, 12, 0.48)); z-index: 9; }
-.tree.removable { pointer-events: auto; cursor: pointer; transition: transform 0.15s, filter 0.15s; }
-.tree.removable:hover { filter: drop-shadow(0 10px 14px rgba(8, 28, 12, 0.62)) brightness(1.08); }
-.tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; }
+.tree, .rock { position: absolute; transform: translate3d(-50%, -100%, 0); pointer-events: none; z-index: 9; }
+.tree.removable { pointer-events: auto; cursor: pointer; }
+.tree svg, .rock svg { width: 100%; height: 100%; overflow: visible; display: block; }
 
-.troop { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); z-index: 25; pointer-events: none; filter: drop-shadow(0 5px 7px rgba(0,0,0,0.55)); will-change: transform, left, top; }
+.troop {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  left: 0;
+  top: 0;
+  transform: translate3d(0, 0, 0);
+  z-index: 25;
+  pointer-events: none;
+  will-change: transform;
+}
 .troop .t-hp-bar { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 34px; height: 4.5px; background: rgba(0,0,0,0.85); border-radius: 3px; overflow: hidden; border: 1px solid rgba(0,0,0,0.75); z-index: 30; }
-.troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); transition: width 0.12s linear; }
-.troop svg { width: 100%; height: 100%; overflow: visible; }
+.troop .t-hp-bar::after { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: var(--thp, 100%); background: linear-gradient(90deg, #ef5350, #ffca28, #66bb6a); }
+.troop svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .troop .t-anim { animation: tBob 0.52s infinite alternate ease-in-out; }
-.troop .t-aim-group { transform-box: view-box; transform-origin: 25px 27px; transition: transform 0.05s linear; }
+.troop .t-aim-group { transform-box: view-box; transform-origin: 25px 27px; }
 .troop .t-sword-blade {
   transform-box: fill-box;
   transform-origin: 25px 27px;
-  transition: transform 0.08s ease-out;
 }
 @keyframes tBob { to { transform: translateY(-2.5px); } }
 @keyframes swordSwing {
   0% { transform: rotate(-38deg) scale(1); }
-  45% { transform: rotate(78deg) translateX(4px) scale(1.15); filter: drop-shadow(0 0 8px #ffd54f); }
+  45% { transform: rotate(78deg) translateX(4px) scale(1.15); }
   100% { transform: rotate(-12deg) scale(1); }
 }
 .troop.attacking .t-anim { animation: none; transform: scale(1.1); }
 .troop.attacking .t-sword-blade {
   animation: swordSwing 0.34s ease-out infinite;
 }
-.troop.dying { opacity: 0; transform: translate(-50%, -50%) scale(0.35); transition: opacity 0.35s ease-out, transform 0.35s ease-out; }
+.troop.dying { opacity: 0; transition: opacity 0.25s ease-out; }
 
 .cannonball {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   pointer-events: none;
   z-index: 68;
   background: radial-gradient(circle at 35% 35%, #fff59d 0%, #ff9800 42%, #212121 82%, #000 100%);
   border: 1.5px solid #ffd54f;
-  box-shadow: 0 0 12px rgba(255, 152, 0, 0.9), 0 3px 6px rgba(0, 0, 0, 0.7);
+  will-change: transform;
 }
 .spark {
   position: absolute;
@@ -253,11 +263,10 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   height: 18px;
   pointer-events: none;
   z-index: 72;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   background: radial-gradient(circle, #ffffff 0%, #fff176 35%, #ff9100 68%, transparent 100%);
   border-radius: 50%;
-  box-shadow: 0 0 12px #ffd54f;
-  animation: sparkPop 0.28s ease-out forwards;
+  animation: sparkPop 0.26s ease-out forwards;
 }
 .spark-ray {
   position: absolute;
@@ -267,19 +276,28 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   pointer-events: none;
   z-index: 71;
   background: linear-gradient(90deg, #ffffff, #ffd54f, #ff5722);
-  box-shadow: 0 0 8px #ffab00;
-  animation: sparkRayAnim 0.26s ease-out forwards;
+  animation: sparkRayAnim 0.24s ease-out forwards;
 }
 @keyframes sparkRayAnim {
-  0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--ang, 0deg)) scale(0.5); }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--tx, 10px)), calc(-50% + var(--ty, -10px))) rotate(var(--ang, 0deg)) scale(1.25); }
+  0% { opacity: 1; transform: translate3d(-50%, -50%, 0) rotate(var(--ang, 0deg)) scale(0.5); }
+  100% { opacity: 0; transform: translate3d(calc(-50% + var(--tx, 10px)), calc(-50% + var(--ty, -10px)), 0) rotate(var(--ang, 0deg)) scale(1.25); }
 }
-@keyframes sparkPop { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.75); } }
-.dmg-text { position: absolute; font-weight: 900; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; pointer-events: none; z-index: 60; animation: dmgFloat 0.65s forwards; transform: translate(-50%, -50%); }
+@keyframes sparkPop { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.45); } 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(1.75); } }
+.dmg-text {
+  position: absolute;
+  font-weight: 900;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 2px 2px 0 #d32f2f, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  pointer-events: none;
+  z-index: 60;
+  animation: dmgFloat 0.6s forwards;
+  transform: translate3d(-50%, -50%, 0);
+}
 .dmg-text.nc-gain { font-size: 14px; color: #ffd54f; text-shadow: 2px 2px 0 #b45309, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
-@keyframes dmgFloat { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); } 35% { transform: translate(-50%, -78%) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -125%) scale(0.95); } }
-.explosion { position: absolute; width: 48px; height: 48px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 32%, #d32f2f 62%, transparent 82%); border-radius: 50%; transform: translate(-50%, -50%); animation: explodeAnim 0.38s forwards; }
-@keyframes explodeAnim { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.35); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } }
+@keyframes dmgFloat { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.6); } 35% { transform: translate3d(-50%, -78%, 0) scale(1.18); } 100% { opacity: 0; transform: translate3d(-50%, -125%, 0) scale(0.95); } }
+.explosion { position: absolute; width: 48px; height: 48px; pointer-events: none; z-index: 70; background: radial-gradient(circle, #fff 0%, #ff9800 32%, #d32f2f 62%, transparent 82%); border-radius: 50%; transform: translate3d(-50%, -50%, 0); animation: explodeAnim 0.34s forwards; }
+@keyframes explodeAnim { 0% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(0.35); } 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(2.2); } }
 
 .zoom-controls { position: fixed; right: 12px; bottom: 225px; display: flex; flex-direction: column; gap: 6px; z-index: 120; pointer-events: auto; transition: bottom 0.2s; }
 .zoom-controls.in-editor { bottom: 132px; }
@@ -322,7 +340,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .btn-secondary.active-edit { border-color: #00e676; background: linear-gradient(180deg, #2e7d32, #1b5e20); box-shadow: 0 4px 0 #0d3311; }
 .btn-secondary:active { transform: translateY(2px); box-shadow: 0 2px 0 #1a2327; }
 
-.toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-100px); background: linear-gradient(180deg, #2a1a0a, #100500); border: 2px solid #ffcc00; border-radius: 12px; padding: 10px 18px; color: #fff; font-weight: 800; font-size: 13px; z-index: 5000; opacity: 0; transition: all 0.4s; box-shadow: 0 8px 24px rgba(0,0,0,0.8); max-width: 85%; text-align: center; }
+.toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-100px); background: linear-gradient(180deg, #2a1a0a, #100500); border: 2px solid #ffcc00; border-radius: 12px; padding: 10px 18px; color: #fff; font-weight: 800; font-size: 13px; z-index: 5000; opacity: 0; transition: all 0.3s; box-shadow: 0 8px 24px rgba(0,0,0,0.8); max-width: 85%; text-align: center; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.error { border-color: #ff3b30; }
 .toast.success { border-color: #4caf50; }
@@ -358,14 +376,14 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .timer-center .val.warn { color: #ff3b30; animation: tPulse 1s infinite; }
 @keyframes tPulse { 50% { transform: scale(1.12); } }
 .stars-hud { display: flex; gap: 3px; justify-content: center; margin-top: 4px; }
-.stars-hud .star { font-size: 18px; color: rgba(255,255,255,0.25); filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8)); transition: all 0.3s; }
-.stars-hud .star.earned { color: #ffcc00; transform: scale(1.2); filter: drop-shadow(0 0 8px #ffcc00); }
+.stars-hud .star { font-size: 18px; color: rgba(255,255,255,0.25); transition: transform 0.25s, color 0.25s; }
+.stars-hud .star.earned { color: #ffcc00; transform: scale(1.2); }
 
 .battle-bottom { position: fixed; bottom: 0; left: 0; right: 0; padding: 10px; z-index: 150; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .battle-bottom > * { pointer-events: auto; }
 .troop-picker { display: flex; gap: 6px; background: linear-gradient(180deg, rgba(30,20,10,0.95), rgba(0,0,0,0.98)); padding: 8px; border-radius: 14px; border: 2px solid rgba(255,204,0,0.35); box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
 .troop-btn { flex: 1; position: relative; padding: 8px 6px; border-radius: 10px; background: linear-gradient(180deg, #6b4a2a, #3d2817); border: 2px solid #8b6a3d; cursor: pointer; color: #fff; font-family: inherit; text-align: center; transition: transform 0.15s, border-color 0.15s; }
-.troop-btn .ic { font-size: 26px; display: block; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+.troop-btn .ic { font-size: 26px; display: block; line-height: 1; }
 .troop-btn .nm { font-size: 10px; font-weight: 900; margin-top: 4px; letter-spacing: 0.5px; }
 .troop-btn .cnt { position: absolute; top: -6px; right: 8px; background: #1a1a1a; color: #ffcc00; font-size: 11px; font-weight: 900; padding: 1px 8px; border-radius: 7px; border: 2px solid #ffcc00; }
 .troop-btn.selected { border-color: #00e676; box-shadow: 0 0 16px rgba(0,230,118,0.7); transform: translateY(-3px); }
@@ -380,14 +398,12 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 @keyframes hPulse { 50% { transform: translateX(-50%) scale(1.05); opacity: 0.85; } }
 .hint-banner.hidden { display: none; }
 
-.modal-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.7), rgba(0,0,0,0.95)); z-index: 500; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(8px); }
-.modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.modal-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 20px; padding: 22px 20px; max-width: 390px; width: 100%; color: #fff; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,204,0,0.08); animation: pIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); max-height: 85vh; overflow-y: auto; }
-@keyframes pIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-overlay { position: fixed; inset: 0; display: none; background: rgba(0,0,0,0.88); z-index: 500; justify-content: center; align-items: center; padding: 20px; }
+.modal-overlay.active { display: flex; }
+.modal-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 20px; padding: 22px 20px; max-width: 390px; width: 100%; color: #fff; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.9); max-height: 85vh; overflow-y: auto; }
 .modal-box .mtitle { font-size: 20px; font-weight: 900; color: #ffcc00; margin-bottom: 4px; letter-spacing: 1px; }
 .modal-box .msub { font-size: 12px; color: #aaa; margin-bottom: 14px; }
-.modal-box .micon { font-size: 52px; margin: 6px auto; width: 72px; height: 72px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.6)); }
+.modal-box .micon { font-size: 52px; margin: 6px auto; width: 72px; height: 72px; }
 .modal-box .mrow { display: flex; justify-content: space-between; padding: 8px 12px; background: rgba(0,0,0,0.45); border-radius: 8px; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; border: 1px solid rgba(255,255,255,0.08); }
 .modal-box .mrow .lbl { color: #bbb; }
 .modal-box .mrow .val { color: #fff; font-weight: 900; }
@@ -440,16 +456,16 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .t100-act-btn.raid { background: linear-gradient(180deg, #f44336, #b71c1c); border: 1px solid #ff8a80; }
 .t100-act-btn.shielded-raid { background: linear-gradient(180deg, #6d5d5d, #473c3c); color: #d6c8c8; border: 1px solid #8c7b7b; opacity: 0.72; }
 
-.result-overlay { position: fixed; inset: 0; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0.75), rgba(0,0,0,0.95)); z-index: 3000; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(10px); }
-.result-overlay.active { display: flex; animation: fadeIn 0.3s; }
-.result-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 24px; padding: 26px 22px; max-width: 340px; width: 100%; text-align: center; color: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 40px rgba(255,204,0,0.1); animation: pIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.result-box .ri { font-size: 72px; margin-bottom: 8px; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.6)); }
+.result-overlay { position: fixed; inset: 0; display: none; background: rgba(0,0,0,0.9); z-index: 3000; justify-content: center; align-items: center; padding: 20px; }
+.result-overlay.active { display: flex; }
+.result-box { background: linear-gradient(180deg, #2a1a0a, #100500); border: 3px solid #ffcc00; border-radius: 24px; padding: 26px 22px; max-width: 340px; width: 100%; text-align: center; color: #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.9); }
+.result-box .ri { font-size: 72px; margin-bottom: 8px; }
 .result-box .rt { font-size: 26px; font-weight: 900; letter-spacing: 2px; margin-bottom: 12px; }
 .result-box.win .rt { color: #ffcc00; }
 .result-box.lose .rt { color: #ff3b30; }
 .result-box .result-stars { display: flex; gap: 6px; justify-content: center; margin: 8px 0 16px; }
-.result-box .result-stars .star { font-size: 36px; color: rgba(255,255,255,0.2); transition: all 0.4s; }
-.result-box .result-stars .star.earned { color: #ffcc00; transform: scale(1.2); filter: drop-shadow(0 0 12px #ffcc00); }
+.result-box .result-stars .star { font-size: 36px; color: rgba(255,255,255,0.2); transition: transform 0.35s, color 0.35s; }
+.result-box .result-stars .star.earned { color: #ffcc00; transform: scale(1.2); }
 .result-box .rr { background: rgba(0,0,0,0.5); border-radius: 12px; padding: 12px; margin: 12px 0; font-weight: 800; border: 1px solid rgba(255,204,0,0.3); }
 .result-box .rr .rl { font-size: 10px; color: #aaa; letter-spacing: 1px; margin-bottom: 4px; }
 .result-box .rr .rv { font-size: 21px; color: #ffcc00; }
@@ -704,7 +720,7 @@ var currentVillage = { buildings: [], army: {}, removedTrees: [] };
 var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
-var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
+var currentEnemy = null, lockedEnemyUid = null, recentEnemyIds = [], battle = null, rafId = null, lastFrameTime = 0, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
 var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
@@ -733,9 +749,9 @@ var DEFAULT_TREES = [
 ];
 
 var cameras = {
-  home:   { x: 0, y: 0, scale: 1 },
-  search: { x: 0, y: 0, scale: 1 },
-  battle: { x: 0, y: 0, scale: 1 }
+  home:   { x: 0, y: 0, scale: 1, raf: 0 },
+  search: { x: 0, y: 0, scale: 1, raf: 0 },
+  battle: { x: 0, y: 0, scale: 1, raf: 0 }
 };
 
 var ARMY_CAPACITY = Infinity;
@@ -916,13 +932,22 @@ function applyCamera(mode) {
   var mapEl = document.getElementById(mode + '-map');
   if (!c || !mapEl) return;
   clampCamera(mode);
-  mapEl.style.transform = 'translate(-50%, -50%) translate(' + c.x.toFixed(1) + 'px, ' + c.y.toFixed(1) + 'px) scale(' + c.scale.toFixed(3) + ')';
-  var lbl = document.getElementById(mode + '-zoom-lbl');
-  if (lbl) lbl.textContent = Math.round(c.scale * 100) + '%';
+  if (!c.raf) {
+    c.raf = requestAnimationFrame(function() {
+      c.raf = 0;
+      mapEl.style.transform = 'translate3d(-50%, -50%, 0) translate3d(' + c.x.toFixed(1) + 'px, ' + c.y.toFixed(1) + 'px, 0) scale(' + c.scale.toFixed(3) + ')';
+      var lbl = document.getElementById(mode + '-zoom-lbl');
+      if (lbl) lbl.textContent = Math.round(c.scale * 100) + '%';
+    });
+  }
 }
 
 function resetCamera(mode) {
-  cameras[mode] = { x: 0, y: 0, scale: 1 };
+  var c = cameras[mode];
+  if (!c) return;
+  c.x = 0;
+  c.y = 0;
+  c.scale = 1;
   applyCamera(mode);
 }
 
@@ -958,9 +983,7 @@ function setupMapPanZoom(mode) {
   function getPinchDist() {
     var pts = Array.from(pointers.values());
     if (pts.length < 2) return null;
-    var dx = pts[0].x - pts[1].x;
-    var dy = pts[0].y - pts[1].y;
-    return Math.hypot(dx, dy);
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
   }
 
   vp.addEventListener('pointerdown', function(e) {
@@ -1164,6 +1187,7 @@ function renderDeployRestrictionOverlay(mapEl, buildings) {
   layer.style.width = totalPx + 'px';
   layer.style.height = totalPx + 'px';
 
+  var frag = document.createDocumentFragment();
   restricted.forEach(function(key) {
     var parts = key.split(',');
     var gx = parseInt(parts[0], 10);
@@ -1175,9 +1199,9 @@ function renderDeployRestrictionOverlay(mapEl, buildings) {
     cell.style.height = TILE_SIZE + 'px';
     cell.style.left = ((gx - GRID_MIN) * TILE_SIZE) + 'px';
     cell.style.top = ((gy - GRID_MIN) * TILE_SIZE) + 'px';
-    layer.appendChild(cell);
+    frag.appendChild(cell);
   });
-
+  layer.appendChild(frag);
   mapEl.appendChild(layer);
   return layer;
 }
@@ -1210,8 +1234,7 @@ function isPointDeployBlocked(x, y) {
   if (!battle) return false;
   var tile = getWallCellIndex(x, y);
   var key = tile.gx + ',' + tile.gy;
-  var restricted = getDeploymentRestrictedKeys(battle.buildings);
-  return restricted.has(key);
+  return getDeploymentRestrictedKeys(battle.buildings).has(key);
 }
 
 function isPlacementValid(buildings, candidate, ignoreIdx) {
@@ -1490,6 +1513,7 @@ function populateMapScenery(mapEl, options) {
   var opts = options || {};
   var canRemove = !!opts.canRemoveTrees;
   var removed = Array.isArray(opts.removedTrees) ? opts.removedTrees : [];
+  var frag = document.createDocumentFragment();
 
   for (var j = 0; j < DEFAULT_TREES.length; j++) {
     var sp = DEFAULT_TREES[j];
@@ -1510,7 +1534,7 @@ function populateMapScenery(mapEl, options) {
           openTreeModal(treeItem.id);
         });
       }
-      mapEl.appendChild(el);
+      frag.appendChild(el);
     })(sp);
   }
 
@@ -1528,30 +1552,49 @@ function populateMapScenery(mapEl, options) {
     rEl.style.width = rk.s + 'px';
     rEl.style.height = Math.round(rk.s * 0.75) + 'px';
     rEl.innerHTML = getRockSVG(rk.v);
-    mapEl.appendChild(rEl);
+    frag.appendChild(rEl);
   }
+  mapEl.appendChild(frag);
 }
 
 function renderCocGrid(mapEl, isEditorGrid) {
   var old = mapEl.querySelector('.coc-grid-layer');
   if (old) old.remove();
   var layer = document.createElement('div');
-  layer.className = 'coc-grid-layer' + (isEditorGrid ? ' editor-grid' : '');
+  layer.className = 'coc-grid-layer';
   var spanTiles = GRID_MAX - GRID_MIN + 1;
   var totalPx = spanTiles * TILE_SIZE;
   layer.style.width = totalPx + 'px';
   layer.style.height = totalPx + 'px';
-  for (var gy = GRID_MIN; gy <= GRID_MAX; gy++) {
-    for (var gx = GRID_MIN; gx <= GRID_MAX; gx++) {
-      var cell = document.createElement('div');
-      cell.className = 'coc-tile-cell';
-      cell.style.width = TILE_SIZE + 'px';
-      cell.style.height = TILE_SIZE + 'px';
-      cell.style.left = ((gx - GRID_MIN) * TILE_SIZE) + 'px';
-      cell.style.top = ((gy - GRID_MIN) * TILE_SIZE) + 'px';
-      layer.appendChild(cell);
+
+  var canvas = document.createElement('canvas');
+  canvas.className = 'coc-grid-canvas';
+  canvas.width = totalPx;
+  canvas.height = totalPx;
+  var ctx = canvas.getContext('2d');
+  if (ctx) {
+    for (var gy = 0; gy < spanTiles; gy++) {
+      for (var gx = 0; gx < spanTiles; gx++) {
+        if (((gx + gy) & 1) === 0) {
+          ctx.fillStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.015)';
+          ctx.fillRect(gx * TILE_SIZE, gy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        }
+      }
     }
+    ctx.strokeStyle = isEditorGrid ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.13)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var i = 0; i <= spanTiles; i++) {
+      var pos = i * TILE_SIZE + 0.5;
+      ctx.moveTo(pos, 0);
+      ctx.lineTo(pos, totalPx);
+      ctx.moveTo(0, pos);
+      ctx.lineTo(totalPx, pos);
+    }
+    ctx.stroke();
   }
+
+  layer.appendChild(canvas);
   mapEl.appendChild(layer);
 }
 
@@ -1734,7 +1777,7 @@ function selectStashType(type) {
   renderEditorDock();
 }
 
-function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
+function attachBuildingDrag(el, idx, buildings, mapEl) {
   var dragging = false;
   var pointerId = null;
   var footprintEl = null;
@@ -1792,10 +1835,7 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
     if (!dragging || e.pointerId !== pointerId) return;
     e.preventDefault();
     var pt = screenToMapWorld('home', e.clientX, e.clientY);
-    var targetX = pt.x + grabOffsetX;
-    var targetY = pt.y + grabOffsetY;
-
-    var snapped = snapToGrid(targetX, targetY, buildings[idx].type);
+    var snapped = snapToGrid(pt.x + grabOffsetX, pt.y + grabOffsetY, buildings[idx].type);
     buildings[idx].x = snapped.x;
     buildings[idx].y = snapped.y;
     el.style.left = snapped.x + 'px';
@@ -1823,15 +1863,13 @@ function attachBuildingDrag(el, idx, buildings, mapEl, drawOptions) {
       var freeSpot = findFreeTileNear(buildings, snapped.gx, snapped.gy, b.type);
       b.x = freeSpot.x;
       b.y = freeSpot.y;
-      el.style.left = b.x + 'px';
-      el.style.top = b.y + 'px';
       showToast('Bu alanda başka yapı var, en yakın boş kareye oturdu!', 'error');
     } else {
       b.x = snapped.x;
       b.y = snapped.y;
-      el.style.left = b.x + 'px';
-      el.style.top = b.y + 'px';
     }
+    el.style.left = b.x + 'px';
+    el.style.top = b.y + 'px';
     el.style.zIndex = b.type === 'wall' ? 14 : Math.round(15 + b.y / 40);
     if (b.type === 'wall') refreshAllWallSVGs(buildings, mapEl);
     if (activeRingIdx === idx) renderRangeRings(mapEl, buildings, idx);
@@ -1861,6 +1899,7 @@ function drawVillage(mapEl, buildings, options) {
     renderDeployRestrictionOverlay(mapEl, buildings);
   }
 
+  var frag = document.createDocumentFragment();
   for (var i = 0; i < buildings.length; i++) {
     (function(idx) {
       var b = buildings[idx];
@@ -1930,12 +1969,13 @@ function drawVillage(mapEl, buildings, options) {
       }
 
       if (editMode && isHome) {
-        attachBuildingDrag(el, idx, buildings, mapEl, options);
+        attachBuildingDrag(el, idx, buildings, mapEl);
       }
 
-      mapEl.appendChild(el);
+      frag.appendChild(el);
     })(i);
   }
+  mapEl.appendChild(frag);
 
   renderRangeRings(mapEl, buildings, activeRingIdx);
   if (interactive && !editMode) {
@@ -2250,7 +2290,7 @@ function saveVillageNow() {
 function exitGame() {
   if (isReturningToHome) return;
   isReturningToHome = true;
-  clearInterval(timerId);
+  if (rafId) cancelAnimationFrame(rafId);
   if (userDocUnsub) { try { userDocUnsub(); } catch (e) {} }
   flushStashToVillage();
   releaseRaidLock().finally(function() {
@@ -2665,9 +2705,10 @@ function launchBattleNow(enemyObj) {
     defenderEarnedNC: 0,
     deadTroopsCount: 0,
     timeLeft: 180,
+    timeAcc: 0,
     stars: 0,
     ended: false,
-    tickCount: 0,
+    elapsed: 0,
     lastDestroyedCount: -1,
     lastEarnedNC: -1,
     lastStars: -1,
@@ -2713,8 +2754,9 @@ function launchBattleNow(enemyObj) {
     });
   }
 
-  clearInterval(timerId);
-  timerId = setInterval(battleTick, 100);
+  if (rafId) cancelAnimationFrame(rafId);
+  lastFrameTime = performance.now();
+  rafId = requestAnimationFrame(battleLoop);
 }
 
 function startAttackMode() {
@@ -2791,6 +2833,11 @@ function getTroopSVG(type) {
   '</svg>';
 }
 
+function setTroopTransform(tr) {
+  if (!tr || !tr.el) return;
+  tr.el.style.transform = 'translate3d(' + (tr.x - 24).toFixed(1) + 'px, ' + (tr.y - 24).toFixed(1) + 'px, 0)';
+}
+
 function deployTroopAt(type, x, y, silent) {
   if (!battle || battle.ended) return false;
   var cnt = battle.remainingArmy[type] || 0;
@@ -2816,14 +2863,12 @@ function deployTroopAt(type, x, y, silent) {
 
   var el = document.createElement('div');
   el.className = 'troop';
-  el.style.left = cx + 'px';
-  el.style.top = cy + 'px';
   el.innerHTML = '<div class="t-hp-bar" style="--thp:100%"></div>' + getTroopSVG(type);
 
   var mapEl = document.getElementById('battle-map');
   if (mapEl) mapEl.appendChild(el);
 
-  battle.troops.push({
+  var trObj = {
     type: type,
     x: cx,
     y: cy,
@@ -2840,11 +2885,12 @@ function deployTroopAt(type, x, y, silent) {
     aimEl: el.querySelector('.t-aim-group'),
     dead: false,
     deathProcessed: false,
-    flankDir: (battle.troops.length % 2 === 0) ? 1 : -1,
     waypoints: [],
     pathTargetId: -1,
     pathAge: 999
-  });
+  };
+  setTroopTransform(trObj);
+  battle.troops.push(trObj);
 
   var cntEl = document.getElementById('cnt-' + type);
   if (cntEl) cntEl.textContent = 'x' + battle.remainingArmy[type];
@@ -2894,7 +2940,7 @@ function spawnSpark(x, y) {
   sp.style.left = x + 'px';
   sp.style.top = y + 'px';
   mapEl.appendChild(sp);
-  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 280);
+  setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 260);
 
   for (var r = 0; r < 4; r++) {
     var angDeg = (r * 90) + Math.round((Math.random() - 0.5) * 35);
@@ -2909,7 +2955,7 @@ function spawnSpark(x, y) {
     ray.style.setProperty('--ty', (Math.sin(rad) * dist).toFixed(1) + 'px');
     mapEl.appendChild(ray);
     (function(elRay) {
-      setTimeout(function() { if (elRay.parentNode) elRay.parentNode.removeChild(elRay); }, 270);
+      setTimeout(function() { if (elRay.parentNode) elRay.parentNode.removeChild(elRay); }, 250);
     })(ray);
   }
 }
@@ -2923,22 +2969,21 @@ function spawnCannonball(fromX, fromY, targetTroop, dmg) {
 
   var el = document.createElement('div');
   el.className = 'cannonball';
-  el.style.left = fromX + 'px';
-  el.style.top = (fromY - 6) + 'px';
+  el.style.transform = 'translate3d(' + fromX.toFixed(1) + 'px, ' + (fromY - 6).toFixed(1) + 'px, 0)';
   mapEl.appendChild(el);
 
   if (!Array.isArray(battle.projectiles)) battle.projectiles = [];
   battle.projectiles.push({
     x: fromX,
     y: fromY - 6,
-    speed: 24,
+    speed: 240,
     target: targetTroop,
     dmg: dmg,
     el: el
   });
 }
 
-function updateProjectiles() {
+function updateProjectiles(dt) {
   if (!battle || !Array.isArray(battle.projectiles)) return;
   for (var i = battle.projectiles.length - 1; i >= 0; i--) {
     var p = battle.projectiles[i];
@@ -2953,10 +2998,9 @@ function updateProjectiles() {
     var dx = tx - p.x;
     var dy = ty - p.y;
     var dist = Math.hypot(dx, dy) || 1;
+    var step = p.speed * dt;
 
-    if (dist <= p.speed) {
-      p.x = tx;
-      p.y = ty;
+    if (dist <= step) {
       if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el);
       battle.projectiles.splice(i, 1);
 
@@ -2970,11 +3014,10 @@ function updateProjectiles() {
         handleTroopDeath(p.target);
       }
     } else {
-      p.x += (dx / dist) * p.speed;
-      p.y += (dy / dist) * p.speed;
+      p.x += (dx / dist) * step;
+      p.y += (dy / dist) * step;
       if (p.el) {
-        p.el.style.left = p.x.toFixed(1) + 'px';
-        p.el.style.top = p.y.toFixed(1) + 'px';
+        p.el.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px, ' + p.y.toFixed(1) + 'px, 0)';
       }
     }
   }
@@ -2989,7 +3032,7 @@ function spawnDmgText(x, y, val, isNcGain) {
   d.style.left = x + 'px';
   d.style.top = (isNcGain ? (y - 42) : (y - 22)) + 'px';
   mapEl.appendChild(d);
-  setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 650);
+  setTimeout(function() { if (d.parentNode) d.parentNode.removeChild(d); }, 600);
 }
 
 function spawnExplosion(x, y) {
@@ -3000,7 +3043,7 @@ function spawnExplosion(x, y) {
   ex.style.left = x + 'px';
   ex.style.top = y + 'px';
   mapEl.appendChild(ex);
-  setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 380);
+  setTimeout(function() { if (ex.parentNode) ex.parentNode.removeChild(ex); }, 340);
 }
 
 function handleTroopDeath(tr) {
@@ -3019,13 +3062,12 @@ function handleTroopDeath(tr) {
   if (tr.el) {
     tr.el.classList.add('dying');
     (function(deadEl) {
-      setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 380);
+      setTimeout(function() { if (deadEl && deadEl.parentNode) deadEl.parentNode.removeChild(deadEl); }, 260);
     })(tr.el);
   }
 
   if (currentUser && battle.enemy && !battle.enemy.isBot && battle.enemy.uid && battle.enemy.uid !== currentUser.uid && bounty > 0) {
-    var defRef = db.collection('users').doc(battle.enemy.uid);
-    defRef.update({
+    db.collection('users').doc(battle.enemy.uid).update({
       balance: firebase.firestore.FieldValue.increment(bounty),
       nc: firebase.firestore.FieldValue.increment(bounty)
     }).catch(function() {});
@@ -3224,8 +3266,11 @@ function computeSmartPath(tr, goalBuilding) {
   var maxDetourCost = bestGoalDist * 3.4 + 18;
 
   while (queue.length > 0) {
-    queue.sort(function(a, b) { return costSoFar[a] - costSoFar[b]; });
-    var curr = queue.shift();
+    var bestQPos = 0;
+    for (var q = 1; q < queue.length; q++) {
+      if (costSoFar[queue[q]] < costSoFar[queue[bestQPos]]) bestQPos = q;
+    }
+    var curr = queue.splice(bestQPos, 1)[0];
     if (visited[curr]) continue;
     visited[curr] = 1;
 
@@ -3350,7 +3395,7 @@ function selectTroopTarget(tr) {
   }
 
   tr.pathAge = (tr.pathAge || 0) + 1;
-  if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 4 || !tr.waypoints || tr.waypoints.length === 0) {
+  if (battle.navDirty || tr.pathTargetId !== mainTarget.idx || tr.pathAge >= 6 || !tr.waypoints || tr.waypoints.length === 0) {
     var plan = computeSmartPath(tr, mainTarget);
     tr.pathTargetId = mainTarget.idx;
     tr.pathAge = 0;
@@ -3401,17 +3446,23 @@ function findBlockingWallAtPoint(px, py) {
   return grid.wallMap.get(t.gx + ',' + t.gy) || null;
 }
 
-function battleTick() {
+function battleLoop(now) {
   if (!battle || battle.ended) return;
-  battle.tickCount++;
-  if (battle.tickCount % 10 === 0) {
-    battle.timeLeft = Math.max(0, battle.timeLeft - 1);
+  var dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  lastFrameTime = now;
+  battle.elapsed += dt;
+  battle.timeAcc += dt;
+
+  if (battle.timeAcc >= 1) {
+    var wholeSec = Math.floor(battle.timeAcc);
+    battle.timeAcc -= wholeSec;
+    battle.timeLeft = Math.max(0, battle.timeLeft - wholeSec);
   }
 
   for (var i = 0; i < battle.troops.length; i++) {
     var tr = battle.troops[i];
     if (tr.dead || tr.deathProcessed) continue;
-    if (tr.cdTimer > 0) tr.cdTimer = Math.max(0, tr.cdTimer - 0.1);
+    if (tr.cdTimer > 0) tr.cdTimer = Math.max(0, tr.cdTimer - dt);
 
     var navInfo = selectTroopTarget(tr);
     if (!navInfo || !navInfo.aimTarget) {
@@ -3456,7 +3507,7 @@ function battleTick() {
       var mdx = navInfo.moveX - tr.x;
       var mdy = navInfo.moveY - tr.y;
       var mDist = Math.hypot(mdx, mdy) || 1;
-      var step = Math.min(mDist, tr.speed * 2.4);
+      var step = Math.min(mDist, tr.speed * 24 * dt);
       var nextX = tr.x + (mdx / mDist) * step;
       var nextY = tr.y + (mdy / mDist) * step;
 
@@ -3477,8 +3528,7 @@ function battleTick() {
         tr.el.classList.remove('attacking');
         tr.x = nextX;
         tr.y = nextY;
-        tr.el.style.left = tr.x.toFixed(1) + 'px';
-        tr.el.style.top = tr.y.toFixed(1) + 'px';
+        setTroopTransform(tr);
         tr.el.style.zIndex = Math.round(20 + tr.y / 40);
       } else {
         tr.pathAge = 999;
@@ -3489,7 +3539,7 @@ function battleTick() {
   for (var k = 0; k < battle.buildings.length; k++) {
     var defB = battle.buildings[k];
     if (defB.destroyed || defB.type !== 'shahi') continue;
-    if (defB.cooldown > 0) defB.cooldown = Math.max(0, defB.cooldown - 0.1);
+    if (defB.cooldown > 0) defB.cooldown = Math.max(0, defB.cooldown - dt);
     var shRange = BUILDING_DATA.shahi.range;
     var shDmg = getBuildingDmg('shahi', defB.level || 1);
 
@@ -3503,18 +3553,19 @@ function battleTick() {
     }
 
     if (nearTroop) {
-      var shAim = Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) * 180 / Math.PI;
+      var shAimRad = Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x);
+      var shAim = shAimRad * 180 / Math.PI;
       if (defB.rotatorEl) defB.rotatorEl.style.transform = 'rotate(' + shAim.toFixed(1) + 'deg)';
       if (defB.cooldown <= 0) {
         defB.cooldown = 1.45;
-        var muzzleX = defB.x + Math.cos(nearTroop ? Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) : 0) * 16;
-        var muzzleY = defB.y + Math.sin(nearTroop ? Math.atan2(nearTroop.y - defB.y, nearTroop.x - defB.x) : 0) * 16;
+        var muzzleX = defB.x + Math.cos(shAimRad) * 16;
+        var muzzleY = defB.y + Math.sin(shAimRad) * 16;
         spawnCannonball(muzzleX, muzzleY, nearTroop, shDmg);
       }
     }
   }
 
-  updateProjectiles();
+  updateProjectiles(dt);
 
   var targetBuildings = battle.buildings.filter(function(b) { return b.type !== 'wall'; });
   var evalList = targetBuildings.length > 0 ? targetBuildings : battle.buildings;
@@ -3533,11 +3584,14 @@ function battleTick() {
   var activeShots = Array.isArray(battle.projectiles) ? battle.projectiles.length : 0;
   var leftInHand = getTotalArmySize(battle.remainingArmy);
   var allDestroyed = destroyedTargetCnt >= totalTargetCnt;
-  var noTroopsLeft = aliveTroops === 0 && activeShots === 0 && leftInHand === 0 && battle.tickCount > 8;
+  var noTroopsLeft = aliveTroops === 0 && activeShots === 0 && leftInHand === 0 && battle.elapsed > 0.8;
 
   if (battle.timeLeft <= 0 || allDestroyed || noTroopsLeft) {
     finishBattle();
+    return;
   }
+
+  rafId = requestAnimationFrame(battleLoop);
 }
 
 function updateBattleHUD() {
@@ -3580,7 +3634,7 @@ function endBattleEarly() {
 function finishBattle() {
   if (!battle || battle.ended) return;
   battle.ended = true;
-  clearInterval(timerId);
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
 
   var destroyedCnt = battle.buildings.filter(function(b) { return b.destroyed; }).length;
   var aliveTroops = battle.troops.filter(function(t) { return !t.dead && !t.deathProcessed; });
