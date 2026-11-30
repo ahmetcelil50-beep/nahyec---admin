@@ -73,11 +73,6 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   box-shadow: 0 0 18px rgba(255,152,0,0.35), inset 0 0 14px rgba(255,213,79,0.15);
   animation: ringPulse 2.2s ease-in-out infinite;
 }
-.range-ring.wall-ring {
-  border-color: rgba(129,212,250,0.78);
-  background: radial-gradient(circle, rgba(41,182,246,0.08) 0%, rgba(41,182,246,0.03) 75%, rgba(129,212,250,0.16) 100%);
-  box-shadow: 0 0 12px rgba(41,182,246,0.25);
-}
 @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.015); } }
 
 .building { position: absolute; transform: translate(-50%, -50%); pointer-events: none; transition: opacity 0.35s, filter 0.35s; filter: drop-shadow(0 7px 10px rgba(0,0,0,0.52)); z-index: 15; will-change: transform, opacity; }
@@ -100,6 +95,48 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 @keyframes bShake { 0%, 100% { transform: translate(-50%, -50%) rotate(0); } 30% { transform: translate(-50%, -50%) rotate(-2.5deg) translateX(-2px); } 70% { transform: translate(-50%, -50%) rotate(2.5deg) translateX(2px); } }
 .building .b-vault-badge { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #f59e0b, #b45309); color: #fff; font-size: 8.5px; font-weight: 900; padding: 1.5px 7px; border-radius: 6px; border: 1.5px solid #fde68a; white-space: nowrap; z-index: 12; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 .shahi-rotator { transform-box: view-box; transform-origin: 24px 23px; transition: transform 0.08s linear; }
+
+.b-action-popover {
+  position: absolute;
+  transform: translate(-50%, 6px);
+  z-index: 98;
+  display: flex;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(24, 15, 7, 0.97), rgba(8, 5, 2, 0.99));
+  border: 2px solid #ffcc00;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.82);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.b-act-chip {
+  border: none;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.1s, opacity 0.1s;
+}
+.b-act-chip:active { transform: scale(0.94); }
+.b-act-chip.upgrade {
+  background: linear-gradient(180deg, #2e7d32, #1b5e20);
+  border: 1px solid #69f0ae;
+}
+.b-act-chip.upgrade:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+.b-act-chip.info {
+  background: linear-gradient(180deg, #37474f, #263238);
+  border: 1px solid #90a4ae;
+}
 
 .coc-editor-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 220;
@@ -190,7 +227,10 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
 .home-row { display: flex; gap: 8px; }
 .village-banner { background: linear-gradient(180deg, rgba(30,20,10,0.95), rgba(0,0,0,0.95)); border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border: 2px solid rgba(255,204,0,0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.6); font-size: 12px; }
 .village-banner .v-name { font-weight: 900; color: #ffcc00; }
-.village-banner .v-status { font-weight: 800; color: #fff; display: flex; gap: 8px; }
+.village-banner .v-status { font-weight: 800; color: #fff; display: flex; gap: 8px; align-items: center; }
+.shield-badge { padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); transition: transform 0.1s; }
+.shield-badge.clickable-shield { cursor: pointer; background: rgba(79, 195, 247, 0.16); border-color: rgba(79, 195, 247, 0.55); color: #81d4fa; }
+.shield-badge.clickable-shield:active { transform: scale(0.95); }
 
 .btn-attack { width: 100%; padding: 15px; border-radius: 14px; border: 3px solid #ffcc80; background: linear-gradient(180deg, #ff9800, #e65100); color: #fff; font-family: inherit; font-weight: 900; font-size: 16px; cursor: pointer; letter-spacing: 1.5px; box-shadow: 0 5px 0 #7f3300, 0 8px 20px rgba(255,152,0,0.5); transition: transform 0.1s, box-shadow 0.1s; text-shadow: 0 2px 4px rgba(0,0,0,0.6); }
 .btn-attack:active { transform: translateY(3px); box-shadow: 0 2px 0 #7f3300; }
@@ -377,7 +417,7 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
   <div class="home-bottom" id="home-bottom">
     <div class="village-banner">
       <div class="v-name" id="home-village-name">🏰 İmparatorluğum</div>
-      <div class="v-status"><span id="home-shield">🛡️ Kalkan Yok</span></div>
+      <div class="v-status"><span class="shield-badge" id="home-shield" onclick="onHomeShieldClick()">🛡️ Kalkan Yok</span></div>
     </div>
     <button class="btn-attack" onclick="goToSearch()">⚔️ BASKINA GİT</button>
     <div class="home-row">
@@ -444,6 +484,18 @@ html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; backg
       <button class="act-btn end-btn" onclick="endBattleEarly()">🏳️ Çekil</button>
       <button class="act-btn auto-btn" id="btn-auto" onclick="autoDeploy()">⚡ Otomatik</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-shield">
+  <div class="modal-box">
+    <div class="micon">🛡️</div>
+    <div class="mtitle">KÖY KALKANI</div>
+    <div class="msub" id="ms-sub">Kalkan aktif olduğu sürece diğer oyuncular köyüne saldıramaz.</div>
+    <div class="mrow"><span class="lbl">Kalan Süre</span><span class="val green" id="ms-rem">-</span></div>
+    <div class="mrow"><span class="lbl">Kalkan Kaldırma Bedeli</span><span class="val gold">Ücretsiz</span></div>
+    <button class="m-btn danger" onclick="confirmRemoveShield()">🛡️ KALKANI KALDIR</button>
+    <button class="m-btn secondary" onclick="closeModal('modal-shield')">Vazgeç</button>
   </div>
 </div>
 
@@ -563,13 +615,13 @@ if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
 var auth = firebase.auth();
 var db = firebase.firestore();
 
-var currentUser = null, currentNC = 0, currentTrophies = 0;
+var currentUser = null, currentNC = 0, currentTrophies = 0, currentShieldUntil = null;
 var currentVillage = { buildings: [], army: { janissary: 6 }, removedTrees: [] };
 var selectedTreeId = null;
 var editorStash = [];
 var selectedStashType = null;
 var currentEnemy = null, battle = null, timerId = null, top100Cache = [], incomingAttacksCache = [], activeLogTab = 'out';
-var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
+var selectedTroopType = 'janissary', selectedBuilding = null, activeRingIdx = null, activePopoverIdx = null, saveTimeout = null, editMode = false, isSavingVillage = false, savedVillageLockUntil = 0;
 var isDraggingBuilding = false, isPaintingWalls = false, lastPaintedTileKey = null, userDocUnsub = null, isReturningToHome = false;
 var MAP_W = 1800, MAP_H = 1350;
 
@@ -606,7 +658,6 @@ var TROOP_STATS = {
 };
 
 var SHAHI_RANGE = 270;
-var WALL_RANGE = 105;
 
 var BUILDING_DATA = {
   ncvault: {
@@ -624,7 +675,7 @@ var BUILDING_DATA = {
   wall: {
     icon: '🏯', name: 'Kale Duvarı', baseHp: 460, tiles: 1,
     upgradeCost: [0, 120, 240, 400, 650, 1000, 1500, 2200, 3100, 4200],
-    buildCost: 75, range: WALL_RANGE, maxCount: 100
+    buildCost: 75, maxCount: 100
   }
 };
 
@@ -652,6 +703,53 @@ function getUserTrophies(d) {
   if (n !== null) return Math.max(0, Math.round(n));
   var k = parseNumVal(d.kupa);
   return k !== null ? Math.max(0, Math.round(k)) : 0;
+}
+
+function getShieldRemainingMinutes(userData) {
+  if (!userData) return 0;
+  var until = userData.shieldUntil || 0;
+  if (until && typeof until.toMillis === 'function') until = until.toMillis();
+  if (!until || until <= Date.now()) return 0;
+  return Math.ceil((until - Date.now()) / 60000);
+}
+
+function renderShieldHUD(shieldMin) {
+  var shEl = document.getElementById('home-shield');
+  if (!shEl) return;
+  if (shieldMin > 0) {
+    shEl.textContent = '🛡️ Kalkan: ' + shieldMin + 'dk (Kaldır)';
+    shEl.classList.add('clickable-shield');
+  } else {
+    shEl.textContent = '🛡️ Kalkan Yok';
+    shEl.classList.remove('clickable-shield');
+  }
+}
+
+function onHomeShieldClick() {
+  var shMin = getShieldRemainingMinutes({ shieldUntil: currentShieldUntil });
+  if (shMin <= 0) {
+    showToast('Şu anda aktif bir kalkanın yok.', 'error');
+    return;
+  }
+  var remEl = document.getElementById('ms-rem');
+  if (remEl) remEl.textContent = shMin + ' dakika';
+  document.getElementById('modal-shield').classList.add('active');
+}
+
+function confirmRemoveShield() {
+  currentShieldUntil = null;
+  savedVillageLockUntil = Date.now() + 2500;
+  renderShieldHUD(0);
+  closeModal('modal-shield');
+  if (currentUser) {
+    db.collection('users').doc(currentUser.uid).set({
+      shieldUntil: null,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(function(err) {
+      console.error('Kalkan kaldırılamadı:', err);
+    });
+  }
+  showToast('Köy kalkanı kaldırıldı! Artık baskına açıksın.', 'success');
 }
 
 function clampCamera(mode) {
@@ -723,8 +821,17 @@ function setupMapPanZoom(mode) {
 
   vp.addEventListener('pointerdown', function(e) {
     if (e.target.closest('.building.edit-mode')) return;
+    if (e.target.closest('.b-action-popover')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     movedDuringTouch = false;
+
+    if (mode === 'home' && !editMode && pointers.size === 1 && !e.target.closest('.building.clickable')) {
+      if (activePopoverIdx !== null || activeRingIdx !== null) {
+        activePopoverIdx = null;
+        activeRingIdx = null;
+        renderHomeVillage();
+      }
+    }
 
     if (mode === 'home' && editMode && selectedStashType && pointers.size === 1) {
       var pt = screenToMapWorld('home', e.clientX, e.clientY);
@@ -1230,15 +1337,64 @@ function renderRangeRings(mapEl, buildings, activeIdx) {
   oldRings.forEach(function(r) { r.remove(); });
   if (activeIdx === null || activeIdx === undefined || !buildings[activeIdx]) return;
   var b = buildings[activeIdx];
+  if (b.type !== 'shahi') return;
   var data = BUILDING_DATA[b.type];
   if (!data || !data.range) return;
   var ring = document.createElement('div');
-  ring.className = 'range-ring' + (b.type === 'wall' ? ' wall-ring' : '');
+  ring.className = 'range-ring';
   ring.style.left = b.x + 'px';
   ring.style.top = b.y + 'px';
   ring.style.width = (data.range * 2) + 'px';
   ring.style.height = (data.range * 2) + 'px';
   mapEl.appendChild(ring);
+}
+
+function renderBuildingPopover(mapEl, buildings, popIdx) {
+  var oldPop = mapEl.querySelector('.b-action-popover');
+  if (oldPop) oldPop.remove();
+  if (editMode) return;
+  if (popIdx === null || popIdx === undefined || !buildings[popIdx]) return;
+  var b = buildings[popIdx];
+  var sz = getBuildingSize(b.type);
+  var d = BUILDING_DATA[b.type] || { upgradeCost: [0, 200] };
+  var lvl = b.level || 1;
+  var cost = (d.upgradeCost && d.upgradeCost[lvl]) ? d.upgradeCost[lvl] : null;
+  var canUpgrade = !!cost && currentNC >= cost;
+
+  var pop = document.createElement('div');
+  pop.className = 'b-action-popover';
+  pop.style.left = b.x + 'px';
+  pop.style.top = (b.y + sz.h * 0.5 + 4) + 'px';
+
+  var upBtn = document.createElement('button');
+  upBtn.className = 'b-act-chip upgrade';
+  upBtn.disabled = !canUpgrade;
+  upBtn.textContent = cost ? ('⬆️ Yükselt (' + cost + ')') : '⬆️ MAX';
+  upBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (!cost) {
+      showToast('Bu yapı maksimum seviyede!', 'error');
+      return;
+    }
+    if (currentNC < cost) {
+      showToast('Yeterli NC yok!', 'error');
+      return;
+    }
+    selectedBuilding = popIdx;
+    upgradeBuilding(true);
+  });
+
+  var infoBtn = document.createElement('button');
+  infoBtn.className = 'b-act-chip info';
+  infoBtn.textContent = 'ℹ️ Bilgi';
+  infoBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    openBuildingModal(popIdx);
+  });
+
+  pop.appendChild(upBtn);
+  pop.appendChild(infoBtn);
+  mapEl.appendChild(pop);
 }
 
 function refreshAllWallSVGs(buildings, mapEl) {
@@ -1287,6 +1443,7 @@ function clearVillageToStash() {
   }
   currentVillage.buildings = [];
   activeRingIdx = null;
+  activePopoverIdx = null;
   if (!selectedStashType) {
     selectedStashType = editorStash.some(function(x) { return x.type === 'wall'; })
       ? 'wall'
@@ -1533,9 +1690,14 @@ function drawVillage(mapEl, buildings, options) {
             drawVillage(mapEl, buildings, options);
             return;
           }
-          activeRingIdx = idx;
-          renderRangeRings(mapEl, buildings, idx);
-          openBuildingModal(idx);
+          if (activePopoverIdx === idx) {
+            activePopoverIdx = null;
+            activeRingIdx = null;
+          } else {
+            activePopoverIdx = idx;
+            activeRingIdx = (b.type === 'shahi') ? idx : null;
+          }
+          drawVillage(mapEl, buildings, options);
         });
       }
 
@@ -1548,6 +1710,9 @@ function drawVillage(mapEl, buildings, options) {
   }
 
   renderRangeRings(mapEl, buildings, activeRingIdx);
+  if (interactive && !editMode) {
+    renderBuildingPopover(mapEl, buildings, activePopoverIdx);
+  }
 }
 
 function toggleEditMode() {
@@ -1562,12 +1727,14 @@ function toggleEditMode() {
   if (!editMode) {
     flushStashToVillage();
     activeRingIdx = null;
+    activePopoverIdx = null;
     isPaintingWalls = false;
     scheduleVillageSave();
     showToast('Köy yerleşimi kaydedildi!', 'success');
   } else {
     editorStash = [];
     selectedStashType = null;
+    activePopoverIdx = null;
     showToast('Düzenleme açık: "Hepsini Kaldır" ile sıfırdan dizebilir veya sürükleyebilirsin!', 'success');
   }
   renderHomeVillage();
@@ -1618,7 +1785,8 @@ function buildNewBuilding(type) {
   } else {
     var spot = findFreeTileNear(currentVillage.buildings, 0, 3, type);
     currentVillage.buildings.push({ type: type, level: 1, x: spot.x, y: spot.y });
-    activeRingIdx = currentVillage.buildings.length - 1;
+    activeRingIdx = (type === 'shahi') ? (currentVillage.buildings.length - 1) : null;
+    activePopoverIdx = currentVillage.buildings.length - 1;
     renderHomeVillage();
   }
   updateHomeHUD();
@@ -1675,7 +1843,7 @@ function openBuildingModal(idx) {
   document.getElementById('modal-building').classList.add('active');
 }
 
-function upgradeBuilding() {
+function upgradeBuilding(fromPopover) {
   if (selectedBuilding === null) return;
   var b = currentVillage.buildings[selectedBuilding];
   if (!b) return;
@@ -1690,7 +1858,9 @@ function upgradeBuilding() {
   updateHomeHUD();
   renderHomeVillage();
   scheduleVillageSave();
-  openBuildingModal(selectedBuilding);
+  if (!fromPopover) {
+    openBuildingModal(selectedBuilding);
+  }
   showToast(d.name + ' Seviye ' + b.level + ' oldu!', 'success');
 }
 
@@ -1756,14 +1926,6 @@ function getVillageLevel() {
     sum += (editorStash[j].level || 1);
   }
   return Math.max(1, sum);
-}
-
-function getShieldRemainingMinutes(userData) {
-  if (!userData) return 0;
-  var until = userData.shieldUntil || 0;
-  if (until && typeof until.toMillis === 'function') until = until.toMillis();
-  if (!until || until <= Date.now()) return 0;
-  return Math.ceil((until - Date.now()) / 60000);
 }
 
 function updateHomeHUD() {
@@ -1834,6 +1996,7 @@ function saveVillageNow() {
     balance: currentNC,
     nc: currentNC,
     trophies: currentTrophies,
+    shieldUntil: currentShieldUntil || null,
     village: {
       buildings: combined,
       army: currentVillage.army || { janissary: 6 },
@@ -1865,6 +2028,7 @@ function exitGame() {
 function backToHome() {
   currentEnemy = null;
   activeRingIdx = null;
+  activePopoverIdx = null;
   resetCamera('home');
   showScreen('screen-home');
   updateHomeHUD();
@@ -2133,6 +2297,7 @@ function findNextEnemy() {
 function showEnemyInSearch(enemy) {
   currentEnemy = enemy;
   activeRingIdx = null;
+  activePopoverIdx = null;
   var ncPill = document.getElementById('search-nc');
   if (ncPill) ncPill.textContent = currentNC;
   var nameEl = document.getElementById('enemy-banner-name');
@@ -2981,14 +3146,14 @@ function applyUserSnapshot(d) {
   if (!isSavingVillage && Date.now() > savedVillageLockUntil) {
     currentNC = getUserNC(d);
     currentTrophies = getUserTrophies(d);
+    currentShieldUntil = d.shieldUntil || null;
   }
   if (d.village && !editMode && !isDraggingBuilding && !isSavingVillage && Date.now() > savedVillageLockUntil && (!battle || battle.ended)) {
     currentVillage = normalizeVillage(d.village);
     renderHomeVillage();
   }
-  var shMin = getShieldRemainingMinutes(d);
-  var shEl = document.getElementById('home-shield');
-  if (shEl) shEl.textContent = shMin > 0 ? ('🛡️ Kalkan: ' + shMin + 'dk') : '🛡️ Kalkan Yok';
+  var shMin = getShieldRemainingMinutes({ shieldUntil: currentShieldUntil });
+  renderShieldHUD(shMin);
   updateHomeHUD();
 }
 
@@ -3004,11 +3169,13 @@ function initGameWithUser(user) {
       var d = doc.data() || {};
       currentNC = getUserNC(d);
       currentTrophies = getUserTrophies(d);
+      currentShieldUntil = d.shieldUntil || null;
       currentVillage = normalizeVillage(d.village);
       applyUserSnapshot(d);
     } else {
       currentNC = 500;
       currentTrophies = 100;
+      currentShieldUntil = null;
       currentVillage = createDefaultVillage();
       saveVillageNow();
     }
