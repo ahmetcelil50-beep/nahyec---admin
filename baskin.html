@@ -4934,7 +4934,18 @@ window.addEventListener('beforeunload', function() {
   }
 });
 /* ===== DÜZELTME PAKETİ ===== */
-
+/* TEŞHİS: gerçek hata kodunu göster */
+(function () {
+  var orig = db.runTransaction.bind(db);
+  db.runTransaction = function (fn) {
+    return orig(fn).catch(function (err) {
+      setTimeout(function () {
+        showToast('Hata kodu: ' + (err && (err.code || err.message) || 'bilinmiyor'), 'error');
+      }, 400);
+      throw err;
+    });
+  };
+})();
 /* 1) Hızlı çimen kontrolü (Baskın Yap beklemesi) */
 var grassMask = null;
 function initGrassMaskChecker() {
