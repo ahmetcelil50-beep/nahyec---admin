@@ -959,6 +959,191 @@
                 });
             }
         }
+    // ===== KULLANICI YAMASI v2 =====
+function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+}
+
+// Kırmızı uyarı ("Nasıl Yapılır?" kutusunun altında)
+(function() {
+    var kutu = document.querySelector('#task-detail-page .instruction-box');
+    if (kutu && !document.getElementById('nc-uyari')) {
+        var u = document.createElement('div');
+        u.id = 'nc-uyari';
+        u.style.cssText = 'background:rgba(255,59,48,0.1); border:2px solid #FF3B30; color:#FF3B30; padding:14px 16px; border-radius:14px; font-weight:800; font-size:14px; line-height:1.5; margin-bottom:20px;';
+        u.innerText = '⚠️ DİKKAT: Görev yanlış veya eksik yapılırsa kazandığınız NC hesabınızdan geri alınır!';
+        kutu.parentNode.insertBefore(u, kutu.nextSibling);
+    }
+})();
+
+var _eskiDetayAc = detayAc;
+detayAc = function(taskTitle, amount, giveawayId, url, instruction) {
+    _eskiDetayAc(taskTitle, amount, giveawayId, url, instruction);
+    document.getElementById('nc-uyari').style.display = giveawayId ? 'none' : 'block';
+};
+
+// Görev listesi (başlıkta ' olsa bile buton bozulmaz)
+var _gorevler = [], _cekilisler = [], _urunler = [];
+function gorevAcIdx(i) { var t = _gorevler[i]; detayAc(t.title, t.reward, null, t.url, t.instruction || 'Talimat yok.'); }
+function cekilisAcIdx(i) { var c = _cekilisler[i]; detayAc(c.taskTitle, c.cost, c.id, c.taskUrl, 'Çekilişe katılmak için linke git ve görevi yap.'); }
+function urunAlIdx(i) { satinAl(_urunler[i].title, _urunler[i].price); }
+
+gorevleriYukleUser = function() {
+    var list = document.getElementById('user-task-list');
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+    db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(ps) {
+        var yapilan = [];
+        ps.forEach(function(d) { var p = d.data(); if (!p.giveawayId) yapilan.push(p.taskTitle); });
+        return db.collection("tasks").get().then(function(qs) {
+            _gorevler = [];
+            qs.forEach(function(d) { var t = d.data(); if (!yapilan.includes(t.title)) _gorevler.push(t); });
+            _gorevler.sort(function() { return 0.5 - Math.random(); });
+            list.innerHTML = _gorevler.length ? '' : '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Şu an yapılacak yeni bir görev yok. Harikasın!</p>';
+            _gorevler.forEach(function(t, i) {
+                list.innerHTML += `<div class="card"><div class="task-title">${esc(t.title)}</div><div class="task-reward">🪙 +${esc(t.reward)} NC</div><button class="task-btn" onclick="gorevAcIdx(${i})">Göreve Git →</button></div>`;
+            });
+        });
+    });
+};
+
+cekilisleriYukleUser = function() {
+    var list = document.getElementById('user-giveaway-list');
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+    db.collection("proofs").where("userEmail", "==", currentUser.email).get().then(function(ps) {
+        var katilinan = [];
+        ps.forEach(function(d) { var p = d.data(); if (p.giveawayId) katilinan.push(p.giveawayId); });
+        return db.collection("giveaways").where("status", "==", "active").get().then(function(qs) {
+            _cekilisler = [];
+            qs.forEach(function(d) { if (!katilinan.includes(d.id)) { var c = d.data(); c.id = d.id; _cekilisler.push(c); } });
+            list.innerHTML = _cekilisler.length ? '' : '<p style="color:var(--text-muted); text-align:center; font-weight:600;">Şu an katılabileceğiniz yeni bir çekiliş yok.</p>';
+            _cekilisler.forEach(function(c, i) {
+                var pc = c.participants ? c.participants.length : 0;
+                list.innerHTML += `
+                <div class="card cekilis-card">
+                    <div class="task-title">🎁 ${esc(c.prize)}</div>
+                    <div class="task-reward purple">Katılım: ${esc(c.cost)} NC</div>
+                    <p style="font-size:13px; color:var(--text-muted); margin-bottom:5px; font-weight:600;">Şart: ${esc(c.taskTitle)}</p>
+                    <p style="font-size:12px; color:#999; margin-bottom:15px; font-weight:600;">Katılımcı: ${pc} Kişi</p>
+                    <button class="task-btn purple-btn" onclick="cekilisAcIdx(${i})">Görevi Yap ve Katıl</button>
+                </div>`;
+            });
+        });
+    });
+};
+
+magazayiYukleUser = function() {
+    var list = document.getElementById('user-store-list');
+    list.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Yükleniyor...</p>';
+    db.collection("store").get().then(function(qs) {
+        _urunler = [];
+        qs.forEach(function(d) { _urunler.push(d.data()); });
+        list.innerHTML = _urunler.length ? '' : '<p style="text-align:center; font-weight:600;">Şu an ürün yok.</p>';
+        _urunler.forEach(function(it, i) {
+            list.innerHTML += `
+            <div class="card magaza-card">
+                <div class="task-title">${esc(it.title)}</div>
+                <div class="task-reward orange">Fiyat: ${esc(it.price)} NC</div>
+                <p style="font-size:13px; color:var(--text-muted); margin-bottom:15px; font-weight:600;">Kalan Stok: ${esc(it.stock)}</p>
+                <button class="task-btn green-btn" onclick="urunAlIdx(${i})">Satın Al</button>
+            </div>`;
+        });
+    });
+};
+
+// KANIT GÖNDERME: görevde NC anında yatar, tekrar gönderilemez, banlı kullanıcı yapamaz
+kanitiGonder = function() {
+    if (!seciliResimBase64) { alert("Lütfen bir resim seçin!"); return; }
+    var btn = document.getElementById('btn-submit-proof');
+    btn.innerText = "Gönderiliyor..."; btn.disabled = true; btn.style.background = "#ccc";
+
+    var cekilis = !!seciliCekilisId;
+    var tutar = parseInt(seciliOdul) || 0;
+    var userRef = db.collection("users").doc(currentUser.uid);
+    var kimlik = cekilis ? ("giveaway_" + seciliCekilisId) : encodeURIComponent(seciliGorev);
+    var proofRef = db.collection("proofs").doc(currentUser.uid + "_" + kimlik);
+
+    db.runTransaction(function(tx) {
+        return tx.get(proofRef).then(function(snap) {
+            return tx.get(userRef).then(function(us) {
+                if (snap.exists) throw new Error("Bunu zaten yaptınız!");
+                if (!us.exists) throw new Error("Hesap bulunamadı, sayfayı yenileyin.");
+                if (us.data().isBanned) throw new Error("Hesabınız banlı.");
+                var veri = {
+                    taskTitle: seciliGorev, userEmail: currentUser.email, uid: currentUser.uid,
+                    imageUrl: seciliResimBase64, status: "pending", createdAt: new Date()
+                };
+                if (cekilis) {
+                    veri.reward = 0; veri.giveawayId = seciliCekilisId; veri.cost = tutar;
+                    tx.set(proofRef, veri);
+                } else {
+                    veri.reward = tutar; veri.paid = true;
+                    tx.set(proofRef, veri);
+                    tx.update(userRef, {
+                        balance: firebase.firestore.FieldValue.increment(tutar),
+                        taskCount: firebase.firestore.FieldValue.increment(1)
+                    });
+                }
+            });
+        });
+    }).then(function() {
+        alert(cekilis ? "Başarıyla gönderildi! Yönetici onayı bekleniyor."
+                      : "🎉 +" + tutar + " NC hesabına yattı! Görev yanlışsa NC geri alınır.");
+        detayKapat(); gorevleriYukleUser(); cekilisleriYukleUser();
+    }).catch(function(error) {
+        alert("Hata: " + error.message);
+        btn.innerText = "Kanıtı Gönder"; btn.disabled = false; btn.style.background = "var(--success)";
+    });
+};
+
+// SATIN ALMA: bakiye kontrolü, kesinti ve sipariş tek işlemde
+satinAl = function(productName, price) {
+    price = parseInt(price) || 0;
+    if (!confirm(productName + " ürününü " + price + " NC karşılığında satın almak istiyor musunuz?")) return;
+    var userRef = db.collection("users").doc(currentUser.uid);
+    db.runTransaction(function(tx) {
+        return tx.get(userRef).then(function(us) {
+            if (!us.exists) throw new Error("Hesap bulunamadı.");
+            var u = us.data();
+            if (u.isBanned) throw new Error("Hesabınız banlı.");
+            if ((u.balance || 0) < price) throw new Error("Yetersiz bakiye! " + price + " NC gerekiyor, sizde " + (u.balance || 0) + " NC var.");
+            tx.update(userRef, { balance: firebase.firestore.FieldValue.increment(-price) });
+            tx.set(db.collection("orders").doc(), { productName: productName, price: price, userEmail: currentUser.email, status: "pending", createdAt: new Date() });
+        });
+    }).then(function() {
+        alert("Siparişiniz alındı! Yönetici onayından sonra kodunuz envanterinize düşecek.");
+        sonSatinAlimlariYukle();
+    }).catch(function(e) { alert(e.message); });
+};
+
+// SOHBET: başkasının yazdığı kod çalıştırılamasın (XSS düzeltmesi)
+sohbetiDinle = function() {
+    var container = document.getElementById('chat-messages-container');
+    container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Mesajlar yükleniyor...</p>';
+    chatUnsubscribe = db.collection("chats").orderBy("timestamp", "asc").limitToLast(50).onSnapshot(function(qs) {
+        container.innerHTML = '';
+        if (qs.empty) {
+            container.innerHTML = '<p style="text-align:center; color:var(--text-muted); font-weight:600;">Henüz mesaj yok. İlk mesajı sen yaz!</p>';
+            return;
+        }
+        qs.forEach(function(doc) {
+            var m = doc.data();
+            var benim = (m.senderEmail === currentUser.email);
+            var div = document.createElement('div');
+            div.className = 'chat-msg ' + (benim ? 'mine' : 'other');
+            if (!benim) {
+                var s = document.createElement('div');
+                s.className = 'chat-sender';
+                s.textContent = (m.senderEmail || '').split('@')[0];
+                div.appendChild(s);
+            }
+            div.appendChild(document.createTextNode(m.message || ''));
+            container.appendChild(div);
+        });
+        container.scrollTop = container.scrollHeight;
+    });
+};
     </script>
 </body>
 </html>
