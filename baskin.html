@@ -5956,6 +5956,133 @@ function finishBattle() {
   document.getElementById('result-overlay').classList.add('active');
 }
 /* ===== ZEMİN + DUVAR + KUPA DÜZELTMESİ SONU ===== */
+/* ===== YILDIZ + KUPA + GÖRSEL DÜZELTMESİ ===== */
+LOSS_TROPHIES = 30;
+
+/* 1) Yıldız kuralları: %50 / NC Kasası / %100 */
+function computeStars(d, t) {
+  if (!battle || t <= 0) return 0;
+  var vault = battle.buildings.some(function (b) { return b.type === 'ncvault' && b.destroyed; });
+  return (d / t >= 0.5 ? 1 : 0) + (vault ? 1 : 0) + (d >= t ? 1 : 0);
+}
+
+/* 2) Savaş ekranında yıkım yüzdesi + yıldız şartları */
+(function () {
+  var tc = document.querySelector('.timer-center');
+  if (!tc || document.getElementById('star-info')) return;
+  var d = document.createElement('div');
+  d.id = 'star-info';
+  d.style.cssText = 'font-size:10px;font-weight:900;margin-top:3px;text-shadow:0 1px 3px #000;white-space:nowrap';
+  d.innerHTML = '<span id="si-pct">💥 %0</span> · <span id="si-a">%50</span> · <span id="si-v">🏦</span> · <span id="si-f">%100</span>';
+  tc.appendChild(d);
+})();
+
+var _ubhS = updateBattleHUD;
+updateBattleHUD = function (force) {
+  _ubhS(force);
+  if (!battle) return;
+  var tb = getTargetBuildingsList(battle.buildings);
+  var d = tb.filter(function (b) { return b.destroyed; }).length, t = tb.length;
+  var f = {
+    a: t > 0 && d / t >= 0.5,
+    v: battle.buildings.some(function (b) { return b.type === 'ncvault' && b.destroyed; }),
+    f: t > 0 && d >= t
+  };
+  var pe = document.getElementById('si-pct');
+  if (pe) pe.textContent = '💥 %' + (t ? Math.floor(d / t * 100) : 0);
+  ['a', 'v', 'f'].forEach(function (k) {
+    var e = document.getElementById('si-' + k);
+    if (e) e.style.color = f[k] ? '#ffcc00' : 'rgba(255,255,255,.55)';
+  });
+  var old = battle.sf || {};
+  var names = { a: '%50 yıkım', v: 'NC Kasası yıkıldı', f: '%100 yıkım' };
+  ['a', 'v', 'f'].forEach(function (k) {
+    if (f[k] && !old[k]) showToast('⭐ Yıldız kazandın: ' + names[k], 'success');
+  });
+  battle.sf = f;
+};
+
+/* 3) Zemin plakası: koyu çimen */
+(function () {
+  var blades = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">' +
+    '<path d="M2 15l-1-6M4 15l1-7M9 15l-1-5M12 15l2-6M7 7l-1-5M14 6l1-4" stroke="#95d94a" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+    '<path d="M1 6l-1-3M10 4l1-3M6 15l1-3" stroke="#1c4a0a" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+  var s = document.createElement('style');
+  s.textContent =
+    '.building::before,.building.wall-passable::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:3px;pointer-events:none;' +
+    'background:url("data:image/svg+xml,' + encodeURIComponent(blades) + '") 0 0/16px 16px,linear-gradient(180deg,#3d7a17,#2a560e);' +
+    'border:1px solid #1a3a09;box-shadow:inset 0 0 7px rgba(8,30,4,.6),0 2px 3px rgba(0,0,0,.35)}';
+  document.head.appendChild(s);
+})();
+
+/* 4) Şahi topları etrafa dönüp baksın */
+var cannonAng = {}, _cLast = performance.now();
+(function cannonIdle(now) {
+  var dt = Math.min(0.05, (now - _cLast) / 1000);
+  _cLast = now;
+  var inBattle = battle && !battle.ended;
+  document.querySelectorAll('.shahi-rotator').forEach(function (el) {
+    var bEl = el.closest('.building');
+    if (!bEl) return;
+    var mapId = bEl.parentNode && bEl.parentNode.id;
+    if (mapId === 'battle-map' && inBattle) return;
+    var key = mapId + bEl.style.left + bEl.style.top;
+    var s = cannonAng[key] || (cannonAng[key] = { a: 0, to: 0, t: 0 });
+    s.t -= dt;
+    if (s.t <= 0) { s.to = Math.random() * 360 - 180; s.t = 2 + Math.random() * 2.5; }
+    s.a += (((s.to - s.a + 540) % 360) - 180) * Math.min(1, dt * 2.5);
+    el.style.transform = 'rotate(' + s.a.toFixed(1) + 'deg)';
+  });
+  if (inBattle) battle.buildings.forEach(function (b) {
+    if (b.type !== 'shahi' || b.destroyed || b.lockedTroop || !b.rotatorEl) return;
+    b.idleT = (b.idleT || 0) - dt;
+    if (b.idleT <= 0) { b.idleTo = Math.random() * 360 - 180; b.idleT = 2 + Math.random() * 2.5; }
+    b.aimAngle = (b.aimAngle || 0) + (((b.idleTo - (b.aimAngle || 0) + 540) % 360) - 180) * Math.min(1, dt * 2.5);
+    b.rotatorEl.style.transform = 'rotate(' + b.aimAngle.toFixed(1) + 'deg)';
+  });
+  requestAnimationFrame(cannonIdle);
+})(performance.now());
+
+/* 5) Yeniçeri: börk, kaşıklık, sorguç, bıyık, dolama, kuşak, kılıç */
+function getJanissarySVG(f) {
+  return '<div class="t-anim"><svg viewBox="0 0 50 50">' +
+  '<ellipse cx="25" cy="44" rx="13" ry="4.3" fill="rgba(0,0,0,.45)"/>' +
+  '<g class="t-flip"' + (f < 0 ? ' transform="translate(50,0) scale(-1,1)"' : '') + '>' +
+    '<path d="M16.5,38 L23,38 L23.6,42.6 Q20,44.4 15.6,42.8 Z" fill="#d49a12" stroke="#4a3004" stroke-width="1"/>' +
+    '<path d="M27,38 L33.5,38 L34.4,42.8 Q30,44.4 26.4,42.6 Z" fill="#d49a12" stroke="#4a3004" stroke-width="1"/>' +
+    '<path d="M15.5,30 L34.5,30 L35.5,39 L25.8,39 L25,34 L24.2,39 L14.5,39 Z" fill="#b91c1c" stroke="#5f0d0d" stroke-width="1.2"/>' +
+    '<path d="M17,26 Q12.5,30 14.2,34.2" fill="none" stroke="#1e40af" stroke-width="4.4" stroke-linecap="round"/>' +
+    '<circle cx="14.4" cy="34.8" r="2.1" fill="#f1c9a0" stroke="#7c2d12" stroke-width=".8"/>' +
+    '<path d="M15.8,24 L34.2,24 L36,37 L14,37 Z" fill="#1e40af" stroke="#0f1f5c" stroke-width="1.4"/>' +
+    '<path d="M23,24 L27,24 L27.6,37 L22.4,37 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width=".7"/>' +
+    '<circle cx="25" cy="27.5" r=".9" fill="#fde047"/><circle cx="25" cy="30.5" r=".9" fill="#fde047"/>' +
+    '<rect x="14.6" y="32.2" width="21" height="3.6" fill="#f59e0b" stroke="#78350f" stroke-width=".9"/>' +
+    '<path d="M14.6,34 L35.6,34" stroke="#b91c1c" stroke-width="1"/>' +
+    '<rect x="29" y="31" width="3.2" height="2" rx=".6" fill="#475569" stroke="#0f172a" stroke-width=".6"/>' +
+    '<rect x="22.6" y="22" width="4.8" height="3" fill="#e8b88a"/>' +
+    '<circle cx="25" cy="18.4" r="6.6" fill="#f1c9a0" stroke="#7c2d12" stroke-width="1.2"/>' +
+    '<path d="M18.4,11 Q11.5,14 12.8,25.5 Q17,23.6 19.2,16 Z" fill="#f4efe0" stroke="#9a917a" stroke-width="1"/>' +
+    '<path d="M18,14.6 Q16.6,4.6 22.6,2.4 Q29.6,1.8 32,7.2 L32.2,14.6 Q25,12.6 18,14.6 Z" fill="#fbf7ec" stroke="#9a917a" stroke-width="1.1"/>' +
+    '<path d="M17.9,14.6 Q25,12.2 32.2,14.6 L32,16.6 Q25,14.4 18,16.6 Z" fill="#d97706" stroke="#78350f" stroke-width=".8"/>' +
+    '<rect x="28.6" y="9.8" width="3.6" height="5.6" rx="1.2" fill="#fbbf24" stroke="#78350f" stroke-width=".8"/>' +
+    '<ellipse cx="30.4" cy="9" rx="1.2" ry="1.7" fill="#d6a05a" stroke="#5a3b05" stroke-width=".6"/>' +
+    '<path d="M30.4,10.6 L30.4,13" stroke="#5a3b05" stroke-width=".8"/>' +
+    '<path d="M30,7.5 Q34,2 38.5,3.6 Q35,6 32,9.4 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width=".7"/>' +
+    '<path d="M31.5,7.5 Q35,4.6 37.6,4.4" fill="none" stroke="#dc2626" stroke-width="1"/>' +
+    '<circle cx="28" cy="18.6" r="1" fill="#1a1109"/><circle cx="23.2" cy="18.6" r="1" fill="#1a1109"/>' +
+    '<path d="M26.4,16.6 L29.6,17.2 M21.6,17.2 L24.4,16.6" stroke="#3b1d0a" stroke-width="1" stroke-linecap="round"/>' +
+    '<path d="M21.2,21.4 Q25,19.4 28.8,21.4 Q31,22.2 32.2,21 Q30.6,24.2 27,22.6 Q25,22 23,22.6 Q19.4,24.2 18.6,21 Q19.8,22.2 21.2,21.4 Z" fill="#2a1507"/>' +
+    '<g class="t-aim-group"><g class="t-arm">' +
+      '<path d="M31,26.5 L36.6,26.8" stroke="#1e40af" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<circle cx="37.4" cy="26.8" r="2.3" fill="#f1c9a0" stroke="#7c2d12" stroke-width=".8"/>' +
+      '<rect x="36" y="25.6" width="5.4" height="2.4" rx="1" fill="#6b3f12" stroke="#1c0f05" stroke-width=".7"/>' +
+      '<rect x="40.6" y="22.8" width="1.9" height="8" rx=".9" fill="#fbbf24" stroke="#78350f" stroke-width=".7"/>' +
+      '<path d="M42.4,25.2 C47,23 52.5,23.4 56,28.6 C51.6,27.2 46.8,27.4 42.4,28 Z" fill="#e5e7eb" stroke="#1e293b" stroke-width="1"/>' +
+      '<path d="M43.4,26 C47.4,24.6 51.6,25 54.4,27.4" fill="none" stroke="#fff" stroke-width=".9"/>' +
+    '</g></g>' +
+  '</g></svg></div>';
+}
+/* ===== YILDIZ + KUPA + GÖRSEL DÜZELTMESİ SONU ===== */
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
