@@ -5812,6 +5812,150 @@ function battleLoop(now) {
   rafId = requestAnimationFrame(battleLoop);
 }
 /* ===== YENİÇERİ + DUVAR DÜZELTMESİ SONU ===== */
+/* ===== ZEMİN + DUVAR + KUPA DÜZELTMESİ ===== */
+
+/* 1) Zemin plakası */
+(function () {
+  var s = document.createElement('style');
+  s.textContent =
+    '.building::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:4px;pointer-events:none;' +
+      'background:linear-gradient(180deg,rgba(125,88,42,.6),rgba(74,48,20,.7));border:1px solid rgba(45,28,10,.75);' +
+      'box-shadow:inset 0 1px 0 rgba(255,235,190,.28),0 2px 3px rgba(0,0,0,.35)}' +
+    '.building.wall-passable::before{inset:0;border-radius:2px;' +
+      'background:linear-gradient(180deg,rgba(160,160,168,.55),rgba(78,80,92,.7));border-color:rgba(38,40,50,.75)}';
+  document.head.appendChild(s);
+})();
+
+/* 2) Duvarlar kareyi tam doldursun (aradaki boşluk kapanır) */
+var _gbsW = getBuildingSVG;
+getBuildingSVG = function (type, level, nb) {
+  var svg = _gbsW(type, level, nb);
+  return type === 'wall' ? svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" preserveAspectRatio="none"') : svg;
+};
+
+/* 3) Duvar kenarında takılmadan kayarak yürü */
+function troopStep(t, gx, gy, dt) {
+  var dx = gx - t.x, dy = gy - t.y, dist = Math.hypot(dx, dy / ISO_Y_SCALE);
+  if (dist < 0.5) return;
+  if (Math.abs(dx) > 1.5) t.facing = dx >= 0 ? 1 : -1;
+  var step = Math.min(dist, t.speed * dt * 60);
+  var sx = dx / dist * step, sy = dy / dist * step * ISO_Y_SCALE, nav = battle.navGrid;
+  function free(x, y) {
+    var c = worldToGridCell(nav, x, y);
+    return nav.wallAt[c.r * nav.cols + c.c] < 0 && isWorldPointOnGrass(x, y);
+  }
+  var nx = t.x + sx, ny = t.y + sy;
+  if (!free(nx, ny)) {
+    if (free(t.x + sx, t.y)) ny = t.y;
+    else if (free(t.x, t.y + sy)) nx = t.x;
+    else { t.pathTimer = 0; return; }
+  }
+  t.x = nx; t.y = ny;
+  t.el.style.transform = 'translate3d(' + (nx - 24).toFixed(1) + 'px, ' + (ny - 24).toFixed(1) + 'px, 0)';
+  t.el.style.zIndex = Math.round(25 + ny / 30);
+}
+
+/* 4) Yeni kupa sistemi */
+var LOSS_TROPHIES = 10;
+function finishBattle() {
+  if (!battle || battle.ended) return;
+  battle.ended = true;
+  stopHoldDeploy();
+  if (rafId) cancelAnimationFrame(rafId);
+  battle.projectiles.forEach(function (p) { if (p.el && p.el.parentNode) p.el.parentNode.removeChild(p.el); });
+  battle.projectiles = [];
+
+  var tb = getTargetBuildingsList(battle.buildings);
+  var destroyed = tb.filter(function (b) { return b.destroyed; }).length, totalT = tb.length;
+  var stars = Math.max(battle.stars, computeStars(destroyed, totalT, battle.elapsed));
+  battle.stars = stars;
+
+  var alive = battle.troops.filter(function (t) { return t.hp > 0; }).length;
+  var survived = (battle.remainingArmy.janissary || 0) + alive;
+  var dead = Math.max(0, battle.deadTroopsCount || 0);
+  var defGainNC = dead * NC_PER_DEAD_TROOP, earnedNC = battle.earnedNC;
+  var trophyDelta = stars > 0 ? stars * 10 : -Math.min(LOSS_TROPHIES, currentTrophies);
+
+  currentNC += earnedNC;
+  currentTrophies = Math.max(0, currentTrophies + trophyDelta);
+  if (!currentVillage.army) currentVillage.army = {};
+  currentVillage.army.janissary = Math.max(0, survived);
+  savedVillageLockUntil = Date.now() + 2500;
+
+  var pct = totalT > 0 ? Math.round(destroyed / totalT * 100) : 0;
+  var summary = destroyed + '/' + totalT + ' (%' + pct + ')';
+  var e = battle.enemy, FV = firebase.firestore.FieldValue;
+
+  if (currentUser && currentUser.uid !== 'guest_demo') {
+    var army = {};
+    for (var k in TROOP_STATS) if (currentVillage.army[k] > 0) army[k] = currentVillage.army[k];
+    db.collection('users').doc(currentUser.uid).set({
+      balance: currentNC, nc: currentNC, trophies: currentTrophies,
+      village: {
+        buildings: currentVillage.buildings.map(function (b) { return { type: b.type, level: b.level || 1, x: Math.round(b.x), y: Math.round(b.y) }; }),
+        army: army,
+        removedTrees: Array.isArray(currentVillage.removedTrees) ? currentVillage.removedTrees : [],
+        stash: editorStash.filter(function (s) { return s && isStorableType(s.type); }).map(function (s) { return { type: s.type, level: s.level || 1 }; })
+      },
+      updatedAt: FV.serverTimestamp()
+    }, { merge: true }).catch(function (err) { console.error('Saldıran verisi kaydedilemedi:', err); });
+
+    db.collection('users').doc(currentUser.uid).collection('logs').add({
+      enemyUid: e.uid || null, enemyName: e.name, stars: stars, lootNC: earnedNC, trophyDelta: trophyDelta,
+      destructionPct: pct, destroyedText: summary, deadTroopsCount: dead, defenderEarnedNC: defGainNC,
+      createdAt: FV.serverTimestamp()
+    }).catch(function () {});
+
+    if (!e.isBot && e.uid) {
+      var ref = db.collection('users').doc(e.uid);
+      ref.get({ source: 'server' }).then(function (doc) {
+        var tr = getUserTrophies(doc.data() || {});
+        var defDelta = stars > 0 ? -Math.min(stars * 10, tr) : -trophyDelta;
+        var ncDelta = -earnedNC + defGainNC;
+        return ref.set({
+          balance: FV.increment(ncDelta), nc: FV.increment(ncDelta),
+          trophies: FV.increment(defDelta),
+          shieldUntil: Date.now() + SHIELD_DURATION_MS,
+          activeRaidBy: null, activeRaidUntil: null,
+          updatedAt: FV.serverTimestamp()
+        }, { merge: true }).then(function () { return defDelta; });
+      }).then(function (defDelta) {
+        for (var c = 0; c < top100Cache.length; c++) {
+          if (top100Cache[c].uid === e.uid) {
+            top100Cache[c].shieldMin = Math.ceil(SHIELD_DURATION_MS / 60000);
+            top100Cache[c].raidLocked = false;
+          }
+        }
+        return ref.collection('incomingAttacks').add({
+          attackerUid: currentUser.uid,
+          attackerName: currentUser.displayName || currentUser.email || 'Akıncı',
+          stars: stars, lootNC: earnedNC, deadTroopsCount: dead, defenderEarnedNC: defGainNC,
+          defenderTrophyDelta: defDelta, destructionPct: pct, destroyedText: summary,
+          shieldGranted: true, createdAt: FV.serverTimestamp()
+        });
+      }).catch(function (err) {
+        console.error('Savunmacı güncelleme hatası:', err);
+        showToast('Rakip güncellenemedi: ' + ((err && (err.code || err.message)) || 'bilinmiyor'), 'error');
+      });
+    }
+  }
+
+  var box = document.getElementById('result-box');
+  box.className = 'result-box ' + (stars > 0 ? 'win' : 'lose');
+  document.getElementById('result-icon').textContent = stars > 0 ? '🏆' : '💥';
+  document.getElementById('result-title').textContent = stars > 0 ? 'ZAFER!' : 'BASKIN BİTTİ';
+  document.getElementById('result-reward').textContent = '+' + earnedNC + ' NC';
+  document.getElementById('stat-destroyed').textContent = summary;
+  document.getElementById('stat-troops').textContent = survived + (dead > 0 ? ' (-' + dead + ')' : '');
+  document.getElementById('stat-trophies').textContent = (trophyDelta >= 0 ? '+' : '') + trophyDelta;
+  for (var s = 1; s <= 3; s++) {
+    var rs = document.getElementById('rs-' + s);
+    rs.classList.remove('earned');
+    if (s <= stars) (function (el, i) { setTimeout(function () { el.classList.add('earned'); }, i * 200); })(rs, s);
+  }
+  document.getElementById('result-overlay').classList.add('active');
+}
+/* ===== ZEMİN + DUVAR + KUPA DÜZELTMESİ SONU ===== */
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
