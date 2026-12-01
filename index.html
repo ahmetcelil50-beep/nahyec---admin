@@ -13,7 +13,7 @@
             --bg-card: #1E293B;
             --text-main: #F8FAFC;
             --text-muted: #94A3B8;
-            --primary: #F59E0B; /* Şık bir sarı/turuncu */
+            --primary: #F59E0B;
             --primary-hover: #D97706;
             --success: #10B981;
             --danger: #EF4444;
@@ -196,7 +196,6 @@
                     <div class="content-box">
                         <h2>Sistemdeki Görevler</h2>
                         
-                        <!-- YENİ: TOPLU SİLME ÇUBUĞU -->
                         <div class="bulk-action-bar">
                             <label class="bulk-select-all">
                                 <input type="checkbox" id="select-all-tasks" onclick="tumGorevleriSec(this)"> 
@@ -210,10 +209,13 @@
                     </div>
                 </div>
 
-                <!-- KULLANICILAR -->
+                <!-- KULLANICILAR (ARAMA ÇUBUĞU EKLENDİ) -->
                 <div id="users" class="page-section">
                     <div class="content-box">
                         <h2>Kayıtlı Kullanıcılar</h2>
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <input type="text" id="user-search" placeholder="🔍 E-posta ile kullanıcı ara..." oninput="kullaniciAra()" style="width: 100%; padding: 14px; background-color: #0F172A; border: 1px solid var(--border); border-radius: 12px; color: white; font-size: 15px;">
+                        </div>
                         <div id="user-list"></div>
                     </div>
                 </div>
@@ -333,118 +335,147 @@
             </div>
         </div>
     </div>
+
     <!-- FIREBASE KÜTÜPHANELERİ -->
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
-<script>
-    var firebaseConfig = {
-        apiKey: "AIzaSyDPv-tO0JDpsoWctNXKPkEyYejJogS8xqs",
-        authDomain: "nahyec.firebaseapp.com",
-        projectId: "nahyec",
-        storageBucket: "nahyec.firebasestorage.app",
-        messagingSenderId: "48961284640",
-        appId: "1:48961284640:web:33950aab75e5a22d81ea45",
-        measurementId: "G-QFKWN2CFWS"
-    };
-    
-    if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
-    var auth = firebase.auth();
-    var db = firebase.firestore();
-
-    // --- GÜVENLİK: SADECE BU MAİL ADMİN OLABİLİR ---
-    var ADMIN_EMAIL = "ahmetcelil50@gmail.com"; // BURAYA KENDİ MAİLİNİ YAZ
-
-    function loginFonksiyonu() {
-        var email = document.getElementById('admin-email').value;
-        var password = document.getElementById('admin-password').value;
-        var errorBox = document.getElementById('error-box');
-        errorBox.style.display = 'none';
-
-        auth.signInWithEmailAndPassword(email, password)
-            .catch(function(error) {
-                errorBox.style.display = 'block';
-                errorBox.innerText = (error.code === 'auth/invalid-credential') ? "HATA: E-posta veya şifre hatalı!" : "HATA: " + error.message;
-            });
-    }
-
-    function cikisFonksiyonu() { auth.signOut(); }
-
-    auth.onAuthStateChanged(function(user) {
-        if (user && user.email === ADMIN_EMAIL) {
-            document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('admin-panel').style.display = 'flex';
-            document.getElementById('user-email').innerText = user.email;
-            
-            istatistikleriYukle(); gorevleriYukle(); kullanicilariYukle(); 
-            magazayiYukle(); siparisleriYukle(); cekilisleriYukle(); 
-            destekTalepleriniYukle(); liderlikTablosunuYukle();
-            odulAyarlariniYukle(); 
-            otomatikAyKontrolu(); 
-        } else if (user) {
-            alert("GÜVENLİK İHLALİ! Bu panele sadece yetkili kişi giriş yapabilir.");
-            auth.signOut();
-            document.getElementById('login-screen').style.display = 'flex';
-            document.getElementById('admin-panel').style.display = 'none';
-        } else {
-            document.getElementById('login-screen').style.display = 'flex';
-            document.getElementById('admin-panel').style.display = 'none';
-        }
-    });
-
-    function sekmeDegistir(targetId, btn) {
-        var menuItems = document.querySelectorAll('.menu-item');
-        for(var i=0; i<menuItems.length; i++){ menuItems[i].classList.remove('active'); }
-        btn.classList.add('active');
-        document.getElementById('current-page-title').innerText = btn.innerText.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim();
-        var sections = document.querySelectorAll('.page-section');
-        for(var j=0; j<sections.length; j++){ sections[j].classList.remove('active'); }
-        document.getElementById(targetId).classList.add('active');
-
-        if (targetId === 'overview') istatistikleriYukle();
-        else if (targetId === 'tasks') gorevleriYukle();
-        else if (targetId === 'users') kullanicilariYukle();
-        else if (targetId === 'store') magazayiYukle();
-        else if (targetId === 'orders') siparisleriYukle();
-        else if (targetId === 'proofs') kanitlariYukle();
-        else if (targetId === 'giveaways') cekilisleriYukle();
-        else if (targetId === 'tickets') destekTalepleriniYukle();
-        else if (targetId === 'leaderboard') { liderlikTablosunuYukle(); odulAyarlariniYukle(); }
-    }
-
-    // --- İSTATİSTİKLERİ YÜKLE ---
-    function istatistikleriYukle() {
-        db.collection("users").get().then(function(snapshot) {
-            document.getElementById('stat-total-users').innerText = snapshot.size;
-            var totalNC = 0;
-            snapshot.forEach(function(doc) { if(doc.data().balance) totalNC += doc.data().balance; });
-            document.getElementById('stat-distributed-nc').innerText = totalNC + " NC";
-        });
+    <script>
+        var firebaseConfig = {
+            apiKey: "AIzaSyDPv-tO0JDpsoWctNXKPkEyYejJogS8xqs",
+            authDomain: "nahyec.firebaseapp.com",
+            projectId: "nahyec",
+            storageBucket: "nahyec.firebasestorage.app",
+            messagingSenderId: "48961284640",
+            appId: "1:48961284640:web:33950aab75e5a22d81ea45",
+            measurementId: "G-QFKWN2CFWS"
+        };
         
-        db.collection("proofs").where("status", "==", "pending").get().then(function(snapshot) {
-            document.getElementById('stat-pending-proofs').innerText = snapshot.size;
+        if (!firebase.apps.length) { firebase.initializeApp(firebaseConfig); }
+        var auth = firebase.auth();
+        var db = firebase.firestore();
+
+        // --- GÜVENLİK: SADECE BU MAİL ADMİN OLABİLİR ---
+        var ADMIN_EMAIL = "ahmetcelil50@gmail.com"; // BURAYA KENDİ MAİLİNİ YAZ
+
+        function loginFonksiyonu() {
+            var email = document.getElementById('admin-email').value;
+            var password = document.getElementById('admin-password').value;
+            var errorBox = document.getElementById('error-box');
+            errorBox.style.display = 'none';
+
+            auth.signInWithEmailAndPassword(email, password)
+                .catch(function(error) {
+                    errorBox.style.display = 'block';
+                    errorBox.innerText = (error.code === 'auth/invalid-credential') ? "HATA: E-posta veya şifre hatalı!" : "HATA: " + error.message;
+                });
+        }
+
+        function cikisFonksiyonu() { auth.signOut(); }
+
+        auth.onAuthStateChanged(function(user) {
+            if (user && user.email === ADMIN_EMAIL) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('admin-panel').style.display = 'flex';
+                document.getElementById('user-email').innerText = user.email;
+                
+                istatistikleriYukle(); gorevleriYukle(); kullanicilariYukle(); 
+                magazayiYukle(); siparisleriYukle(); cekilisleriYukle(); 
+                destekTalepleriniYukle(); liderlikTablosunuYukle();
+                odulAyarlariniYukle(); 
+                otomatikAyKontrolu(); 
+            } else if (user) {
+                alert("GÜVENLİK İHLALİ! Bu panele sadece yetkili kişi giriş yapabilir.");
+                auth.signOut();
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('admin-panel').style.display = 'none';
+            } else {
+                document.getElementById('login-screen').style.display = 'flex';
+                document.getElementById('admin-panel').style.display = 'none';
+            }
         });
 
-        db.collection("tasks").get().then(function(snapshot) {
-            document.getElementById('stat-total-tasks').innerText = snapshot.size;
-            var totalTaskNC = 0;
-            snapshot.forEach(function(doc) {
-                var reward = doc.data().reward;
-                if(reward) totalTaskNC += parseInt(reward);
+        function sekmeDegistir(targetId, btn) {
+            var menuItems = document.querySelectorAll('.menu-item');
+            for(var i=0; i<menuItems.length; i++){ menuItems[i].classList.remove('active'); }
+            btn.classList.add('active');
+            document.getElementById('current-page-title').innerText = btn.innerText.replace(/[^a-zA-ZğüşıöçĞÜŞİÖÇ\s]/g, '').trim();
+            var sections = document.querySelectorAll('.page-section');
+            for(var j=0; j<sections.length; j++){ sections[j].classList.remove('active'); }
+            document.getElementById(targetId).classList.add('active');
+
+            if (targetId === 'overview') istatistikleriYukle();
+            else if (targetId === 'tasks') gorevleriYukle();
+            else if (targetId === 'users') kullanicilariYukle();
+            else if (targetId === 'store') magazayiYukle();
+            else if (targetId === 'orders') siparisleriYukle();
+            else if (targetId === 'proofs') kanitlariYukle();
+            else if (targetId === 'giveaways') cekilisleriYukle();
+            else if (targetId === 'tickets') destekTalepleriniYukle();
+            else if (targetId === 'leaderboard') { liderlikTablosunuYukle(); odulAyarlariniYukle(); }
+        }
+
+        // --- İSTATİSTİKLERİ YÜKLE ---
+        function istatistikleriYukle() {
+            db.collection("users").get().then(function(snapshot) {
+                document.getElementById('stat-total-users').innerText = snapshot.size;
+                var totalNC = 0;
+                snapshot.forEach(function(doc) { if(doc.data().balance) totalNC += doc.data().balance; });
+                document.getElementById('stat-distributed-nc').innerText = totalNC + " NC";
             });
-            document.getElementById('stat-total-task-nc').innerText = totalTaskNC + " NC";
-        });
-    }
+            
+            db.collection("proofs").where("status", "==", "pending").get().then(function(snapshot) {
+                document.getElementById('stat-pending-proofs').innerText = snapshot.size;
+            });
 
-    // --- KULLANICILAR ---
-    function kullanicilariYukle() {
-        var list = document.getElementById('user-list');
-        list.innerHTML = 'Yükleniyor...';
-        db.collection("users").get().then(function(querySnapshot) {
-            list.innerHTML = querySnapshot.empty ? 'Kayıtlı kullanıcı yok.' : '';
-            querySnapshot.forEach(function(doc) {
-                var user = doc.data();
+            db.collection("tasks").get().then(function(snapshot) {
+                document.getElementById('stat-total-tasks').innerText = snapshot.size;
+                var totalTaskNC = 0;
+                snapshot.forEach(function(doc) {
+                    var reward = doc.data().reward;
+                    if(reward) totalTaskNC += parseInt(reward);
+                });
+                document.getElementById('stat-total-task-nc').innerText = totalTaskNC + " NC";
+            });
+        }
+
+        // --- KULLANICILAR VE ARAMA MANTIĞI ---
+        var tumKullanicilar = []; // Kullanıcıları geçici olarak tutacağımız dizi
+
+        function kullanicilariYukle() {
+            var list = document.getElementById('user-list');
+            list.innerHTML = 'Yükleniyor...';
+            
+            db.collection("users").get().then(function(querySnapshot) {
+                tumKullanicilar = []; // Listeyi sıfırla
+                
+                querySnapshot.forEach(function(doc) {
+                    var user = doc.data();
+                    user.id = doc.id; // ID'yi objeye ekle
+                    tumKullanicilar.push(user);
+                });
+                
+                kullanicilariEkranaYaz(tumKullanicilar); // Hepsini ekrana yaz
+            });
+        }
+
+        function kullaniciAra() {
+            var aramaTerimi = document.getElementById('user-search').value.toLowerCase();
+            
+            // E-postası arama terimini içeren kullanıcıları filtrele
+            var filtrelenmisKullanicilar = tumKullanicilar.filter(function(user) {
+                return user.email.toLowerCase().includes(aramaTerimi);
+            });
+            
+            kullanicilariEkranaYaz(filtrelenmisKullanicilar);
+        }
+
+        function kullanicilariEkranaYaz(kullaniciDizisi) {
+            var list = document.getElementById('user-list');
+            list.innerHTML = kullaniciDizisi.length === 0 ? '<p style="color:var(--text-muted);">Kullanıcı bulunamadı.</p>' : '';
+            
+            kullaniciDizisi.forEach(function(user) {
                 var banText = user.isBanned ? '<span style="color:var(--danger); font-size:12px;">(BANLI)</span>' : '';
                 list.innerHTML += `
                 <div class="list-item">
@@ -453,282 +484,280 @@
                         <span>Bakiye: ${user.balance} NC</span> | <span style="color:var(--blue);">Görev: ${user.taskCount || 0}</span>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button class="btn-add-nc" onclick="puanEkle('${doc.id}', '${user.email}')">💰 Puan Ekle/Çıkar</button>
-                        <button class="btn-ban" onclick="kullaniciBanla('${doc.id}', ${user.isBanned || false})">${user.isBanned ? 'Ban Kaldır' : '🚫 Banla'}</button>
+                        <button class="btn-add-nc" onclick="puanEkle('${user.id}', '${user.email}')">💰 Puan Ekle/Çıkar</button>
+                        <button class="btn-ban" onclick="kullaniciBanla('${user.id}', ${user.isBanned || false})">${user.isBanned ? 'Ban Kaldır' : '🚫 Banla'}</button>
                     </div>
                 </div>`;
             });
-        });
-    }
-
-    window.puanEkle = function(uid, email) {
-        var miktarStr = prompt(email + " kullanıcısına eklenecek NC miktarını girin.\n(Çıkarmak için eksi koyun: -100)");
-        if (miktarStr !== null && miktarStr.trim() !== "") {
-            var miktar = parseInt(miktarStr);
-            if (!isNaN(miktar)) {
-                db.collection("users").doc(uid).update({ balance: firebase.firestore.FieldValue.increment(miktar) })
-                .then(function() { alert("İşlem Başarılı!"); kullanicilariYukle(); istatistikleriYukle(); });
-            }
         }
-    }
 
-    window.kullaniciBanla = function(uid, mevcutDurum) {
-        var yeniDurum = !mevcutDurum;
-        if (confirm("Kullanıcının durumunu değiştirmek istiyor musunuz?")) {
-            db.collection("users").doc(uid).update({ isBanned: yeniDurum })
-            .then(function() { alert("İşlem Başarılı!"); kullanicilariYukle(); });
-        }
-    }
-
-    // --- DESTEK TALEPLERİ ---
-    function destekTalepleriniYukle() {
-        var list = document.getElementById('ticket-list');
-        list.innerHTML = 'Yükleniyor...';
-        db.collection("tickets").where("status", "==", "open").get().then(function(querySnapshot) {
-            list.innerHTML = querySnapshot.empty ? 'Bekleyen talep yok.' : '';
-            querySnapshot.forEach(function(doc) {
-                var ticket = doc.data();
-                list.innerHTML += `
-                <div class="list-item" style="border-left-color: var(--blue); flex-direction: column; align-items: flex-start;">
-                    <div class="item-info" style="width:100%; margin-bottom: 10px;"><h4 style="color:var(--blue);">${ticket.userEmail}</h4><p style="margin-top:5px; color:var(--text-main);">"${ticket.message}"</p></div>
-                    <button class="btn-approve" style="flex:none; width:auto; padding:8px 15px;" onclick="talebiKapat('${doc.id}')">✅ Kapat</button>
-                </div>`;
-            });
-        });
-    }
-
-    window.talebiKapat = function(ticketId) {
-        if (confirm("Talebi kapatmak istiyor musunuz?")) {
-            db.collection("tickets").doc(ticketId).update({ status: "closed" }).then(function() { destekTalepleriniYukle(); });
-        }
-    }
-
-    // --- LİDERLİK TABLOSU VE ÖDÜL AYARLARI ---
-    function liderlikTablosunuYukle() {
-        var list = document.getElementById('leaderboard-list');
-        list.innerHTML = 'Sıralama yükleniyor...';
-        
-        db.collection("users").orderBy("taskCount", "desc").limit(100).get().then(function(querySnapshot) {
-            list.innerHTML = '';
-            if (querySnapshot.empty) {
-                list.innerHTML = '<p style="color:var(--text-muted);">Henüz sıralama oluşmadı.</p>';
-                return;
-            }
-
-            var sira = 1;
-            querySnapshot.forEach(function(doc) {
-                var user = doc.data();
-                var rankClass = "";
-                var medal = "";
-                
-                if (sira === 1) { rankClass = "rank-1"; medal = "🥇"; }
-                else if (sira === 2) { rankClass = "rank-2"; medal = "🥈"; }
-                else if (sira === 3) { rankClass = "rank-3"; medal = "🥉"; }
-                
-                list.innerHTML += `
-                <div class="list-item leaderboard-item ${rankClass}">
-                    <div class="item-info">
-                        <h4>${medal} ${sira}. ${user.email}</h4>
-                        <span style="color:var(--primary);">Görev Sayısı: ${user.taskCount || 0}</span>
-                    </div>
-                </div>`;
-                sira++;
-            });
-        });
-    }
-
-    function odulAyarlariniYukle() {
-        db.collection("settings").doc("rewards").get().then(function(doc) {
-            if (doc.exists) {
-                var data = doc.data();
-                for (var i = 1; i <= 10; i++) {
-                    var input = document.getElementById('reward-' + i);
-                    if(input) input.value = data['pos' + i] || 0;
+        window.puanEkle = function(uid, email) {
+            var miktarStr = prompt(email + " kullanıcısına eklenecek NC miktarını girin.\n(Çıkarmak için eksi koyun: -100)");
+            if (miktarStr !== null && miktarStr.trim() !== "") {
+                var miktar = parseInt(miktarStr);
+                if (!isNaN(miktar)) {
+                    db.collection("users").doc(uid).update({ balance: firebase.firestore.FieldValue.increment(miktar) })
+                    .then(function() { alert("İşlem Başarılı!"); kullanicilariYukle(); istatistikleriYukle(); });
                 }
             }
-        });
-    }
-
-    window.odulAyarlariniKaydet = function() {
-        var rewards = {};
-        for (var i = 1; i <= 10; i++) {
-            var val = parseInt(document.getElementById('reward-' + i).value) || 0;
-            rewards['pos' + i] = val;
         }
-        
-        db.collection("settings").doc("rewards").set(rewards)
-        .then(function() { alert("Ödül ayarları başarıyla kaydedildi!"); })
-        .catch(function(error) { alert("Hata: " + error.message); });
-    }
 
-    window.skorlariSifirlaVeOdulDagit = function() {
-        if (confirm("DİKKAT! Tüm kullanıcıların görev sayıları sıfırlanacak ve İlk 10'a ödülleri dağıtılacak. Emin misiniz?")) {
-            db.collection("settings").doc("rewards").get().then(function(rewardDoc) {
-                var rewards = rewardDoc.exists ? rewardDoc.data() : {};
+        window.kullaniciBanla = function(uid, mevcutDurum) {
+            var yeniDurum = !mevcutDurum;
+            if (confirm("Kullanıcının durumunu değiştirmek istiyor musunuz?")) {
+                db.collection("users").doc(uid).update({ isBanned: yeniDurum })
+                .then(function() { alert("İşlem Başarılı!"); kullanicilariYukle(); });
+            }
+        }
 
-                return db.collection("users").orderBy("taskCount", "desc").limit(10).get().then(function(querySnapshot) {
-                    var batch = db.batch();
-                    var sira = 1;
-                    
-                    querySnapshot.forEach(function(doc) {
-                        var odulMiktari = rewards['pos' + sira] || 0;
-                        if (odulMiktari > 0) {
-                            batch.update(doc.ref, { balance: firebase.firestore.FieldValue.increment(odulMiktari), taskCount: 0 });
-                        } else {
-                            batch.update(doc.ref, { taskCount: 0 });
-                        }
-                        sira++;
-                    });
-
-                    return db.collection("users").get().then(function(allUsersSnapshot) {
-                        allUsersSnapshot.forEach(function(doc) {
-                            if (doc.data().taskCount > 0) { batch.update(doc.ref, { taskCount: 0 }); }
-                        });
-                        return batch.commit().then(function() {
-                            var now = new Date();
-                            var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1);
-                            db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
-                            alert("Yeni ay başlatıldı! İlk 10 kişiye ödülleri dağıtıldı ve görev sayıları sıfırlandı.");
-                            liderlikTablosunuYukle();
-                        });
-                    });
+        // --- DESTEK TALEPLERİ ---
+        function destekTalepleriniYukle() {
+            var list = document.getElementById('ticket-list');
+            list.innerHTML = 'Yükleniyor...';
+            db.collection("tickets").where("status", "==", "open").get().then(function(querySnapshot) {
+                list.innerHTML = querySnapshot.empty ? 'Bekleyen talep yok.' : '';
+                querySnapshot.forEach(function(doc) {
+                    var ticket = doc.data();
+                    list.innerHTML += `
+                    <div class="list-item" style="border-left-color: var(--blue); flex-direction: column; align-items: flex-start;">
+                        <div class="item-info" style="width:100%; margin-bottom: 10px;"><h4 style="color:var(--blue);">${ticket.userEmail}</h4><p style="margin-top:5px; color:var(--text-main);">"${ticket.message}"</p></div>
+                        <button class="btn-approve" style="flex:none; width:auto; padding:8px 15px;" onclick="talebiKapat('${doc.id}')">✅ Kapat</button>
+                    </div>`;
                 });
-            }).catch(function(error) { alert("Hata: " + error.message); });
+            });
         }
-    }
 
-    function otomatikAyKontrolu() {
-        db.collection("settings").doc("config").get().then(function(doc) {
-            var now = new Date();
-            var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1); 
+        window.talebiKapat = function(ticketId) {
+            if (confirm("Talebi kapatmak istiyor musunuz?")) {
+                db.collection("tickets").doc(ticketId).update({ status: "closed" }).then(function() { destekTalepleriniYukle(); });
+            }
+        }
+
+        // --- LİDERLİK TABLOSU VE ÖDÜL AYARLARI ---
+        function liderlikTablosunuYukle() {
+            var list = document.getElementById('leaderboard-list');
+            list.innerHTML = 'Sıralama yükleniyor...';
             
-            if (!doc.exists) {
-                db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
-            } else {
-                var lastResetMonth = doc.data().lastResetMonth;
-                if (lastResetMonth !== currentMonthStr) {
-                    if(confirm("Yeni ay başladı! Liderlik tablosunu sıfırlamak ve ödülleri dağıtmak istiyor musunuz?")) {
-                        skorlariSifirlaVeOdulDagit();
+            db.collection("users").orderBy("taskCount", "desc").limit(100).get().then(function(querySnapshot) {
+                list.innerHTML = '';
+                if (querySnapshot.empty) {
+                    list.innerHTML = '<p style="color:var(--text-muted);">Henüz sıralama oluşmadı.</p>';
+                    return;
+                }
+
+                var sira = 1;
+                querySnapshot.forEach(function(doc) {
+                    var user = doc.data();
+                    var rankClass = "";
+                    var medal = "";
+                    
+                    if (sira === 1) { rankClass = "rank-1"; medal = "🥇"; }
+                    else if (sira === 2) { rankClass = "rank-2"; medal = "🥈"; }
+                    else if (sira === 3) { rankClass = "rank-3"; medal = "🥉"; }
+                    
+                    list.innerHTML += `
+                    <div class="list-item leaderboard-item ${rankClass}">
+                        <div class="item-info">
+                            <h4>${medal} ${sira}. ${user.email}</h4>
+                            <span style="color:var(--primary);">Görev Sayısı: ${user.taskCount || 0}</span>
+                        </div>
+                    </div>`;
+                    sira++;
+                });
+            });
+        }
+
+        function odulAyarlariniYukle() {
+            db.collection("settings").doc("rewards").get().then(function(doc) {
+                if (doc.exists) {
+                    var data = doc.data();
+                    for (var i = 1; i <= 10; i++) {
+                        var input = document.getElementById('reward-' + i);
+                        if(input) input.value = data['pos' + i] || 0;
                     }
                 }
-            }
-        });
-    }
-
-    // --- GÖREV İŞLEMLERİ VE TOPLU SİLME ---
-    function gorevEkle() {
-        var title = document.getElementById('task-title').value;
-        var url = document.getElementById('task-url').value;
-        var reward = parseInt(document.getElementById('task-reward').value);
-        var instruction = document.getElementById('task-instruction').value;
-        if(!title || !url || !reward) { alert("Lütfen zorunlu alanları doldurun."); return; }
-        db.collection("tasks").add({ title: title, url: url, reward: reward, instruction: instruction })
-        .then(function() {
-            alert("Görev Eklendi");
-            document.getElementById('task-title').value = ''; document.getElementById('task-url').value = ''; document.getElementById('task-reward').value = ''; document.getElementById('task-instruction').value = '';
-            gorevleriYukle();
-            istatistikleriYukle();
-        }).catch(function(error) { alert("Hata: " + error.message); });
-    }
-
-    function gorevleriYukle() {
-        var list = document.getElementById('task-list');
-        list.innerHTML = 'Yükleniyor...';
-        
-        var selectAllCb = document.getElementById('select-all-tasks');
-        if(selectAllCb) selectAllCb.checked = false;
-
-        db.collection("tasks").get().then(function(querySnapshot) {
-            list.innerHTML = querySnapshot.empty ? 'Görev yok.' : '';
-            querySnapshot.forEach(function(doc) {
-                var data = doc.data();
-                list.innerHTML += `
-                <div class="list-item" style="border-left-color: var(--primary);">
-                    <div class="proof-checkbox-wrapper" style="margin-bottom:0;">
-                        <input type="checkbox" class="task-checkbox" value="${doc.id}">
-                        <div class="item-info">
-                            <h4>${data.title}</h4>
-                            <p>${data.reward} NC</p>
-                        </div>
-                    </div>
-                    <div style="display:flex; gap:5px;">
-                        <button class="btn-add-nc" onclick="openEditModal('${doc.id}', '${data.title.replace(/'/g, "\\'")}', '${data.url.replace(/'/g, "\\'")}', ${data.reward}, '${(data.instruction || '').replace(/'/g, "\\'")}')">✏️ Düzenle</button>
-                        <button class="btn-delete" onclick="sil('tasks', '${doc.id}')">Sil</button>
-                    </div>
-                </div>`;
             });
-        });
-    }
-
-    // --- TOPLU GÖREV SİLME MANTIĞI ---
-    function tumGorevleriSec(source) {
-        var checkboxes = document.querySelectorAll('.task-checkbox');
-        for (var i = 0; i < checkboxes.length; i++) {
-            checkboxes[i].checked = source.checked;
         }
-    }
 
-    function topluGorevSil() {
-        var selectedIds = [];
-        var checkboxes = document.querySelectorAll('.task-checkbox:checked');
-        checkboxes.forEach((cb) => selectedIds.push(cb.value));
+        window.odulAyarlariniKaydet = function() {
+            var rewards = {};
+            for (var i = 1; i <= 10; i++) {
+                var val = parseInt(document.getElementById('reward-' + i).value) || 0;
+                rewards['pos' + i] = val;
+            }
+            
+            db.collection("settings").doc("rewards").set(rewards)
+            .then(function() { alert("Ödül ayarları başarıyla kaydedildi!"); })
+            .catch(function(error) { alert("Hata: " + error.message); });
+        }
 
-        if (selectedIds.length === 0) { alert("Lütfen en az bir görev seçin!"); return; }
+        window.skorlariSifirlaVeOdulDagit = function() {
+            if (confirm("DİKKAT! Tüm kullanıcıların görev sayıları sıfırlanacak ve İlk 10'a ödülleri dağıtılacak. Emin misiniz?")) {
+                db.collection("settings").doc("rewards").get().then(function(rewardDoc) {
+                    var rewards = rewardDoc.exists ? rewardDoc.data() : {};
 
-        if (confirm(selectedIds.length + " adet görevi toplu olarak SİLMEK istiyor musunuz?")) {
-            var btn = document.getElementById('btn-bulk-delete-tasks');
-            btn.innerText = "İşleniyor..."; btn.disabled = true;
+                    return db.collection("users").orderBy("taskCount", "desc").limit(10).get().then(function(querySnapshot) {
+                        var batch = db.batch();
+                        var sira = 1;
+                        
+                        querySnapshot.forEach(function(doc) {
+                            var odulMiktari = rewards['pos' + sira] || 0;
+                            if (odulMiktari > 0) {
+                                batch.update(doc.ref, { balance: firebase.firestore.FieldValue.increment(odulMiktari), taskCount: 0 });
+                            } else {
+                                batch.update(doc.ref, { taskCount: 0 });
+                            }
+                            sira++;
+                        });
 
-            var batch = db.batch();
-            selectedIds.forEach(function(taskId) {
-                var docRef = db.collection("tasks").doc(taskId);
-                batch.delete(docRef);
+                        return db.collection("users").get().then(function(allUsersSnapshot) {
+                            allUsersSnapshot.forEach(function(doc) {
+                                if (doc.data().taskCount > 0) { batch.update(doc.ref, { taskCount: 0 }); }
+                            });
+                            return batch.commit().then(function() {
+                                var now = new Date();
+                                var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1);
+                                db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
+                                alert("Yeni ay başlatıldı! İlk 10 kişiye ödülleri dağıtıldı ve görev sayıları sıfırlandı.");
+                                liderlikTablosunuYukle();
+                            });
+                        });
+                    });
+                }).catch(function(error) { alert("Hata: " + error.message); });
+            }
+        }
+
+        function otomatikAyKontrolu() {
+            db.collection("settings").doc("config").get().then(function(doc) {
+                var now = new Date();
+                var currentMonthStr = now.getFullYear() + "-" + (now.getMonth() + 1); 
+                
+                if (!doc.exists) {
+                    db.collection("settings").doc("config").set({ lastResetMonth: currentMonthStr });
+                } else {
+                    var lastResetMonth = doc.data().lastResetMonth;
+                    if (lastResetMonth !== currentMonthStr) {
+                        if(confirm("Yeni ay başladı! Liderlik tablosunu sıfırlamak ve ödülleri dağıtmak istiyor musunuz?")) {
+                            skorlariSifirlaVeOdulDagit();
+                        }
+                    }
+                }
             });
+        }
 
-            batch.commit().then(function() {
-                alert("Seçilen tüm görevler başarıyla silindi.");
-                btn.innerText = "🗑️ Seçilenleri Sil"; btn.disabled = false;
+        // --- GÖREV İŞLEMLERİ VE TOPLU SİLME ---
+        function gorevEkle() {
+            var title = document.getElementById('task-title').value;
+            var url = document.getElementById('task-url').value;
+            var reward = parseInt(document.getElementById('task-reward').value);
+            var instruction = document.getElementById('task-instruction').value;
+            if(!title || !url || !reward) { alert("Lütfen zorunlu alanları doldurun."); return; }
+            db.collection("tasks").add({ title: title, url: url, reward: reward, instruction: instruction })
+            .then(function() {
+                alert("Görev Eklendi");
+                document.getElementById('task-title').value = ''; document.getElementById('task-url').value = ''; document.getElementById('task-reward').value = ''; document.getElementById('task-instruction').value = '';
                 gorevleriYukle();
                 istatistikleriYukle();
-            }).catch(function(error) {
-                alert("Hata: " + error.message);
-                btn.innerText = "🗑️ Seçilenleri Sil"; btn.disabled = false;
+            }).catch(function(error) { alert("Hata: " + error.message); });
+        }
+
+        function gorevleriYukle() {
+            var list = document.getElementById('task-list');
+            list.innerHTML = 'Yükleniyor...';
+            
+            var selectAllCb = document.getElementById('select-all-tasks');
+            if(selectAllCb) selectAllCb.checked = false;
+
+            db.collection("tasks").get().then(function(querySnapshot) {
+                list.innerHTML = querySnapshot.empty ? 'Görev yok.' : '';
+                querySnapshot.forEach(function(doc) {
+                    var data = doc.data();
+                    list.innerHTML += `
+                    <div class="list-item" style="border-left-color: var(--primary);">
+                        <div class="proof-checkbox-wrapper" style="margin-bottom:0;">
+                            <input type="checkbox" class="task-checkbox" value="${doc.id}">
+                            <div class="item-info">
+                                <h4>${data.title}</h4>
+                                <p>${data.reward} NC</p>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-add-nc" onclick="openEditModal('${doc.id}', '${data.title.replace(/'/g, "\\'")}', '${data.url.replace(/'/g, "\\'")}', ${data.reward}, '${(data.instruction || '').replace(/'/g, "\\'")}')">✏️ Düzenle</button>
+                            <button class="btn-delete" onclick="sil('tasks', '${doc.id}')">Sil</button>
+                        </div>
+                    </div>`;
+                });
             });
         }
-    }
 
-    // --- GÖREV DÜZENLEME ---
-    function openEditModal(id, title, url, reward, instruction) {
-        document.getElementById('edit-task-id').value = id;
-        document.getElementById('edit-task-title').value = title;
-        document.getElementById('edit-task-url').value = url;
-        document.getElementById('edit-task-reward').value = reward;
-        document.getElementById('edit-task-instruction').value = instruction;
-        document.getElementById('edit-task-modal').style.display = 'flex';
-    }
+        function tumGorevleriSec(source) {
+            var checkboxes = document.querySelectorAll('.task-checkbox');
+            for (var i = 0; i < checkboxes.length; i++) {
+                checkboxes[i].checked = source.checked;
+            }
+        }
 
-    function modalKapat() {
-        document.getElementById('edit-task-modal').style.display = 'none';
-    }
+        function topluGorevSil() {
+            var selectedIds = [];
+            var checkboxes = document.querySelectorAll('.task-checkbox:checked');
+            checkboxes.forEach((cb) => selectedIds.push(cb.value));
 
-    function goreviKaydet() {
-        var id = document.getElementById('edit-task-id').value;
-        var title = document.getElementById('edit-task-title').value;
-        var url = document.getElementById('edit-task-url').value;
-        var reward = parseInt(document.getElementById('edit-task-reward').value);
-        var instruction = document.getElementById('edit-task-instruction').value;
+            if (selectedIds.length === 0) { alert("Lütfen en az bir görev seçin!"); return; }
 
-        if(!title || !url || !reward) { alert("Lütfen tüm alanları doldurun."); return; }
+            if (confirm(selectedIds.length + " adet görevi toplu olarak SİLMEK istiyor musunuz?")) {
+                var btn = document.getElementById('btn-bulk-delete-tasks');
+                btn.innerText = "İşleniyor..."; btn.disabled = true;
 
-        db.collection("tasks").doc(id).update({ title: title, url: url, reward: reward, instruction: instruction })
-        .then(function() {
-            alert("Görev başarıyla güncellendi!");
-            modalKapat();
-            gorevleriYukle();
-            istatistikleriYukle();
-        }).catch(function(error) { alert("Hata: " + error.message); });
-    }
-            // --- MAĞAZA İŞLEMLERİ ---
+                var batch = db.batch();
+                selectedIds.forEach(function(taskId) {
+                    var docRef = db.collection("tasks").doc(taskId);
+                    batch.delete(docRef);
+                });
+
+                batch.commit().then(function() {
+                    alert("Seçilen tüm görevler başarıyla silindi.");
+                    btn.innerText = "🗑️ Seçilenleri Sil"; btn.disabled = false;
+                    gorevleriYukle();
+                    istatistikleriYukle();
+                }).catch(function(error) {
+                    alert("Hata: " + error.message);
+                    btn.innerText = "🗑️ Seçilenleri Sil"; btn.disabled = false;
+                });
+            }
+        }
+
+        function openEditModal(id, title, url, reward, instruction) {
+            document.getElementById('edit-task-id').value = id;
+            document.getElementById('edit-task-title').value = title;
+            document.getElementById('edit-task-url').value = url;
+            document.getElementById('edit-task-reward').value = reward;
+            document.getElementById('edit-task-instruction').value = instruction;
+            document.getElementById('edit-task-modal').style.display = 'flex';
+        }
+
+        function modalKapat() {
+            document.getElementById('edit-task-modal').style.display = 'none';
+        }
+
+        function goreviKaydet() {
+            var id = document.getElementById('edit-task-id').value;
+            var title = document.getElementById('edit-task-title').value;
+            var url = document.getElementById('edit-task-url').value;
+            var reward = parseInt(document.getElementById('edit-task-reward').value);
+            var instruction = document.getElementById('edit-task-instruction').value;
+
+            if(!title || !url || !reward) { alert("Lütfen tüm alanları doldurun."); return; }
+
+            db.collection("tasks").doc(id).update({ title: title, url: url, reward: reward, instruction: instruction })
+            .then(function() {
+                alert("Görev başarıyla güncellendi!");
+                modalKapat();
+                gorevleriYukle();
+                istatistikleriYukle();
+            }).catch(function(error) { alert("Hata: " + error.message); });
+        }
+
+        // --- MAĞAZA İŞLEMLERİ ---
         function urunEkle() {
             var title = document.getElementById('store-title').value;
             var price = parseInt(document.getElementById('store-price').value);
