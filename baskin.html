@@ -6273,6 +6273,290 @@ auth.onAuthStateChanged(function(user) {
     window.location.replace('index.html');
   }
 });
+/* ===== PERFORMANS + SIRALAMA + GÖSTERGE ===== */
+
+/* 1) Sabit katmanlar yeniden çizilmez (titreme biter) */
+var skipStatic = false;
+(function () {
+  var g = getIslandBackdropSVG, p = populateMapScenery, c = renderCocGrid, dv = drawVillage;
+  getIslandBackdropSVG = function (x) { return skipStatic ? '' : g(x); };
+  populateMapScenery = function (m, o) { if (!skipStatic) p(m, o); };
+  renderCocGrid = function (m, a, b) { if (!skipStatic) c(m, a, b); };
+  drawVillage = function (mapEl, buildings, options) {
+    if (!mapEl) return;
+    var o = options || {}, keep = null;
+    var key = [mapEl.id, o.isHome ? 1 : 0, o.showGrid !== false ? 1 : 0, (o.removedTrees || []).join(',')].join('|');
+    if (mapEl._sk === key && mapEl.querySelector('.island-backdrop-layer')) {
+      keep = document.createDocumentFragment();
+      mapEl.querySelectorAll('.island-backdrop-layer,.tree,.rock,.coc-grid-layer').forEach(function (n) { keep.appendChild(n); });
+      skipStatic = true;
+    }
+    try { dv(mapEl, buildings, options); } finally { skipStatic = false; }
+    if (keep) mapEl.appendChild(keep);
+    mapEl._sk = key;
+  };
+})();
+
+/* 2) Kendi kaydımızdan dönen veri ekranı yenilemesin */
+function vSig(b, s, t) {
+  return (b || []).map(function (x) { return x.type + ':' + (x.level || 1) + ':' + Math.round(x.x) + ':' + Math.round(x.y); }).sort().join('|') + '#' +
+    (s || []).map(function (x) { return x.type + (x.level || 1); }).sort().join(',') + '#' + (t || []).slice().sort().join(',');
+}
+var lastEdit = 0;
+(function () {
+  var sv = scheduleVillageSave, sn = saveVillageNow, ar = applyRemoteUserSnapshot;
+  scheduleVillageSave = function () { lastEdit = Date.now(); return sv.apply(this, arguments); };
+  saveVillageNow = function () { lastEdit = Date.now(); return sn.apply(this, arguments); };
+  applyRemoteUserSnapshot = function (d) {
+    if (userDataLoaded && d && typeof d === 'object') {
+      if (Date.now() - lastEdit < 8000) return;
+      var rv = d.village || {};
+      if (vSig(rv.buildings, rv.stash, rv.removedTrees) === vSig(currentVillage.buildings, editorStash, currentVillage.removedTrees)) {
+        currentNC = getUserNC(d);
+        currentTrophies = getUserTrophies(d);
+        currentShieldUntil = Math.max(normalizeShieldUntilMs(d.shieldUntil), normalizeShieldUntilMs(d.raidShieldUntil)) || null;
+        renderShieldHUD(getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }));
+        updateHomeHUD();
+        return;
+      }
+    }
+    ar(d);
+  };
+})();
+
+/* 3) Hızlı yerleşim kontrolü (çok duvar/top için) */
+isPlacementValid = function (buildings, c, ignoreIdx) {
+  if (!getOccupiedKeys(c.gx, c.gy, c.type)) return false;
+  var cs = getBuildingTiles(c.type);
+  for (var i = 0; i < buildings.length; i++) {
+    if (i === ignoreIdx) continue;
+    var o = buildings[i];
+    if (o.destroyed) continue;
+    var os = getBuildingTiles(o.type), a = worldToAnchor(o.x, o.y, o.type);
+    if (c.gx < a.gx + os && a.gx < c.gx + cs && c.gy < a.gy + os && a.gy < c.gy + cs) return false;
+  }
+  return true;
+};
+
+/* 4) Savaş performansı */
+isPointDeployBlocked = function (x, y) {
+  if (!battle) return false;
+  var v = battle.navVer || 0;
+  if (!battle.rs || battle.rsVer !== v) { battle.rs = getDeploymentRestrictedKeys(battle.buildings); battle.rsVer = v; }
+  var t = getWallCellIndex(x, y);
+  return battle.rs.has(t.gx + ',' + t.gy);
+};
+
+damageBuilding = function (b, dmg) {
+  if (!b || b.destroyed || !battle) return;
+  var ap = Math.max(1, Math.min(b.hp, Math.round(dmg)));
+  b.hp = Math.max(0, b.hp - ap);
+  setEntityHpBar(b.hpBarEl, b.hp, b.maxHp);
+  b.accDmg = (b.accDmg || 0) + ap;
+  var now = performance.now();
+  if (now - (b.lastFx || 0) > 350) {
+    b.lastFx = now;
+    spawnDamageText(b.x, b.y, b.accDmg);
+    b.accDmg = 0;
+    if (b.el) { b.el.classList.remove('hit'); void b.el.offsetWidth; b.el.classList.add('hit'); }
+  }
+  if (b.type === 'ncvault') awardVaultLootFromDamage(b, ap);
+  if (b.hp <= 0) {
+    b.destroyed = true;
+    battle.navDirty = true;
+    if (b.type === 'ncvault') awardVaultLootFromDamage(b, b.maxHp);
+    if (b.el) b.el.classList.add('destroyed');
+    spawnExplosion(b.x, b.y);
+  }
+};
+
+var fxN = 0;
+['spawnHitSpark', 'spawnDamageText', 'spawnLootText'].forEach(function (n) {
+  var f = window[n];
+  window[n] = function () {
+    if (fxN > 36) return;
+    fxN++;
+    setTimeout(function () { fxN--; }, 650);
+    return f.apply(this, arguments);
+  };
+});
+
+/* Ortak yol haritası: hedef başına bir kez hesaplanır */
+(function () {
+  var D = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  pathToBuilding = function (nav, b, sx, sy) {
+    var B = battle, cols = nav.cols, rows = nav.rows, total = cols * rows;
+    B.flow = B.flow || {};
+    var f = B.flow[b.idx];
+    if (!f || f.ver !== B.navVer) {
+      var dist = new Int16Array(total).fill(-1), q = new Int32Array(total), h = 0, tl = 0;
+      var span = getBuildingTiles(b.type), a = worldToAnchor(b.x, b.y, b.type), gx, gy, c, r;
+      for (gx = a.gx - 1; gx <= a.gx + span; gx++) for (gy = a.gy - 1; gy <= a.gy + span; gy++) {
+        c = gx - GRID_MIN; r = gy - GRID_MIN;
+        if (c >= 0 && r >= 0 && c < cols && r < rows && !nav.blocked[r * cols + c]) { dist[r * cols + c] = 0; q[tl++] = r * cols + c; }
+      }
+      while (h < tl) {
+        var cur = q[h++], cr = (cur / cols) | 0, cc = cur - cr * cols;
+        for (var d = 0; d < 8; d++) {
+          var nc = cc + D[d][0], nr = cr + D[d][1];
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+          var ni = nr * cols + nc;
+          if (dist[ni] >= 0 || nav.blocked[ni]) continue;
+          if (D[d][0] && D[d][1] && (nav.blocked[cr * cols + nc] || nav.blocked[nr * cols + cc])) continue;
+          dist[ni] = dist[cur] + 1;
+          q[tl++] = ni;
+        }
+      }
+      f = B.flow[b.idx] = { ver: B.navVer, dist: dist };
+    }
+    var s = worldToGridCell(nav, sx, sy), st = findNearestWalkableCell(nav, s.c, s.r), at = st.r * cols + st.c, dd = f.dist;
+    if (dd[at] < 0) return null;
+    var pts = [];
+    while (dd[at] > 0) {
+      var r0 = (at / cols) | 0, c0 = at - r0 * cols, nx = -1;
+      for (var k = 0; k < 8; k++) {
+        var xc = c0 + D[k][0], xr = r0 + D[k][1];
+        if (xc < 0 || xr < 0 || xc >= cols || xr >= rows) continue;
+        var xi = xr * cols + xc;
+        if (dd[xi] !== dd[at] - 1) continue;
+        if (D[k][0] && D[k][1] && (nav.blocked[r0 * cols + xc] || nav.blocked[xr * cols + c0])) continue;
+        nx = xi; break;
+      }
+      if (nx < 0) break;
+      at = nx;
+      pts.push(gridCellToWorld(nav, at % cols, (at / cols) | 0));
+    }
+    return pts;
+  };
+})();
+
+/* Toplar ağır döngüyü yormasın */
+(function () {
+  var raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = function (cb) {
+    if (cb && cb.name === 'cannonIdle') return setTimeout(function () { raf(cb); }, 60);
+    return raf(cb);
+  };
+})();
+
+/* Yakınlaştırınca net görüntü */
+var crispT = {};
+(function () {
+  var ac = applyCamera;
+  applyCamera = function (mode) {
+    ac(mode);
+    var m = document.getElementById(mode + '-map');
+    if (!m) return;
+    m.style.willChange = 'transform';
+    clearTimeout(crispT[mode]);
+    if (mode === 'battle' && battle && battle.troops.length > 60) return;
+    crispT[mode] = setTimeout(function () { m.style.willChange = 'auto'; }, 220);
+  };
+})();
+
+/* 5) Göstergeler + görsel iyileştirme */
+(function () {
+  var s = document.createElement('style');
+  s.textContent =
+    '#battle-map.crowd .troop .t-anim{animation:none!important}' +
+    '#battle-map.crowd .troop.attacking .t-arm{animation-duration:1.8s!important}' +
+    '.building.destroyed{filter:none!important;opacity:.18}' +
+    '.map-viewport{background:radial-gradient(ellipse at 50% 42%,#1c8cc0,#0e5f8c 55%,#073856)}' +
+    '.map-viewport::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 38%,rgba(255,244,200,.14),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(0,18,36,.5))}' +
+    '.troop svg,.building .b-svg{shape-rendering:geometricPrecision}' +
+    '.nc-g{position:fixed;left:10px;z-index:150;display:flex;flex-direction:column;gap:5px;pointer-events:none}' +
+    '.nc-g div{background:rgba(10,6,2,.88);border:2px solid rgba(255,204,0,.45);border-radius:10px;padding:4px 10px;font-weight:900;font-size:12px;color:#ffcc00;white-space:nowrap}' +
+    '.nc-g div.en{color:#ff8a80;border-color:rgba(255,138,128,.5)}';
+  document.head.appendChild(s);
+  [['screen-battle', '96px'], ['screen-search', '196px']].forEach(function (x) {
+    var g = document.createElement('div');
+    g.className = 'nc-g';
+    g.style.top = x[1];
+    g.innerHTML = '<div class="en">🏴‍☠️ Düşman: <span class="g-en">0</span> NC</div><div>🪙 Sen: <span class="g-me">0</span> NC</div>';
+    document.getElementById(x[0]).appendChild(g);
+  });
+})();
+function setGauges(en, me) {
+  document.querySelectorAll('.g-en').forEach(function (e) { e.textContent = en; });
+  document.querySelectorAll('.g-me').forEach(function (e) { e.textContent = me; });
+}
+var pruneN = 0;
+(function () {
+  var u = updateBattleHUD, se = showEnemyInSearch;
+  updateBattleHUD = function (force) {
+    u(force);
+    if (!battle) return;
+    var en = Math.max(0, (battle.enemy.nc || 0) - battle.earnedNC), me = currentNC + battle.earnedNC, k = en + '|' + me;
+    if (battle._g !== k) { battle._g = k; setGauges(en, me); }
+    var m = document.getElementById('battle-map'), crowd = battle.troops.length > 45;
+    if (m && m._cr !== crowd) { m._cr = crowd; m.classList.toggle('crowd', crowd); }
+    if (++pruneN % 90 === 0) battle.troops = battle.troops.filter(function (t) { return t.hp > 0; });
+  };
+  showEnemyInSearch = function (e) { se(e); setGauges(e.nc || 0, currentNC); };
+})();
+
+/* 6) İLK 100: Kupa ve NC sıralaması */
+var top100Mode = 'trophy', top100Snaps = {};
+(function () {
+  var l = document.getElementById('top100-list'), t = document.createElement('div');
+  t.className = 'log-tabs';
+  t.innerHTML = '<button class="log-tab-btn active" id="t100-tr" onclick="setTop100Mode(\'trophy\')">🏆 Kupa</button><button class="log-tab-btn" id="t100-nc" onclick="setTop100Mode(\'nc\')">🪙 NC</button>';
+  l.parentNode.insertBefore(t, l);
+})();
+function setTop100Mode(m) {
+  top100Mode = m;
+  document.getElementById('t100-tr').classList.toggle('active', m === 'trophy');
+  document.getElementById('t100-nc').classList.toggle('active', m === 'nc');
+  openTop100();
+}
+openTop100 = function () {
+  document.getElementById('modal-top100').classList.add('active');
+  var list = document.getElementById('top100-list'), mode = top100Mode, c = top100Snaps[mode];
+  if (c && Date.now() - c.at < 300000) { buildTop100ListFromSnap(c.snap); return; }
+  list.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>';
+  db.collection('users').orderBy(mode === 'nc' ? 'balance' : 'trophies', 'desc').limit(100).get()
+    .then(function (s) { if (s.empty) throw 0; return s; })
+    .catch(function () { return db.collection('users').limit(100).get(); })
+    .then(function (s) { top100Snaps[mode] = { snap: s, at: Date.now() }; buildTop100ListFromSnap(s); })
+    .catch(function () { list.innerHTML = '<div style="color:#ff8a80;padding:20px;text-align:center">Sıralama yüklenemedi</div>'; });
+};
+buildTop100ListFromSnap = function (snap) {
+  var all = [], seen = {}, nc = top100Mode === 'nc';
+  snap.forEach(function (doc) {
+    if (seen[doc.id]) return;
+    seen[doc.id] = 1;
+    var d = doc.data() || {}, me = !!(currentUser && doc.id === currentUser.uid), raw = d.village;
+    all.push({
+      uid: doc.id, isMe: me,
+      name: d.displayName || d.username || d.name || (d.email ? String(d.email).split('@')[0] : 'Ada İmparatorluğu'),
+      trophies: me ? currentTrophies : getUserTrophies(d),
+      nc: me ? currentNC : getUserNC(d),
+      shieldMin: me ? getShieldRemainingMinutes({ shieldUntil: currentShieldUntil }) : getShieldRemainingMinutes(d),
+      raidLocked: me ? false : isRaidLockedByOther(d),
+      get village() { return this._v || (this._v = normalizeVillage(raw)); }
+    });
+  });
+  all.sort(function (a, b) { return nc ? (b.nc - a.nc || b.trophies - a.trophies) : (b.trophies - a.trophies || b.nc - a.nc); });
+  top100Cache = all.slice(0, 100);
+  var html = '';
+  top100Cache.forEach(function (it, i) {
+    var rk = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
+    var sh = it.shieldMin > 0, busy = !!it.raidLocked;
+    var st = sh ? '<span class="top100-shield on">🛡️ ' + formatShieldDuration(it.shieldMin) + '</span>'
+      : busy ? '<span class="top100-shield on">⚔️ Başka Baskında</span>' : '<span class="top100-shield off">⚔️ Kalkan Yok</span>';
+    var act = it.isMe ? '<span style="font-size:10px;font-weight:900;color:#00e676">SEN</span>'
+      : '<button class="t100-act-btn empire" onclick="visitTop100User(' + i + ')">👁️ Ada</button><button class="t100-act-btn ' + (sh || busy ? 'shielded-raid' : 'raid') + '" onclick="raidTop100User(' + i + ')">⚔️ Baskın</button>';
+    html += '<div class="top100-item' + (it.isMe ? ' me' : '') + '"><div class="top100-rank">' + rk + '</div><div class="top100-meta"><div class="top100-name">' +
+      String(it.name).replace(/</g, '&lt;') + (it.isMe ? ' (Sen)' : '') + '</div><div class="top100-sub"><span class="top100-trophies">' +
+      (nc ? '🪙 ' + it.nc + ' NC' : '🏆 ' + it.trophies + ' Kupa') + '</span>' + st + '</div></div><div class="top100-actions">' + act + '</div></div>';
+  });
+  document.getElementById('top100-list').innerHTML = html || '<div style="color:#888;padding:20px;text-align:center">Sıralama verisi bulunamadı</div>';
+};
+(function () {
+  var f = finishBattle;
+  finishBattle = function () { top100Snaps = {}; return f.apply(this, arguments); };
+})();
+/* ===== PERFORMANS + SIRALAMA + GÖSTERGE SONU ===== */
 </script>
 </body>
 </html>
