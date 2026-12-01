@@ -5422,6 +5422,136 @@ function applyRemoteUserSnapshot(d) {
   renderHomeVillage();
 }
 /* ===== KALKAN GARANTİSİ SONU ===== */
+/* ===== KOTA KORUMA PAKETİ ===== */
+
+/* 1) Veri yüklenmeden kayıt yapma (köy silinmesin) */
+var userDataLoaded = false;
+var _arusQ = applyRemoteUserSnapshot;
+applyRemoteUserSnapshot = function (d) { userDataLoaded = true; _arusQ(d); };
+var _svnQ = saveVillageNow;
+saveVillageNow = function () {
+  if (!userDataLoaded) return Promise.resolve();
+  return _svnQ.apply(this, arguments);
+};
+setTimeout(function () {
+  if (!userDataLoaded) showToast('Sunucuya bağlanılamadı. Veriler korunuyor, kayıt kapalı.', 'error');
+}, 12000);
+
+/* 2) Rakip havuzu: 30 belge, 3 dk saklanır */
+var enemyPool = [], enemyPoolAt = 0;
+var POOL_TTL = 3 * 60 * 1000;
+
+function randomUidStart() {
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  var s = '';
+  for (var i = 0; i < 28; i++) s += chars.charAt(Math.floor(Math.random() * chars.length));
+  return s;
+}
+
+function loadEnemyPool() {
+  var col = db.collection('users');
+  var FP = firebase.firestore.FieldPath.documentId();
+  return col.orderBy(FP).startAt(randomUidStart()).limit(30).get().then(function (snap) {
+    if (snap.size >= 15) return snap.docs;
+    return col.orderBy(FP).limit(30).get().then(function (s2) { return snap.docs.concat(s2.docs); });
+  }).then(function (docs) {
+    var out = [], seen = {};
+    docs.forEach(function (doc) {
+      if (seen[doc.id]) return;
+      seen[doc.id] = 1;
+      if (currentUser && doc.id === currentUser.uid) return;
+      var d = doc.data() || {};
+      if (getShieldRemainingMinutes(d) > 0) return;
+      if (isRaidLockedByOther(d)) return;
+      var v = normalizeVillage(d.village);
+      if (v && v.buildings && v.buildings.length > 0) {
+        out.push({
+          uid: doc.id,
+          name: d.displayName || d.username || d.name || d.email || 'Rakip Ada',
+          trophies: getUserTrophies(d),
+          nc: getUserNC(d),
+          shieldMin: 0,
+          raidLocked: false,
+          village: v,
+          isBot: false
+        });
+      }
+    });
+    enemyPool = out;
+    enemyPoolAt = Date.now();
+    return out;
+  });
+}
+
+function findNextEnemy() {
+  var loading = document.getElementById('search-loading');
+  if (loading) loading.classList.remove('hidden');
+  var btnNext = document.getElementById('btn-next');
+  var btnAtk = document.getElementById('btn-attack-now');
+  if (btnNext) btnNext.disabled = true;
+  if (btnAtk) btnAtk.disabled = true;
+
+  var fresh = enemyPool.length > 0 && (Date.now() - enemyPoolAt) < POOL_TTL;
+  var source = fresh ? Promise.resolve(enemyPool) : loadEnemyPool();
+
+  source.then(function (pool) {
+    var list = pool.filter(function (c) { return !currentUser || c.uid !== currentUser.uid; });
+    if (list.length === 0) { showAllShieldedState(); return; }
+
+    var unseen = list.filter(function (c) { return recentEnemyIds.indexOf(c.uid) === -1; });
+    if (unseen.length === 0) {
+      recentEnemyIds = currentEnemy && currentEnemy.uid ? [currentEnemy.uid] : [];
+      unseen = list.filter(function (c) { return recentEnemyIds.indexOf(c.uid) === -1; });
+      if (unseen.length === 0) unseen = list;
+    }
+    var pick = unseen[Math.floor(Math.random() * unseen.length)];
+    recentEnemyIds.push(pick.uid);
+    if (recentEnemyIds.length > 30) recentEnemyIds.shift();
+    showEnemyInSearch(pick);
+  }).catch(function (err) {
+    console.error('Rakip arama hatası:', err);
+    showAllShieldedState();
+  }).finally(function () {
+    if (loading) loading.classList.add('hidden');
+    if (btnNext) btnNext.disabled = false;
+  });
+}
+
+/* 3) İLK 100: sadece en yüksek 100 kupa, 5 dk saklanır */
+var top100Snap = null, top100SnapAt = 0;
+
+function openTop100() {
+  document.getElementById('modal-top100').classList.add('active');
+  var list = document.getElementById('top100-list');
+  if (top100Snap && (Date.now() - top100SnapAt) < 5 * 60 * 1000) {
+    buildTop100ListFromSnap(top100Snap);
+    return;
+  }
+  list.innerHTML = '<div style="color:#888;padding:20px;text-align:center">Yükleniyor...</div>';
+  db.collection('users').orderBy('trophies', 'desc').limit(100).get().then(function (snap) {
+    if (snap.empty) throw new Error('bos');
+    return snap;
+  }).catch(function () {
+    return db.collection('users').limit(100).get();
+  }).then(function (snap) {
+    top100Snap = snap;
+    top100SnapAt = Date.now();
+    buildTop100ListFromSnap(snap);
+  }).catch(function (err) {
+    list.innerHTML = '<div style="color:#ff8a80;padding:20px;text-align:center">Sıralama yüklenemedi</div>';
+    console.error(err);
+  });
+}
+
+/* 4) Baskın bitince saklananları tazele */
+var _fbQ = finishBattle;
+finishBattle = function () {
+  var e = battle && battle.enemy;
+  top100SnapAt = 0;
+  if (e && e.uid) enemyPool = enemyPool.filter(function (c) { return c.uid !== e.uid; });
+  _fbQ();
+};
+/* ===== KOTA KORUMA PAKETİ SONU ===== */
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
