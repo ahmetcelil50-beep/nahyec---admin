@@ -6083,6 +6083,178 @@ function getJanissarySVG(f) {
   '</g></svg></div>';
 }
 /* ===== YILDIZ + KUPA + GÖRSEL DÜZELTMESİ SONU ===== */
+/* ===== AYARLAR: FİYAT + TAM EKRAN + İSİM + İNCELEME ===== */
+
+/* 1) Fiyatlar ve seviye maliyetleri (her seviye 2 kat) */
+function dbl(base) { var a = [0], c = base; for (var i = 1; i < 10; i++) { a.push(c); c *= 2; } return a; }
+BUILDING_DATA.shahi.buildCost = 50;
+BUILDING_DATA.wall.buildCost = 10;
+BUILDING_DATA.shahi.upgradeCost = dbl(100);
+BUILDING_DATA.wall.upgradeCost = dbl(20);
+BUILDING_DATA.ncvault.upgradeCost = dbl(100);
+TROOP_STATS.janissary.cost = 5;
+NC_PER_DEAD_TROOP = 5;
+
+/* 2) Tam ekran + dikey + stiller */
+(function () {
+  var st = document.createElement('style');
+  st.textContent =
+    '#screen-battle .hud-top>.loot-box:first-child{visibility:hidden}' +
+    '#fs-start,#rot-guard{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#12699a,#073452);font-weight:900;font-size:22px;text-align:center;padding:24px}' +
+    '#rot-guard{display:none;z-index:9500}@media (orientation:landscape){#rot-guard{display:flex}}' +
+    '#search-map .building{pointer-events:auto;cursor:pointer}' +
+    '.insp-tip{position:absolute;transform:translate(-50%,-100%);z-index:99;background:rgba(10,6,2,.96);border:2px solid #ffcc00;border-radius:10px;padding:6px 10px;font-size:15px;font-weight:900;color:#fff;white-space:nowrap;pointer-events:none;text-align:center}';
+  document.head.appendChild(st);
+
+  var fs = document.createElement('div');
+  fs.id = 'fs-start';
+  fs.innerHTML = '<div style="font-size:56px">🏝️</div><div>NAHYEC</div><div style="font-size:14px;opacity:.8">Tam ekran başlatmak için dokun</div>';
+  var rg = document.createElement('div');
+  rg.id = 'rot-guard';
+  rg.innerHTML = '<div style="font-size:56px">📱</div><div>Telefonu dikey çevir</div>';
+  document.body.appendChild(fs);
+  document.body.appendChild(rg);
+
+  function lockP() { try { screen.orientation.lock('portrait').catch(function () {}); } catch (e) {} }
+  fs.addEventListener('click', function () {
+    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    fs.style.display = 'none';
+    if (rq) {
+      try { var p = rq.call(el); if (p && p.then) p.then(lockP).catch(function () {}); else lockP(); } catch (e) {}
+    }
+  });
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement) fs.style.display = 'flex';
+  });
+})();
+
+/* 3) İsim değiştirme: ilk ücretsiz, sonra 75 NC */
+var nameChangeCount = 0, RENAME_COST = 75;
+var _arusN = applyRemoteUserSnapshot;
+applyRemoteUserSnapshot = function (d) {
+  if (d && typeof d === 'object') nameChangeCount = parseInt(d.nameChanges, 10) || 0;
+  _arusN(d);
+};
+(function () {
+  var vs = document.querySelector('.v-status');
+  if (!vs) return;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'shield-plus-btn';
+  b.style.fontSize = '13px';
+  b.textContent = '✏️';
+  b.onclick = function () { openRenameModal(); };
+  vs.insertBefore(b, vs.firstChild);
+})();
+
+function openRenameModal() {
+  var m = document.getElementById('modal-rename');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'modal-rename';
+    m.className = 'modal-overlay';
+    m.innerHTML = '<div class="modal-box"><div class="micon">✏️</div><div class="mtitle">İSİM DEĞİŞTİR</div><div class="msub" id="rn-sub"></div>' +
+      '<input id="rn-input" maxlength="16" style="width:100%;padding:12px;border-radius:10px;border:2px solid #ffcc00;background:#1b1209;color:#fff;font-size:15px;font-weight:800;text-align:center;user-select:text;-webkit-user-select:text">' +
+      '<button class="m-btn" id="rn-ok">KAYDET</button>' +
+      '<button class="m-btn secondary" onclick="closeModal(\'modal-rename\')">Vazgeç</button></div>';
+    document.body.appendChild(m);
+    document.getElementById('rn-ok').onclick = confirmRename;
+  }
+  var free = nameChangeCount < 1;
+  document.getElementById('rn-sub').textContent = free ? 'İlk isim değiştirme ÜCRETSİZ' : 'Ücret: 🪙 ' + RENAME_COST + ' NC • Bakiye: ' + currentNC + ' NC';
+  document.getElementById('rn-ok').textContent = free ? 'KAYDET (ÜCRETSİZ)' : 'KAYDET (' + RENAME_COST + ' NC)';
+  document.getElementById('rn-input').value = '';
+  m.classList.add('active');
+}
+
+function confirmRename() {
+  var v = document.getElementById('rn-input').value.replace(/\s+/g, ' ').trim();
+  if (!/^[A-Za-z0-9ÇçĞğİıÖöŞşÜü _.\-]{3,16}$/.test(v)) {
+    showToast('İsim 3-16 karakter olmalı (harf, rakam, boşluk, _ . -)', 'error');
+    return;
+  }
+  var free = nameChangeCount < 1;
+  if (!free && currentNC < RENAME_COST) { showToast('Yeterli NC yok! (' + RENAME_COST + ' NC gerekli)', 'error'); return; }
+  if (!currentUser || currentUser.uid === 'guest_demo') return;
+  if (!free) currentNC -= RENAME_COST;
+  nameChangeCount++;
+  savedVillageLockUntil = Date.now() + 2500;
+  document.getElementById('home-village-name').textContent = '🏝️ ' + v;
+  updateHomeHUD();
+  closeModal('modal-rename');
+  db.collection('users').doc(currentUser.uid).set({
+    displayName: v, balance: currentNC, nc: currentNC, nameChanges: nameChangeCount,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true }).catch(function (err) { console.error('İsim kaydedilemedi:', err); });
+  showToast(free ? 'İsmin değişti! (ücretsiz)' : 'İsmin değişti! (-' + RENAME_COST + ' NC)', 'success');
+}
+
+/* 4) Köy incelerken seviye + top menzili */
+var rangesOn = false, tipT = null;
+function drawAllRanges() {
+  var mapEl = document.getElementById('search-map');
+  mapEl.querySelectorAll('.range-ring').forEach(function (r) { r.remove(); });
+  if (!rangesOn || !currentEnemy) return;
+  var R = BUILDING_DATA.shahi.range;
+  currentEnemy.village.buildings.forEach(function (b) {
+    if (b.type !== 'shahi') return;
+    var r = document.createElement('div');
+    r.className = 'range-ring';
+    r.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + (R * 2) + 'px;height:' + (R * 2) + 'px';
+    mapEl.appendChild(r);
+  });
+}
+(function () {
+  var btn = document.createElement('button');
+  btn.className = 'back-pill';
+  btn.style.cssText = 'position:fixed;bottom:88px;left:12px;z-index:160;font-size:12px';
+  btn.textContent = '🎯 Menzil: Kapalı';
+  btn.onclick = function () {
+    rangesOn = !rangesOn;
+    btn.textContent = rangesOn ? '🎯 Menzil: Açık' : '🎯 Menzil: Kapalı';
+    drawAllRanges();
+  };
+  document.getElementById('screen-search').appendChild(btn);
+
+  var sm = document.getElementById('search-map');
+  sm.addEventListener('click', function (e) {
+    var vp = document.getElementById('search-viewport');
+    if (vp._wasPanning && vp._wasPanning()) return;
+    var old = sm.querySelector('.insp-tip');
+    if (old) old.remove();
+    sm.querySelectorAll('.range-ring.tmp').forEach(function (r) { r.remove(); });
+    var el = e.target.closest('.building');
+    if (!el || !currentEnemy) return;
+    var b = currentEnemy.village.buildings[parseInt(el.dataset.idx, 10)];
+    if (!b) return;
+    var d = BUILDING_DATA[b.type], lv = b.level || 1;
+    var txt = d.icon + ' ' + d.name + ' • Seviye ' + lv;
+    if (b.type === 'shahi') {
+      txt += '<br><span style="font-size:12px;color:#ffd54f">Hasar ' + getBuildingDmg('shahi', lv) + ' • Menzil ' + d.range + 'px</span>';
+      if (!rangesOn) {
+        var ring = document.createElement('div');
+        ring.className = 'range-ring tmp';
+        ring.style.cssText = 'left:' + b.x + 'px;top:' + b.y + 'px;width:' + (d.range * 2) + 'px;height:' + (d.range * 2) + 'px';
+        sm.appendChild(ring);
+      }
+    }
+    var tip = document.createElement('div');
+    tip.className = 'insp-tip';
+    tip.innerHTML = txt;
+    tip.style.left = b.x + 'px';
+    tip.style.top = (b.y - 20) + 'px';
+    sm.appendChild(tip);
+    clearTimeout(tipT);
+    tipT = setTimeout(function () {
+      tip.remove();
+      sm.querySelectorAll('.range-ring.tmp').forEach(function (r) { r.remove(); });
+    }, 3500);
+  });
+})();
+
+var _sesM = showEnemyInSearch;
+showEnemyInSearch = function (e) { _sesM(e); drawAllRanges(); };
+/* ===== AYARLAR SONU ===== */
   resetCamera('home');
 resetCamera('search');
 resetCamera('battle');
