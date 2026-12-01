@@ -1023,6 +1023,207 @@
                 });
             }
         }
+        // ===== ADMIN YAMASI v2 =====
+function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+}
+
+function kullaniciRefBul(p) {
+    if (p.uid) return Promise.resolve(db.collection("users").doc(p.uid));
+    return db.collection("users").where("email", "==", p.userEmail).get().then(function(qs) {
+        return qs.empty ? null : qs.docs[0].ref;
+    });
+}
+
+// ONAY: peşin ödenmiş görevde sadece durum değişir
+tekliOnayMantigi = function(proofId) {
+    var proofRef = db.collection("proofs").doc(proofId);
+    return proofRef.get().then(function(d) {
+        if (!d.exists) throw new Error("Kanıt bulunamadı");
+        return kullaniciRefBul(d.data()).then(function(userRef) {
+            return db.runTransaction(function(tx) {
+                return tx.get(proofRef).then(function(ps) {
+                    var p = ps.data();
+                    if (p.status !== "pending") return;
+                    if (p.paid && !p.giveawayId) { tx.update(proofRef, { status: "approved" }); return; }
+                    if (!userRef) throw new Error("Kullanıcı bulunamadı: " + p.userEmail);
+                    return tx.get(userRef).then(function(us) {
+                        if (!us.exists) throw new Error("Kullanıcı bulunamadı: " + p.userEmail);
+                        var u = us.data();
+                        if (p.giveawayId) {
+                            var cost = parseInt(p.cost) || 0;
+                            if ((u.balance || 0) < cost) { tx.update(proofRef, { status: "rejected" }); return; }
+                            tx.update(userRef, { balance: firebase.firestore.FieldValue.increment(-cost) });
+                            tx.update(db.collection("giveaways").doc(p.giveawayId), { participants: firebase.firestore.FieldValue.arrayUnion(p.userEmail) });
+                            tx.update(proofRef, { status: "approved" });
+                        } else {
+                            // eski sistemden kalan kanıt: onayda NC ver
+                            tx.update(userRef, {
+                                balance: firebase.firestore.FieldValue.increment(parseInt(p.reward) || 0),
+                                taskCount: firebase.firestore.FieldValue.increment(1)
+                            });
+                            tx.update(proofRef, { status: "approved" });
+                        }
+                    });
+                });
+            });
+        });
+    });
+};
+
+// RED: peşin verilen NC geri alınır (iki kez kesilmez)
+function redMantigi(proofId) {
+    var proofRef = db.collection("proofs").doc(proofId);
+    return proofRef.get().then(function(d) {
+        if (!d.exists) throw new Error("Kanıt bulunamadı");
+        return kullaniciRefBul(d.data()).then(function(userRef) {
+            return db.runTransaction(function(tx) {
+                return tx.get(proofRef).then(function(ps) {
+                    var p = ps.data();
+                    if (p.status !== "pending") return;
+                    var iadeGerek = p.paid && !p.giveawayId && userRef;
+                    if (!iadeGerek) { tx.update(proofRef, { status: "rejected" }); return; }
+                    return tx.get(userRef).then(function(us) {
+                        tx.update(proofRef, { status: "rejected", refunded: us.exists });
+                        if (us.exists) {
+                            tx.update(userRef, {
+                                balance: firebase.firestore.FieldValue.increment(-(parseInt(p.reward) || 0)),
+                                taskCount: Math.max(0, (us.data().taskCount || 0) - 1)
+                            });
+                        }
+                    });
+                });
+            });
+        });
+    });
+}
+
+// Sıralı işlem (toplu işlemde çakışma olmasın)
+function sirayla(ids, fn) {
+    var hatalar = [];
+    return ids.reduce(function(zincir, id) {
+        return zincir.then(function() { return fn(id); }).catch(function(e) { hatalar.push(e.message); });
+    }, Promise.resolve()).then(function() { return hatalar; });
+}
+
+function topluKanitIslem(btnId, etiket, soru, fn) {
+    var ids = [];
+    document.querySelectorAll('.proof-checkbox:checked').forEach(function(cb) { ids.push(cb.value); });
+    if (!ids.length) { alert("Lütfen en az bir kanıt seçin!"); return; }
+    if (!confirm(ids.length + " kanıt " + soru)) return;
+    var btn = document.getElementById(btnId);
+    btn.innerText = "İşleniyor..."; btn.disabled = true;
+    sirayla(ids, fn).then(function(hatalar) {
+        alert(hatalar.length ? ("Bazı işlemler başarısız:\n" + hatalar.join("\n")) : "İşlem tamamlandı!");
+        btn.innerText = etiket; btn.disabled = false;
+        kanitlariYukle(); istatistikleriYukle();
+    });
+}
+
+topluOnayla = function() { topluKanitIslem('btn-bulk-approve', '✅ Seçilenleri Onayla', 'ONAYLANACAK. Emin misiniz?', tekliOnayMantigi); };
+topluReddet = function() { topluKanitIslem('btn-bulk-reject', '❌ Seçilenleri Reddet', "REDDEDİLİP NC'leri geri alınacak. Emin misiniz?", redMantigi); };
+
+kanitReddet = function(proofId) {
+    if (confirm("Reddedilirse kullanıcıdan NC geri alınır. Emin misiniz?")) {
+        redMantigi(proofId).then(function() {
+            alert("Reddedildi, NC geri alındı!"); kanitlariYukle(); istatistikleriYukle();
+        }).catch(function(e) { alert("Hata: " + e.message); });
+    }
+};
+
+function resmiBuyut(img) {
+    var o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer';
+    var i = document.createElement('img'); i.src = img.src; i.style.cssText = 'max-width:95%;max-height:95%';
+    o.appendChild(i); o.onclick = function() { o.remove(); }; document.body.appendChild(o);
+}
+
+// Kanıt listesi (XSS korumalı)
+kanitlariYukle = function() {
+    var list = document.getElementById('proof-list');
+    list.innerHTML = 'Yükleniyor...';
+    var sa = document.getElementById('select-all-proofs'); if (sa) sa.checked = false;
+    db.collection("proofs").where("status", "==", "pending").get().then(function(qs) {
+        list.innerHTML = qs.empty ? 'Bekleyen kanıt yok.' : '';
+        qs.forEach(function(doc) {
+            var p = doc.data();
+            var cek = !!p.giveawayId;
+            var renk = cek ? 'var(--purple)' : 'var(--primary)';
+            var odul = cek ? "Katılım Bedeli: " + esc(p.cost) + " NC" : (p.paid ? "NC peşin verildi: " + esc(p.reward) + " NC" : "Kazanç: " + esc(p.reward) + " NC (eski sistem)");
+            var img = /^data:image\//.test(p.imageUrl || '') ? p.imageUrl : '';
+            list.innerHTML += `
+            <div class="list-item" style="flex-direction:column; align-items:flex-start; border-left-color:${renk};">
+                <div class="proof-checkbox-wrapper">
+                    <input type="checkbox" class="proof-checkbox" value="${doc.id}">
+                    <div class="item-info" style="width:100%;">
+                        <h4 style="color:${renk}">${cek ? '🎁 ÇEKİLİŞ KATILIMI' : '📝 NORMAL GÖREV'} - Görev: ${esc(p.taskTitle)}</h4>
+                        <p>Kullanıcı: ${esc(p.userEmail)} | ${odul}</p>
+                    </div>
+                </div>
+                <img src="${img}" class="proof-img" onclick="resmiBuyut(this)">
+                <div class="action-area" style="margin-top:15px;">
+                    <button class="btn-approve" onclick="kanitOnayla('${doc.id}')">✅ Onayla</button>
+                    <button class="btn-reject" onclick="kanitReddet('${doc.id}')">❌ Reddet (NC geri alınır)</button>
+                </div>
+            </div>`;
+        });
+    });
+};
+
+// Destek talepleri (XSS korumalı)
+destekTalepleriniYukle = function() {
+    var list = document.getElementById('ticket-list');
+    list.innerHTML = 'Yükleniyor...';
+    db.collection("tickets").where("status", "==", "open").get().then(function(qs) {
+        list.innerHTML = qs.empty ? 'Bekleyen talep yok.' : '';
+        qs.forEach(function(doc) {
+            var t = doc.data();
+            list.innerHTML += `
+            <div class="list-item" style="border-left-color:var(--blue); flex-direction:column; align-items:flex-start;">
+                <div class="item-info" style="width:100%; margin-bottom:10px;"><h4 style="color:var(--blue);">${esc(t.userEmail)}</h4><p style="margin-top:5px; color:var(--text-main);">"${esc(t.message)}"</p></div>
+                <button class="btn-approve" style="flex:none; width:auto; padding:8px 15px;" onclick="talebiKapat('${doc.id}')">✅ Kapat</button>
+            </div>`;
+        });
+    });
+};
+
+// Görev listesi (tırnak işareti içeren başlıklar düzenleme butonunu bozmasın)
+var _gorevListesi = {};
+function gorevDuzenleAc(id) {
+    var d = _gorevListesi[id];
+    openEditModal(id, d.title, d.url, d.reward, d.instruction || '');
+}
+gorevleriYukle = function() {
+    var list = document.getElementById('task-list');
+    list.innerHTML = 'Yükleniyor...';
+    var sa = document.getElementById('select-all-tasks'); if (sa) sa.checked = false;
+    db.collection("tasks").get().then(function(qs) {
+        _gorevListesi = {};
+        list.innerHTML = qs.empty ? 'Görev yok.' : '';
+        qs.forEach(function(doc) {
+            var d = doc.data(); _gorevListesi[doc.id] = d;
+            list.innerHTML += `
+            <div class="list-item" style="border-left-color:var(--primary);">
+                <div class="proof-checkbox-wrapper" style="margin-bottom:0;">
+                    <input type="checkbox" class="task-checkbox" value="${doc.id}">
+                    <div class="item-info"><h4>${esc(d.title)}</h4><p>${esc(d.reward)} NC</p></div>
+                </div>
+                <div style="display:flex; gap:5px;">
+                    <button class="btn-add-nc" onclick="gorevDuzenleAc('${doc.id}')">✏️ Düzenle</button>
+                    <button class="btn-delete" onclick="sil('tasks', '${doc.id}')">Sil</button>
+                </div>
+            </div>`;
+        });
+    });
+};
+
+// Mail'i olmayan kullanıcıda arama çökmesin
+kullaniciAra = function() {
+    var q = document.getElementById('user-search').value.toLowerCase();
+    kullanicilariEkranaYaz(tumKullanicilar.filter(function(u) { return (u.email || '').toLowerCase().includes(q); }));
+};
     </script>
 </body>
 </html>
