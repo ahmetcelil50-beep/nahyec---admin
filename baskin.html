@@ -7170,6 +7170,144 @@ sHook('finishBattle', function () {
   };
 })();
 /* ===== TABLET DÜZELTMESİ + SES PAKETİ SONU ===== */
+/* ===== SİYAH EKRAN + SES V2 ===== */
+(function () {
+  var A = window.AudioContext || window.webkitAudioContext;
+  if (!A) return;
+  function W() { var c = new A(); window._ctx = c; return c; }
+  W.prototype = A.prototype; window.AudioContext = W; window.webkitAudioContext = W;
+})();
+var _om = Snd.music; _om('none');
+
+/* A) Tam ekran güvenliği */
+(function () {
+  var K = 'nhy_fs_try', N = 'nhy_nofs', ls = localStorage, t = +ls.getItem(K) || 0;
+  if (t && Date.now() - t < 90000) ls.setItem(N, '1');
+  ls.removeItem(K);
+  if (/[?&]fs=1/.test(location.search)) ls.removeItem(N);
+  var multi = Math.abs(innerWidth - screen.width) > 12, el = document.documentElement;
+  var canFS = !ls.getItem(N) && !multi && !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  if (Math.min(screen.width, screen.height) >= 600 && !/[?&]scene=1/.test(location.search)) bakeScene = function () {};
+  var st = document.createElement('style');
+  st.textContent = '.island-ship-group{animation:none!important}'; document.head.appendChild(st);
+  var old = document.getElementById('fs-start'), fs = old.cloneNode(false);
+  fs.id = 'fs-start'; old.parentNode.replaceChild(fs, old);
+  var bs = 'width:260px;padding:13px;border-radius:12px;border:2px solid #ffcc80;background:linear-gradient(180deg,#ff9800,#e65100);color:#fff;font:900 15px inherit;font-family:inherit';
+  fs.innerHTML = '<div style="font-size:56px">🏝️</div><div>NAHYEC</div><button id="go-play" style="' + bs + '">▶ OYNA</button>' +
+    (canFS ? '<button id="go-fs" style="' + bs.replace('#e65100', '#455a64').replace('#ff9800', '#78909c') + '">⛶ TAM EKRAN OYNA</button>'
+      : '<div style="font-size:12px;opacity:.75;font-weight:700;max-width:280px">' + (multi ? 'Küçük/bölünmüş pencerede tam ekran kapalı' : 'Tam ekran bu cihazda kapalı (açmak için adrese ?fs=1 ekle)') + '</div>');
+  function start(full) {
+    Snd.unlock(); fs.style.display = 'none';
+    if (full) {
+      ls.setItem(K, String(Date.now()));
+      var rq = el.requestFullscreen || el.webkitRequestFullscreen;
+      try { var p = rq.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    setTimeout(refreshView, 400);
+  }
+  document.getElementById('go-play').onclick = function () { start(false); };
+  var g = document.getElementById('go-fs'); if (g) g.onclick = function () { start(true); };
+})();
+refreshView = function () {
+  var a = document.querySelector('.screen.active'), m = a && a.id.replace('screen-', '');
+  if (m && cameras[m]) applyCamera(m);
+  if (typeof sizeTcv === 'function') { sizeTcv(); drawTroops(); }
+};
+
+/* B) Ses V2 */
+var Q = (function () {
+  var c, out, bm, bx, rv, nb, hb = null, tm = 0, last = {};
+  function init() {
+    if (c) return true;
+    if (!window._ctx) return false;
+    c = window._ctx; out = c.createGain(); out.connect(c.destination);
+    nb = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    var d = nb.getChannelData(0), i, h; for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var n = c.sampleRate * 2.2 | 0, ir = c.createBuffer(2, n, c.sampleRate);
+    for (h = 0; h < 2; h++) { var x = ir.getChannelData(h); for (i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); }
+    rv = c.createConvolver(); rv.buffer = ir; var rg = c.createGain(); rg.gain.value = .3; rv.connect(rg); rg.connect(out);
+    bm = c.createGain(); bx = c.createGain();
+    [bm, bx].forEach(function (b) { b.connect(out); var s = c.createGain(); s.gain.value = .25; b.connect(s); s.connect(rv); });
+    vol(); return true;
+  }
+  function vol() { if (c) { bm.gain.value = Snd.get('m') * .5; bx.gain.value = Snd.get('s') * .9; } }
+  function G(t, a, d, v, b, pan) {
+    var g = c.createGain(), n = g;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d);
+    if (pan && c.createStereoPanner) { var p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; }
+    n.connect(b); return g;
+  }
+  function T(f, t, a, d, v, ty, o) {
+    o = o || {}; var s = c.createOscillator(); s.type = ty || 'sine'; s.frequency.setValueAtTime(f, t);
+    if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + a + d);
+    var g = G(t, a, d, v, o.b || bx, o.pan);
+    if (o.lp) { var l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = o.lp; s.connect(l); l.connect(g); } else s.connect(g);
+    s.start(t); s.stop(t + a + d + .05);
+  }
+  function N(t, a, d, v, ft, ff, o) {
+    o = o || {}; var s = c.createBufferSource(), f = c.createBiquadFilter();
+    s.buffer = nb; s.loop = true; f.type = ft; f.frequency.setValueAtTime(ff, t);
+    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + a + d);
+    f.Q.value = o.q || 1; var g = G(t, a, d, v, o.b || bx, o.pan);
+    s.connect(f); f.connect(g); s.start(t, Math.random()); s.stop(t + a + d + .05);
+  }
+  function ring(t, f, v, p) { [1, 2.76, 5.4].forEach(function (m, k) { T(f * m, t, .001, .5 / (k + 1), v / (k + 1), 'sine', { pan: p }); }); }
+  var F = {
+    hit: function (t, v, p) { N(t, .001, .05, .22 * v, 'bandpass', 3400, { q: 4, pan: p }); ring(t, 900 + Math.random() * 500, .1 * v, p); T(190, t, .002, .07, .2 * v, 'triangle', { to: 90, pan: p }); },
+    stone: function (t, v, p) { N(t, .001, .1, .25 * v, 'bandpass', 800, { q: 2, pan: p }); T(130, t, .002, .12, .3 * v, 'sine', { to: 55, pan: p }); N(t + .01, .001, .05, .1 * v, 'highpass', 4000, { pan: p }); },
+    thud: function (t, v, p) { T(150, t, .002, .1, .3 * v, 'sine', { to: 60, pan: p }); N(t, .001, .05, .12 * v, 'lowpass', 1000, { pan: p }); },
+    die: function (t, v, p) {
+      var s = c.createOscillator(), g = G(t, .03, .45, .13 * v, bx, p);
+      s.type = 'sawtooth'; s.frequency.setValueAtTime(240, t); s.frequency.exponentialRampToValueAtTime(80, t + .45);
+      [550, 950].forEach(function (fr) { var b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = 5; s.connect(b); b.connect(g); });
+      s.start(t); s.stop(t + .6); T(110, t + .3, .002, .12, .2 * v, 'sine', { to: 50, pan: p });
+    },
+    cannon: function (t, v, p) { T(75, t, .003, .55, .7 * v, 'sine', { to: 24, pan: p }); N(t, .001, .12, .5 * v, 'highpass', 2500, { pan: p }); N(t, .002, .6, .4 * v, 'lowpass', 900, { to: 80, pan: p }); T(180, t, .001, .1, .25 * v, 'sawtooth', { to: 60, lp: 1200, pan: p }); },
+    collapse: function (t, v, p) { N(t, .02, 1.1, .5 * v, 'lowpass', 1200, { to: 70, pan: p }); T(60, t, .005, .9, .55 * v, 'sine', { to: 22, pan: p }); for (var k = 0; k < 7; k++) N(t + .08 + k * .1, .001, .05, .14 * v, 'bandpass', 600 + Math.random() * 1200, { pan: p }); },
+    vault: function (t, v, p) { F.collapse(t, v, p); for (var k = 0; k < 12; k++) T(1500 + Math.random() * 1500, t + .25 + k * .055, .002, .18, .07, 'square', { lp: 6000 }); [262, 330, 392].forEach(function (f) { T(f, t + .2, .01, 2, .06, 'triangle'); }); },
+    deploy: function (t, v, p) { N(t, .005, .08, .07 * v, 'bandpass', 700, { pan: p }); T(200, t, .02, .12, .06 * v, 'triangle', { to: 150, lp: 900, pan: p }); }
+  };
+  var GAP = { hit: 45, stone: 45, thud: 40, die: 40, deploy: 55, cannon: 70, collapse: 80, vault: 200 };
+  var CH = [[146.83, 220, 293.66, 369.99], [123.47, 185, 246.94, 293.66], [98, 196, 293.66, 369.99], [110, 164.81, 220, 277.18]];
+  var PN = [587.33, 659.25, 739.99, 880, 987.77, 1174.66];
+  function step(i, t, b) {
+    if (i % 8 === 0) CH[(i / 8 | 0) % 4].forEach(function (f, k) {
+      T(f, t, 3, 7, k ? .04 : .06, 'sine', { b: b, lp: 900 }); T(f * 1.004, t, 3, 7, .018, 'triangle', { b: b, lp: 800 });
+    });
+    if (Math.random() < .3) { var f = PN[Math.random() * 6 | 0]; T(f, t, .004, 1.6, .05, 'triangle', { b: b, lp: 3000 }); T(f * 2, t, .004, .6, .012, 'sine', { b: b }); }
+    if (Math.random() < .04) { var q = 2600 + Math.random() * 1600; for (var k = 0; k < 3; k++) T(q, t + k * .09, .005, .07, .03, 'sine', { b: b, to: q * 1.3 }); }
+  }
+  return {
+    init: init, vol: vol,
+    sfx: function (n, o) {
+      if (!F[n] || !init()) return false;
+      var now = c.currentTime;
+      if (last[n] && now - last[n] < (GAP[n] || 40) / 1000) return true;
+      last[n] = now; F[n](now + .01, o.v == null ? 1 : o.v, o.pan || 0); return true;
+    },
+    home: function (on) {
+      if (on && hb) return;
+      clearInterval(tm); tm = 0;
+      if (hb && c) { hb.gain.setTargetAtTime(0, c.currentTime, .6); hb = null; }
+      if (!on || !init()) return;
+      vol(); hb = c.createGain(); hb.gain.value = 1; hb.connect(bm);
+      var cur = hb, i = 0, nx = c.currentTime + .2;
+      tm = setInterval(function () { if (cur !== hb) return; while (nx < c.currentTime + .5) { step(i++, nx, cur); nx += 1; } }, 200);
+    }
+  };
+})();
+
+(function () {
+  var op = Snd.play, ou = Snd.unlock, oc = Snd.onchange;
+  Snd.play = function (n, o) { if (!(Snd.get('s') > 0) || !Q.sfx(n, o || {})) op(n, o); };
+  Snd.music = function (n) { if (n === 'home') { _om('none'); Q.home(true); } else { Q.home(false); _om(n); } };
+  Snd.unlock = function () {
+    ou();
+    if (Q.init()) { Q.vol(); var a = document.querySelector('.screen.active'); if (a && a.id === 'screen-home') Q.home(true); }
+  };
+  Snd.onchange = function () { if (oc) oc(); Q.vol(); };
+})();
+/* ===== SİYAH EKRAN + SES V2 SONU ===== */
 </script>
 </body>
 </html>
