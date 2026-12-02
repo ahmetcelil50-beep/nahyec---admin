@@ -6814,6 +6814,362 @@ setGauges = function (en, me) {
   (function f(t) { n++; if (t - t0 >= 1000) { e.textContent = n + ' FPS'; n = 0; t0 = t; } requestAnimationFrame(f); })(performance.now());
 })();
 /* ===== MOTOR SONU ===== */
+/* ===== TABLET DÜZELTMESİ + SES PAKETİ ===== */
+var SAFE = /[?&]safe=1/.test(location.search);
+if (SAFE) bakeScene = function () {};
+
+/* A) Hata kutusu + ada resmi yüklenmezse eski çizime dön */
+(function () {
+  var n = 0;
+  window.addEventListener('error', function (e) {
+    if (n++ > 2) return;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;background:#7f1d1d;color:#fff;font:700 11px monospace;padding:6px;border-radius:6px';
+    d.textContent = 'HATA: ' + e.message + ' (satır ' + (e.lineno || '?') + ')';
+    d.onclick = function () { d.remove(); };
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 20000);
+  });
+  document.addEventListener('error', function (e) {
+    if (e.target && e.target.className === 'scene-img') {
+      sceneURL = null;
+      ['home', 'search', 'battle'].forEach(function (m) { var x = document.getElementById(m + '-map'); if (x) x._sk = null; });
+      renderHomeVillage();
+    }
+  }, true);
+})();
+
+/* B) Başlangıç ekranı: tablette kilit yok, tam ekrandan sonra yenile */
+function refreshView() {
+  ['home', 'search', 'battle'].forEach(function (m) { applyCamera(m); });
+  if (typeof sizeTcv === 'function') { sizeTcv(); drawTroops(); }
+  renderHomeVillage();
+}
+(function () {
+  var old = document.getElementById('fs-start'), oldG = document.getElementById('rot-guard');
+  if (oldG) oldG.remove();
+  var fs = old.cloneNode(true);
+  old.parentNode.replaceChild(fs, old);
+  var small = Math.min(screen.width, screen.height) < 600;
+  var g = document.createElement('div');
+  g.style.cssText = 'position:fixed;inset:0;z-index:9500;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#12699a,#073452);font-weight:900;font-size:22px;text-align:center';
+  g.innerHTML = '<div style="font-size:56px">📱</div><div>Telefonu dikey çevir</div>';
+  document.body.appendChild(g);
+  function chk() { g.style.display = (small && innerWidth > innerHeight) ? 'flex' : 'none'; }
+  window.addEventListener('resize', chk); chk();
+  fs.addEventListener('click', function () {
+    Snd.unlock();
+    fs.style.display = 'none';
+    var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+    try { var p = rq && rq.call(el); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    if (small) { try { screen.orientation.lock('portrait').catch(function () {}); } catch (e) {} }
+    [150, 700, 1500].forEach(function (t) { setTimeout(refreshView, t); });
+  });
+  document.addEventListener('fullscreenchange', function () { setTimeout(refreshView, 200); setTimeout(refreshView, 900); });
+})();
+
+/* C) SES MOTORU (hepsi sentezlenir) */
+var Snd = (function () {
+  var C, bus = {}, nb, S = { m: .7, s: .85 }, cur = null, want = null, M = {}, last = {}, bt = [], mar = null, live = false;
+  try { var sv = JSON.parse(localStorage.getItem('nhy_snd')); if (sv && sv.m != null) S = sv; } catch (e) {}
+  function vol() { if (!C) return; bus.m.gain.setTargetAtTime(S.m * .55, C.currentTime, .05); bus.s.gain.setTargetAtTime(S.s, C.currentTime, .05); }
+  function can(k, gap) {
+    var n = C.currentTime;
+    if (last[k] && n - last[k] < gap / 1000) return false;
+    bt = bt.filter(function (x) { return n - x < .12; });
+    if (bt.length > 16) return false;
+    last[k] = n; bt.push(n); return true;
+  }
+  function env(g, t, a, d, v) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  function dest(p, b) {
+    b = b || bus.s;
+    if (p && C.createStereoPanner) { var n = C.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); n.connect(b); return n; }
+    return b;
+  }
+  function tone(f, t, a, d, v, type, o) {
+    o = o || {};
+    var os = C.createOscillator(), g = C.createGain();
+    os.type = type || 'sine'; os.frequency.setValueAtTime(f, t);
+    if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + a + d);
+    env(g, t, a, d, v);
+    if (o.lp) { var fl = C.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; os.connect(fl); fl.connect(g); } else os.connect(g);
+    g.connect(dest(o.pan, o.bus)); os.start(t); os.stop(t + a + d + .05);
+  }
+  function noise(t, a, d, v, ft, ff, o) {
+    o = o || {};
+    var s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain();
+    s.buffer = nb; s.loop = true; f.type = ft || 'bandpass'; f.frequency.setValueAtTime(ff || 1000, t);
+    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + a + d);
+    f.Q.value = o.q || 1; env(g, t, a, d, v);
+    s.connect(f); f.connect(g); g.connect(dest(o.pan, o.bus)); s.start(t, Math.random()); s.stop(t + a + d + .05);
+  }
+  function voice(t, f0, f1, d, v, p, F) {
+    var os = C.createOscillator(), g = C.createGain();
+    os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + d);
+    env(g, t, .03, d, v);
+    (F || [650, 1050]).forEach(function (fr) { var b = C.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = 6; os.connect(b); b.connect(g); });
+    g.connect(dest(p)); os.start(t); os.stop(t + d + .1);
+  }
+
+  var X = {
+    click: function (t) { tone(880, t, .002, .05, .1, 'triangle', { to: 520 }); },
+    open: function (t) { noise(t, .01, .14, .05, 'bandpass', 500, { to: 2600 }); tone(560, t, .01, .12, .06); },
+    ok: function (t) { tone(660, t, .004, .12, .1); tone(990, t + .07, .004, .2, .09); },
+    err: function (t) { tone(190, t, .004, .2, .14, 'square', { to: 120, lp: 700 }); },
+    coin: function (t, o) { tone(1568, t, .002, .08, .1 * o.v, 'square', { lp: 6000 }); tone(2093, t + .06, .002, .25, .09 * o.v, 'square', { lp: 6000 }); },
+    loss: function (t, o) { tone(520, t, .003, .12, .09 * o.v, 'triangle', { to: 300 }); tone(330, t + .08, .003, .2, .09 * o.v, 'triangle', { to: 200 }); },
+    build: function (t) { for (var k = 0; k < 2; k++) { tone(150, t + k * .16, .002, .12, .35, 'triangle', { to: 70 }); noise(t + k * .16, .001, .08, .18, 'bandpass', 1400); } },
+    upgrade: function (t) { [392, 494, 587, 784, 988].forEach(function (f, k) { tone(f, t + k * .07, .004, .3, .1, 'triangle'); tone(f * 2, t + k * .07, .004, .2, .03); }); noise(t + .35, .01, .5, .04, 'highpass', 6000); },
+    place: function (t) { tone(110, t, .002, .14, .4, 'sine', { to: 55 }); noise(t, .001, .07, .15, 'lowpass', 900); },
+    stash: function (t) { noise(t, .02, .22, .08, 'bandpass', 3000, { to: 700 }); },
+    chop: function (t) { noise(t, .001, .06, .3, 'bandpass', 1800, { q: 3 }); tone(210, t, .002, .1, .3, 'triangle', { to: 90 }); noise(t + .22, .1, .6, .13, 'lowpass', 1500, { to: 200 }); },
+    shield: function (t) { [523, 659, 784, 1047, 1319].forEach(function (f, k) { tone(f, t + k * .06, .01, .6, .07); }); noise(t, .1, .8, .03, 'highpass', 5000); },
+    shieldoff: function (t) { tone(880, t, .005, .4, .1, 'sawtooth', { to: 180, lp: 2000 }); },
+    train: function (t, o) { tone(300 + (o.k || 0) * 6, t, .002, .06, .12, 'square', { lp: 2000 }); },
+    deploy: function (t, o) { voice(t, 170, 130, .18, .09 * o.v, o.pan); noise(t, .005, .09, .08 * o.v, 'bandpass', 900, { pan: o.pan }); },
+    rush: function (t) { for (var k = 0; k < 6; k++) voice(t + k * .05, 150 + k * 7, 120, .25, .06, (k - 3) / 4); noise(t, .1, .6, .1, 'bandpass', 800, { to: 300 }); },
+    cannon: function (t, o) { tone(95, t, .003, .45, .6 * o.v, 'sine', { to: 28, pan: o.pan }); noise(t, .002, .35, .4 * o.v, 'lowpass', 1800, { to: 120, pan: o.pan }); },
+    hit: function (t, o) { noise(t, .001, .05, .2 * o.v, 'bandpass', 3200, { q: 4, pan: o.pan }); tone(1900 + Math.random() * 500, t, .001, .14, .07 * o.v, 'triangle', { pan: o.pan }); tone(240, t, .002, .06, .15 * o.v, 'triangle', { to: 140, pan: o.pan }); },
+    stone: function (t, o) { noise(t, .001, .09, .2 * o.v, 'bandpass', 900, { q: 2, pan: o.pan }); tone(160, t, .002, .09, .2 * o.v, 'triangle', { to: 80, pan: o.pan }); },
+    thud: function (t, o) { tone(140, t, .002, .09, .3 * o.v, 'sine', { to: 60, pan: o.pan }); noise(t, .001, .05, .12 * o.v, 'lowpass', 1200, { pan: o.pan }); },
+    die: function (t, o) { voice(t, 230, 80, .42, .13 * o.v, o.pan, [520, 900]); },
+    collapse: function (t, o) { noise(t, .01, .9, .45 * o.v, 'lowpass', 1400, { to: 90, pan: o.pan }); tone(70, t, .005, .7, .5 * o.v, 'sine', { to: 25, pan: o.pan }); for (var k = 0; k < 5; k++) noise(t + .1 + k * .09, .001, .06, .12 * o.v, 'bandpass', 700 + Math.random() * 900, { pan: o.pan }); },
+    vault: function (t, o) { X.collapse(t, o); for (var k = 0; k < 10; k++) tone(1400 + Math.random() * 1400, t + .2 + k * .06, .002, .15, .08, 'square', { lp: 6000 }); tone(130, t, .01, 2.5, .2); tone(262, t, .01, 2, .1); tone(391, t, .01, 1.6, .06); },
+    star: function (t, o) { var f = [784, 988, 1175][o.k || 0] || 784; tone(f, t, .005, .6, .12, 'triangle'); tone(f * 2, t, .005, .4, .05); noise(t, .01, .4, .03, 'highpass', 7000); },
+    horn: function (t) { [0, .6].forEach(function (d) { [196, 294, 392].forEach(function (f) { tone(f, t + d, .06, .5, .1, 'sawtooth', { lp: 900 }); }); }); },
+    win: function (t) { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, k) { tone(f, t + k * .14, .01, .5, .11, 'triangle'); tone(f / 2, t + k * .14, .01, .5, .07, 'sawtooth', { lp: 900 }); }); },
+    lose: function (t) { [392, 349, 311, 262].forEach(function (f, k) { tone(f, t + k * .28, .02, .7, .1, 'sawtooth', { lp: 800 }); }); },
+    tick: function (t) { tone(1200, t, .001, .04, .1, 'square', { lp: 3000 }); },
+    whoosh: function (t) { noise(t, .08, .35, .08, 'bandpass', 400, { to: 3000, q: 1.5 }); }
+  };
+  var G = { hit: 50, stone: 50, thud: 40, deploy: 60, coin: 70, cannon: 80, die: 45, train: 45, click: 40, ok: 150, err: 250, loss: 60, tick: 0 };
+  function play(n, o) {
+    if (!C || !X[n] || S.s <= 0) return;
+    o = o || {}; if (o.v == null) o.v = 1;
+    if (!can(n, G[n] != null ? G[n] : 30)) return;
+    X[n](C.currentTime + .01, o);
+  }
+
+  /* Müzik */
+  var HZ = [293.66, 311.13, 369.99, 392, 440, 466.16, 523.25, 587.33];
+  var MEL = [[0,0,3],[3,1,1],[4,2,2],[6,3,2],[8,4,3],[11,3,1],[12,2,2],[14,1,2],[16,2,3],[19,3,1],[20,4,2],[22,5,2],[24,7,3],[27,6,1],[28,5,2],[30,4,1],[31,0,1]];
+  var CH = [[146.8, 220, 293.7, 440], [123.5, 185, 246.9, 370], [98, 196, 293.7, 392], [110, 220, 277.2, 440]];
+  var PENT = [293.66, 329.63, 369.99, 440, 493.88, 587.33];
+  function drone(f, v, b, m) {
+    var g = C.createGain(), lp = C.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 180; g.gain.value = v; lp.connect(g); g.connect(b);
+    var os = [f, f * 1.011, f * 1.5].map(function (x, k) { var o = C.createOscillator(); o.type = k === 2 ? 'triangle' : 'sawtooth'; o.frequency.value = x; o.connect(lp); o.start(); return o; });
+    var l = C.createOscillator(), lg = C.createGain(); l.frequency.value = .07; lg.gain.value = 70; l.connect(lg); lg.connect(lp.frequency); l.start();
+    m.nodes.push.apply(m.nodes, os.concat([l]));
+  }
+  function waves(b, m) {
+    var s = C.createBufferSource(), lp = C.createBiquadFilter(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain();
+    s.buffer = nb; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 650; g.gain.value = .07;
+    l.frequency.value = .11; lg.gain.value = .06; l.connect(lg); lg.connect(g.gain);
+    s.connect(lp); lp.connect(g); g.connect(b); s.start(); l.start(); m.nodes.push(s, l);
+  }
+  function bird(t, b) { var f = 2600 + Math.random() * 1600; for (var k = 0; k < 3; k++) tone(f, t + k * .09, .005, .07, .035, 'sine', { to: f * 1.35, bus: b }); }
+  function drum(t, b, v) { tone(120, t, .003, .25, .5 * v, 'sine', { to: 45, bus: b }); noise(t, .002, .06, .12 * v, 'lowpass', 600, { bus: b }); }
+  function rim(t, b) { noise(t, .001, .05, .12, 'bandpass', 2600, { bus: b, q: 3 }); tone(520, t, .001, .04, .06, 'triangle', { bus: b }); }
+  function zil(t, b) { noise(t, .001, .35, .07, 'highpass', 7000, { bus: b }); }
+  function zurna(f, t, len, b) {
+    var o1 = C.createOscillator(), o2 = C.createOscillator(), g = C.createGain(), bp = C.createBiquadFilter(), lf = C.createOscillator(), lg = C.createGain();
+    o1.type = o2.type = 'sawtooth'; o1.frequency.value = f; o2.frequency.value = f * 1.006;
+    lf.frequency.value = 5.5; lg.gain.value = f * .012; lf.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
+    bp.type = 'bandpass'; bp.frequency.value = Math.min(f * 3, 3000); bp.Q.value = 1.4;
+    env(g, t, .02, len + .08, .09);
+    o1.connect(bp); o2.connect(bp); bp.connect(g); g.connect(b);
+    o1.start(t); o2.start(t); lf.start(t);
+    [o1, o2, lf].forEach(function (o) { o.stop(t + len + .2); });
+  }
+  var MOODS = {
+    home: { dt: .5, init: function (m) { waves(m.bus, m); }, step: function (i, t, b) {
+      if (i % 16 === 0) CH[(i / 16) % 4].forEach(function (f) { tone(f, t, 2.5, 6, .08, 'triangle', { bus: b, lp: 900 }); });
+      if (Math.random() < .22) { var f = PENT[(Math.random() * 6) | 0]; tone(f, t, .01, 1.8, .1, 'sine', { bus: b }); tone(f * 2, t, .01, .9, .03, 'sine', { bus: b }); }
+      if (Math.random() < .05) bird(t, b);
+    } },
+    search: { dt: .25, init: function (m) { drone(55, .16, m.bus, m); drone(82.4, .05, m.bus, m); }, step: function (i, t, b) {
+      var s = i % 8;
+      if (s === 0 || s === 2) tone(70, t, .004, .22, s ? .28 : .42, 'sine', { to: 38, bus: b });
+      if (i % 32 === 12) { tone(466, t, 1.2, 2.2, .05, 'sawtooth', { lp: 1400, bus: b }); tone(440, t, 1.4, 2, .05, 'sawtooth', { lp: 1400, bus: b }); }
+      if (Math.random() < .06) noise(t, .02, .5, .03, 'bandpass', 1800, { to: 600, bus: b, q: 8 });
+    } },
+    battle: { dt: .14, init: function (m) { drone(41.2, .13, m.bus, m); }, step: function (i, t, b) {
+      var s = i % 16;
+      if (!live) { if (s === 0 || s === 8) drum(t, b, .5); return; }
+      if (s === 0 || s === 3 || s === 8 || s === 11) drum(t, b, s === 0 ? 1 : .8);
+      if (s % 4 === 2) rim(t, b);
+      if (s % 4 === 0) zil(t, b);
+      if (s >= 14) drum(t, b, .4);
+      var j = i % 32;
+      MEL.forEach(function (n) { if (n[0] === j) zurna(HZ[n[1]], t, n[2] * .14, b); });
+    } }
+  };
+  function music(n) {
+    want = n;
+    if (!C || n === cur) return;
+    if (cur && M[cur]) {
+      var o = M[cur];
+      o.bus.gain.setTargetAtTime(0, C.currentTime, .5);
+      setTimeout(function () { o.nodes.forEach(function (x) { try { x.stop(); } catch (e) {} }); try { o.bus.disconnect(); } catch (e) {} }, 2500);
+    }
+    cur = (n && MOODS[n]) ? n : null;
+    if (!cur) return;
+    var m = M[cur] = { bus: C.createGain(), nodes: [], i: 0, next: C.currentTime + .15, def: MOODS[cur] };
+    m.bus.gain.value = 0; m.bus.gain.setTargetAtTime(1, C.currentTime, .8); m.bus.connect(bus.m);
+    m.def.init(m);
+  }
+  setInterval(function () {
+    if (!C || !cur || !M[cur]) return;
+    var m = M[cur];
+    if (m.next < C.currentTime - .5) m.next = C.currentTime + .1;
+    while (m.next < C.currentTime + .4) { m.def.step(m.i++, m.next, m.bus); m.next += m.def.dt; }
+  }, 100);
+
+  function march(n) {
+    if (!C) return;
+    if (!mar) {
+      var s = C.createBufferSource(), lp = C.createBiquadFilter(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain();
+      s.buffer = nb; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 320; g.gain.value = 0;
+      l.frequency.value = 3.6; lg.gain.value = 0; l.connect(lg); lg.connect(g.gain);
+      s.connect(lp); lp.connect(g); g.connect(bus.s); s.start(); l.start(); mar = { g: g, lg: lg };
+    }
+    var v = Math.min(n, 60) / 60 * .25;
+    mar.g.gain.setTargetAtTime(v, C.currentTime, .3); mar.lg.gain.setTargetAtTime(v, C.currentTime, .3);
+  }
+  function unlock() {
+    if (C) { if (C.state !== 'running') C.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    C = new AC();
+    var mG = C.createGain(), cmp = C.createDynamicsCompressor();
+    mG.gain.value = .9; mG.connect(cmp); cmp.connect(C.destination);
+    bus.m = C.createGain(); bus.s = C.createGain(); bus.m.connect(mG); bus.s.connect(mG);
+    nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate);
+    var d = nb.getChannelData(0), i;
+    for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    var ir = C.createBuffer(2, C.sampleRate * 1.8, C.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var x = ir.getChannelData(ch); for (i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); }
+    var rv = C.createConvolver(), sd = C.createGain();
+    rv.buffer = ir; sd.gain.value = .22; bus.m.connect(sd); bus.s.connect(sd); sd.connect(rv); rv.connect(mG);
+    vol(); music(want || 'home');
+  }
+  var api = {
+    unlock: unlock, music: music, play: play, march: march,
+    marchOff: function () { if (mar) { mar.g.gain.setTargetAtTime(0, C.currentTime, .2); mar.lg.gain.setTargetAtTime(0, C.currentTime, .2); } },
+    live: function (v) { if (v && !live && C) noise(C.currentTime, .002, 1.2, .18, 'highpass', 5000); live = v; },
+    get: function (k) { return S[k]; },
+    adj: function (k, d) {
+      S[k] = Math.max(0, Math.min(1, Math.round((S[k] + d * .1) * 10) / 10));
+      try { localStorage.setItem('nhy_snd', JSON.stringify(S)); } catch (e) {}
+      vol(); if (api.onchange) api.onchange();
+    }
+  };
+  document.addEventListener('visibilitychange', function () { if (!C) return; if (document.hidden) C.suspend(); else C.resume(); });
+  return api;
+})();
+
+/* D) Ses düğmesi ve ayar paneli */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#snd-btn{position:fixed;right:12px;top:128px;z-index:9000;width:38px;height:38px;border-radius:11px;border:2px solid rgba(255,204,0,.45);background:rgba(20,12,4,.92);color:#ffcc00;font-size:17px}' +
+    '#snd-pan{position:fixed;right:58px;top:128px;z-index:9000;display:none;background:rgba(20,12,4,.96);border:2px solid #ffcc00;border-radius:12px;padding:8px 10px;font-weight:900;font-size:12px;color:#fff}' +
+    '#snd-pan div{display:flex;align-items:center;gap:6px;margin:4px 0}#snd-pan span{width:42px}#snd-pan b{min-width:38px;text-align:center;color:#ffcc00}' +
+    '#snd-pan button{width:30px;height:30px;border-radius:8px;border:1.5px solid #ffcc00;background:#2a1a0a;color:#ffcc00;font-weight:900;font-size:16px}';
+  document.head.appendChild(st);
+  var b = document.createElement('button'), p = document.createElement('div');
+  b.id = 'snd-btn'; p.id = 'snd-pan';
+  function row(l, k) { return '<div><span>' + l + '</span><button onclick="Snd.adj(\'' + k + '\',-1)">−</button><b>' + Math.round(Snd.get(k) * 100) + '%</b><button onclick="Snd.adj(\'' + k + '\',1)">+</button></div>'; }
+  function draw() { b.textContent = (Snd.get('m') + Snd.get('s') > 0) ? '🔊' : '🔇'; p.innerHTML = row('Müzik', 'm') + row('Efekt', 's'); }
+  b.onclick = function () { p.style.display = p.style.display === 'block' ? 'none' : 'block'; };
+  Snd.onchange = draw; draw();
+  document.body.appendChild(b); document.body.appendChild(p);
+})();
+
+/* E) Oyun olaylarına bağla */
+function sHook(name, fn) {
+  var o = window[name];
+  if (typeof o !== 'function') return;
+  window[name] = function () {
+    var a = arguments, nc = currentNC, r = o.apply(this, a);
+    try { fn(r, a, nc); } catch (e) {}
+    return r;
+  };
+}
+function sOpt(x, y) {
+  var c = cameras.battle, sx = (x - MAP_W / 2) * c.scale + c.x, sy = (y - MAP_H / 2) * c.scale + c.y;
+  return { pan: Math.max(-1, Math.min(1, sx / (innerWidth / 2))) * .8, v: (Math.abs(sx) < innerWidth / 2 + 40 && Math.abs(sy) < innerHeight / 2 + 40) ? 1 : .35 };
+}
+document.addEventListener('pointerdown', function (e) {
+  Snd.unlock();
+  if (e.target.closest && e.target.closest('button,.zoom-btn,.shield-badge')) Snd.play('click');
+}, true);
+
+sHook('showScreen', function (r, a) {
+  var id = a[0];
+  Snd.music(id === 'screen-home' ? 'home' : id === 'screen-search' ? 'search' : id === 'screen-battle' ? 'battle' : null);
+  if (id !== 'screen-battle') { Snd.live(false); Snd.marchOff(); }
+});
+['openBarracks', 'openBuildModal', 'openLog', 'openTop100', 'openBuyShieldModal', 'openBuildingModal', 'openRenameModal'].forEach(function (n) { sHook(n, function () { Snd.play('open'); }); });
+sHook('buildNewBuilding', function (r, a, nc) { if (currentNC < nc) Snd.play('build'); });
+sHook('upgradeBuilding', function (r, a, nc) { if (currentNC < nc) Snd.play('upgrade'); });
+sHook('trainTroop', function (r) { if (r) Snd.play('train', { k: (currentVillage.army.janissary || 0) % 12 }); });
+sHook('moveBuildingToStash', function () { Snd.play('stash'); });
+sHook('tryPlaceFromStashAtWorld', function (r) { if (r) Snd.play('place'); });
+sHook('confirmRemoveTree', function () { Snd.play('chop'); });
+sHook('confirmBuyShield', function (r, a, nc) { if (currentNC < nc) Snd.play('shield'); });
+sHook('confirmRemoveShield', function () { Snd.play('shieldoff'); });
+sHook('findNextEnemy', function () { Snd.play('whoosh'); });
+sHook('launchBattleNow', function () { Snd.play('horn'); });
+sHook('deployTroopAt', function (r, a) { if (r) { Snd.live(true); Snd.play('deploy', sOpt(a[1], a[2])); } });
+sHook('autoDeploy', function () { if (battle && battle.deployedAny) Snd.play('rush'); });
+sHook('spawnCannonball', function (r, a) { Snd.play('cannon', sOpt(a[0], a[1])); });
+sHook('spawnLootText', function (r, a) { if (a[3]) Snd.play('coin', { v: .8 }); });
+sHook('showToast', function (r, a) {
+  var m = String(a[0] || ''), t = a[1];
+  if (m.indexOf('⭐') === 0) Snd.play('star', { k: Math.min(2, Math.max(0, (battle && battle.stars || 1) - 1)) });
+  else if (t === 'error') Snd.play('err');
+  else if (t === 'success') Snd.play('ok');
+});
+sHook('updateBattleHUD', function () {
+  if (!battle || battle.ended) return;
+  var tl = Math.ceil(battle.timeLeft);
+  if (tl <= 10 && tl > 0 && battle._tk !== tl) { battle._tk = tl; Snd.play('tick'); }
+  if ((battle._mt = (battle._mt || 0) + 1) % 4 === 0) {
+    var n = 0;
+    battle.troops.forEach(function (t) { if (t.hp > 0 && !t.isAtk) n++; });
+    Snd.march(n);
+  }
+});
+sHook('finishBattle', function () {
+  if (!battle || battle._snd) return;
+  battle._snd = 1;
+  Snd.music(null); Snd.marchOff();
+  Snd.play(battle.stars > 0 ? 'win' : 'lose');
+});
+(function () {
+  var o = damageBuilding;
+  damageBuilding = function (b) {
+    var was = b && b.destroyed, r = o.apply(this, arguments);
+    if (b && battle) {
+      var p = sOpt(b.x, b.y);
+      if (!was && b.destroyed) Snd.play(b.type === 'ncvault' ? 'vault' : 'collapse', p);
+      else Snd.play(b.type === 'wall' ? 'stone' : 'hit', p);
+    }
+    return r;
+  };
+  var q = damageTroop;
+  damageTroop = function (t) {
+    var was = t && t.hp > 0, r = q.apply(this, arguments);
+    if (was && battle) {
+      var p = sOpt(t.x, t.y);
+      if (t.hp <= 0) { Snd.play('die', p); setTimeout(function () { Snd.play('loss', { v: .8 }); }, 140); }
+      else Snd.play('thud', p);
+    }
+    return r;
+  };
+})();
+/* ===== TABLET DÜZELTMESİ + SES PAKETİ SONU ===== */
 </script>
 </body>
 </html>
