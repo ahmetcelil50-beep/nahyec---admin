@@ -8430,6 +8430,307 @@ applyQuality();
 ['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
 renderHomeVillage();
 /* ===== V6 SONU ===== */
-</script>
+/* ===== V7: HIZ + OKÇU ===== */
+TROOP_STATS.archer = { hp: 440, speed: 1.2, dmg: 200, range: 150, cooldown: 0.8, emoji: '🏹', cost: 10, size: 1, name: 'Okçu', desc: 'Uzaktan ok atar' };
+
+/* 1) CSS */
+(function () {
+  var s = document.createElement('style');
+  s.textContent = '.building::before,.building.wall-passable::before{display:none!important;content:none!important}' +
+    'body .map>canvas.plate-cv{display:block!important}body.q-ultra .building .b-svg{filter:none!important}' +
+    '#fx-hdr{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body.q-ultra #fx-ultra{mix-blend-mode:normal!important;opacity:.55}' +
+    '.troop-btn .ic img{width:36px;height:36px;display:block;margin:0 auto}';
+  document.head.appendChild(s);
+})();
+
+/* 2) Hızlı köy doğrulama (1000+ bina) */
+normalizeVillage = function (raw) {
+  var base = createDefaultVillage();
+  if (!raw || typeof raw !== 'object') return base;
+  var out = [], occ = new Set(), src = Array.isArray(raw.buildings) ? raw.buildings : [], i;
+  function put(type, lv, x, y) {
+    var sn = snapToGrid(x, y, type), k = getOccupiedKeys(sn.gx, sn.gy, type), ok = !!k, px = sn.x, py = sn.y;
+    if (ok) for (var j = 0; j < k.length; j++) if (occ.has(k[j])) { ok = false; break; }
+    if (!ok) { var f = findFreeTileNear(out, sn.gx, sn.gy, type), a; px = f.x; py = f.y; a = worldToAnchor(px, py, type); k = getOccupiedKeys(a.gx, a.gy, type) || []; }
+    k.forEach(function (q) { occ.add(q); });
+    out.push({ type: type, level: lv, x: px, y: py });
+  }
+  for (i = 0; i < src.length; i++) {
+    var b = src[i];
+    if (!b || !BUILDING_DATA[b.type]) continue;
+    var x = Number(b.x), y = Number(b.y);
+    if (!isFinite(x) || !isFinite(y) || x < 40 || x > MAP_W - 40 || y < 40 || y > MAP_H - 40) { var d0 = base.buildings[i] || base.buildings[0]; x = d0.x; y = d0.y; }
+    put(b.type, Math.max(1, Math.min(10, parseInt(b.level, 10) || 1)), x, y);
+  }
+  if (!out.some(function (o) { return o.type === 'ncvault'; })) {
+    var dv = base.buildings[0], vs = snapToGrid(dv.x, dv.y, 'ncvault');
+    if (!isPlacementValid(out, { type: 'ncvault', gx: vs.gx, gy: vs.gy }, -1)) vs = findFreeTileNear(out, vs.gx, vs.gy, 'ncvault');
+    out.unshift({ type: 'ncvault', level: 1, x: vs.x, y: vs.y });
+  }
+  var army = {};
+  if (raw.army && typeof raw.army === 'object') for (var k in TROOP_STATS) if (raw.army[k]) army[k] = Math.max(0, parseInt(raw.army[k], 10) || 0);
+  var rt = Array.isArray(raw.removedTrees) ? raw.removedTrees.filter(function (id) { return typeof id === 'string'; }) : [], st = [];
+  if (Array.isArray(raw.stash)) raw.stash.forEach(function (it) { if (it && isStorableType(it.type)) st.push({ type: it.type, level: Math.max(1, Math.min(10, parseInt(it.level, 10) || 1)) }); });
+  return { buildings: out, army: army, removedTrees: rt, stash: st };
+};
+
+/* 3) Duvar resmi paylaşımı + zemin plakası canvas'ı */
+var wallImg = {};
+(function () {
+  var g = getBuildingSVG;
+  getBuildingSVG = function (type, lv, nb) {
+    if (type !== 'wall') return g(type, lv, nb);
+    var n = nb || {}, key = (lv || 1) + ':' + (n.n ? 1 : 0) + (n.s ? 1 : 0) + (n.e ? 1 : 0) + (n.w ? 1 : 0), u = wallImg[key];
+    if (!u) u = wallImg[key] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g(type, lv, nb).replace('<svg class="b-svg"', '<svg xmlns="http://www.w3.org/2000/svg"'));
+    return '<img class="b-svg" draggable="false" decoding="async" src="' + u + '">';
+  };
+})();
+var plateTile = null;
+function plateTexture(x) {
+  if (!plateTile) {
+    var t = document.createElement('canvas'), g, r = rng(9), i, pal = ['#9fdc52', '#6fb82c', '#4a8f1c', '#1d4d0b', '#c4f06b'];
+    t.width = t.height = 48; g = t.getContext('2d'); g.fillStyle = '#2f6d14'; g.fillRect(0, 0, 48, 48);
+    for (i = 0; i < 40; i++) { g.fillStyle = r() < .5 ? 'rgba(95,160,40,.3)' : 'rgba(14,52,8,.32)'; g.beginPath(); g.arc(r() * 48, r() * 48, 2 + r() * 5, 0, 7); g.fill(); }
+    for (i = 0; i < 120; i++) { var a = r() * 48, b = 6 + r() * 42, h = 3 + r() * 5; g.strokeStyle = pal[(r() * 5) | 0]; g.globalAlpha = .55 + r() * .4; g.lineWidth = 1; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + (r() - .5) * 3, b - h * .6, a + (r() - .5) * 4, b - h); g.stroke(); }
+    plateTile = t;
+  }
+  return x.createPattern(plateTile, 'repeat');
+}
+drawShadows = function (m, bl) {
+  var cv = shCv[m.id], iso = getIsoTileH(), full = QUAL !== 'dengeli';
+  if (cv && cv.className !== 'plate-cv') { if (cv.parentNode) cv.parentNode.removeChild(cv); cv = null; }
+  if (!cv) { cv = shCv[m.id] = document.createElement('canvas'); cv.className = 'plate-cv'; cv.width = MAP_W; cv.height = MAP_H; }
+  var sig = QUAL + '|' + bl.map(function (b) { return b.type[0] + (b.destroyed ? 'd' : '') + Math.round(b.x) + ',' + Math.round(b.y); }).join(';');
+  if (cv._sig !== sig) {
+    cv._sig = sig;
+    var x = cv.getContext('2d'), pat = full ? plateTexture(x) : '#2c6212';
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, MAP_W, MAP_H);
+    bl.forEach(function (b) {
+      if (b.destroyed) return;
+      var sp = getBuildingTiles(b.type), w = sp * TILE_SIZE, h = sp * iso, px = b.x - w / 2, py = b.y - h / 2;
+      if (full && b.type !== 'wall') { x.fillStyle = 'rgba(6,24,3,.3)'; x.fillRect(px + 2.5, py + 3.5, w, h); }
+      x.fillStyle = pat; x.fillRect(px, py, w, h);
+      if (full) { x.fillStyle = 'rgba(210,250,130,.22)'; x.fillRect(px, py, w, 1.5); x.fillStyle = 'rgba(5,28,2,.35)'; x.fillRect(px, py + h - 2, w, 2); }
+      x.strokeStyle = '#173708'; x.lineWidth = 1; x.strokeRect(px + .5, py + .5, w - 1, h - 1);
+    });
+  }
+  cv.style.cssText = 'position:absolute;left:0;top:0;width:' + MAP_W + 'px;height:' + MAP_H + 'px;z-index:10;pointer-events:none';
+  if (cv.parentNode !== m) m.appendChild(cv);
+};
+(function () { var aq = applyQuality; applyQuality = function () { aq(); try { renderHomeVillage(); } catch (e) {} }; })();
+
+/* 4) Zoom: yeniden netleştirme sadece büyük değişimde */
+var crispRef = {};
+applyCamera = function (mode) {
+  var c = cameras[mode]; if (!c) return;
+  c.scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, c.scale));
+  var px = Math.max(120, Math.abs(MAP_W * c.scale - innerWidth) * .5 + 120), py = Math.max(120, Math.abs(MAP_H * c.scale - innerHeight) * .5 + 120);
+  c.x = Math.max(-px, Math.min(px, c.x)); c.y = Math.max(-py, Math.min(py, c.y));
+  if (camPend[mode]) return;
+  camPend[mode] = requestAnimationFrame(function () {
+    camPend[mode] = 0;
+    var m = document.getElementById(mode + '-map'); if (!m) return;
+    m.style.transform = 'translate3d(-50%,-50%,0) translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0) scale(' + c.scale.toFixed(3) + ')';
+    var l = document.getElementById(mode + '-zoom-lbl'); if (l) l.textContent = Math.round(c.scale * 100) + '%';
+    if (mode === 'battle') drawTroops();
+    if (crispRef[mode] == null) crispRef[mode] = c.scale;
+    clearTimeout(crispTm[mode]);
+    crispTm[mode] = setTimeout(function () {
+      var r = c.scale / crispRef[mode]; if (r > .8 && r < 1.25) return;
+      crispRef[mode] = c.scale; m.style.willChange = 'auto';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { m.style.willChange = 'transform'; }); });
+    }, 450);
+  });
+};
+
+/* 5) Okçu çizimi */
+function archDraw(x, pull) {
+  x.lineJoin = x.lineCap = 'round'; x.translate(-2.5, 0);
+  var P = function (d, f, s, w) { var p = new Path2D(d); if (f) { x.fillStyle = f; x.fill(p); } if (s) { x.strokeStyle = s; x.lineWidth = w || 1; x.stroke(p); } };
+  var C = function (cx, cy, r, f, s, w) { x.beginPath(); x.arc(cx, cy, r, 0, 7); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = w || 1; x.stroke(); } };
+  var nx = 40 - pull * 9;
+  x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(25, 44, 12, 4, 0, 0, 7); x.fill();
+  P('M12.5,17 L17,15.5 L22,31 L17.5,33 Z', '#7b4a1c', '#3b2208', 1); P('M13.4,16.4 L12,11 M15,15.8 L14.6,10 M16.4,15.4 L17.2,10', null, '#e5e7eb', 1.2);
+  P('M17,38 L23,38 L23.4,42.6 Q20,44 16.4,42.6 Z', '#5a3a1a', '#25150a', 1); P('M27,38 L33,38 L33.6,42.6 Q30,44 26.6,42.6 Z', '#5a3a1a', '#25150a', 1);
+  P('M16,30 L34,30 L34.6,39 L15.4,39 Z', '#6b4a2a', '#3a2610', 1.2);
+  P('M16,24 L34,24 L35.6,36 L14.4,36 Z', '#0f766e', '#064e3b', 1.4); P('M22.5,24 L27.5,24 L28,36 L22,36 Z', '#14b8a6', '#064e3b', .6);
+  x.fillStyle = '#f59e0b'; x.fillRect(14.6, 31.6, 20.8, 3.4);
+  C(25, 18.4, 6.4, '#f1c9a0', '#7c2d12', 1.2);
+  P('M18.4,15.2 Q18.8,5.6 25,4.6 Q31.2,5.6 31.6,15.2 Q25,12.8 18.4,15.2 Z', '#b91c1c', '#5f0d0d', 1.1); P('M18.2,15 Q25,12.4 31.8,15 L31.6,17 Q25,14.8 18.4,17 Z', '#fbbf24', '#78350f', .8);
+  C(27.6, 18.7, 1, '#1a1109'); C(23.2, 18.7, 1, '#1a1109'); P('M21.4,21.4 Q25,19.6 28.6,21.4 Q25,23.4 21.4,21.4 Z', '#2a1507');
+  P('M29,26.6 L40,26', null, '#0f766e', 4.2); C(40.5, 26, 2, '#f1c9a0', '#7c2d12', .8);
+  P('M40.5,12 Q50,26 40.5,40', null, '#7c4a1c', 2.4); P('M40.5,12 Q50,26 40.5,40', null, '#c08a47', .8);
+  P('M40.5,12 L' + nx + ',26 L40.5,40', null, '#e5e7eb', .8); P('M' + nx + ',26 L46,26', null, '#d6d3d1', 1.3); P('M45.6,24.6 L49,26 L45.6,27.4 Z', '#9ca3af');
+  P('M28,27 L' + nx + ',26.4', null, '#0f766e', 4); C(nx, 26.2, 1.9, '#f1c9a0', '#7c2d12', .8);
+}
+var archFr = [];
+[0, .2, .4, .6, .8, 1].forEach(function (p, i) { var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d'); x.scale(5.12, 5.12); archDraw(x, p); archFr[i] = c; });
+var icons = {};
+function trIcon(t) {
+  if (icons[t]) return icons[t];
+  var c = document.createElement('canvas'); c.width = c.height = 96; c.getContext('2d').drawImage((t === 'archer' ? archFr : janFr)[0], 0, 0, 96, 96);
+  return icons[t] = c.toDataURL('image/png');
+}
+function archFrame(t) {
+  if (!t.isAtk || !t.cooldown) return 0;
+  return Math.min(5, Math.floor((1 - Math.max(0, Math.min(1, t.attackTimer / t.cooldown))) * 5.99));
+}
+
+/* 6) Okçu: ok atışı */
+var DB0 = null, ARCH = null;
+var Bw = (function () {
+  var c, b, w = 0, n = 0;
+  function tn(f, s, d, v, to, ty) {
+    var o = c.createOscillator(), g = c.createGain(), e = c.currentTime + .01 + s;
+    o.type = ty || 'sine'; o.frequency.setValueAtTime(f, e); if (to) o.frequency.exponentialRampToValueAtTime(to, e + d);
+    g.gain.setValueAtTime(0, e); g.gain.linearRampToValueAtTime(v, e + .006); g.gain.exponentialRampToValueAtTime(.0002, e + d); g.gain.linearRampToValueAtTime(0, e + d + .03);
+    o.connect(g); g.connect(b); o.start(e); o.stop(e + d + .08);
+  }
+  return { play: function (k) {
+    if (!window._ctx || !(Snd.get('s') > 0)) return;
+    if (!c) { c = window._ctx; b = c.createGain(); b.connect(c.destination); }
+    b.gain.value = Snd.get('s') * .55;
+    var t = c.currentTime; if (t - w > .1) { w = t; n = 0; } if (++n > 7) return;
+    if (k === 'bow') { tn(190, 0, .1, .1, 95, 'triangle'); tn(1500, 0, .06, .035, 600, 'sine'); } else { tn(270, 0, .05, .1, 120, 'triangle'); tn(900, 0, .03, .03, 500, 'sine'); }
+  } };
+})();
+function fireArrow(t, b, d) {
+  var B = battle; if (!B) return;
+  B.arrows = B.arrows || [];
+  if (B.arrows.length > 160) { DB0(b, d); return; }
+  var cp = getClosestPointOnBuilding(b, t.x, t.y), sx = t.x + (t.facing >= 0 ? 14 : -14), sy = t.y - 4, dist = Math.hypot(cp.x - sx, cp.y - sy);
+  B.arrows.push({ sx: sx, sy: sy, tx: cp.x, ty: cp.y, b: b, dmg: d, p: 0, dur: Math.max(.12, dist / 560), arc: Math.min(70, dist * .28) });
+  Bw.play('bow');
+}
+function stepArrows(dt) {
+  var A = battle && battle.arrows; if (!A || !A.length) return;
+  for (var i = A.length - 1; i >= 0; i--) { var a = A[i]; a.p += dt / a.dur; if (a.p >= 1) { DB0(a.b, a.dmg); Bw.play('hit'); A.splice(i, 1); } }
+}
+(function () {
+  var hs0 = spawnHitSpark, up0 = updateTroop, bl0 = battleLoop, last = 0;
+  DB0 = damageBuilding;
+  damageBuilding = function (b, d) { if (ARCH) { fireArrow(ARCH, b, d); return; } return DB0(b, d); };
+  spawnHitSpark = function (x, y) { if (ARCH) return; return hs0(x, y); };
+  updateTroop = function (t, dt) {
+    if (t.type !== 'archer') return up0(t, dt);
+    var bl = battle.buildings, tg = findNearestBuilding(t.x, t.y, bl, false) || findNearestBuilding(t.x, t.y, bl, true);
+    if (tg) {
+      var cp = getClosestPointOnBuilding(tg, t.x, t.y);
+      if (Math.hypot(cp.x - t.x, (cp.y - t.y) / ISO_Y_SCALE) <= t.range) {
+        setAttacking(t, true); aimAt(t, cp.x, cp.y); t.attackTimer -= dt;
+        if (t.attackTimer <= 0) { t.attackTimer = t.cooldown; fireArrow(t, tg, t.dmg); }
+        return;
+      }
+    }
+    ARCH = t; try { up0(t, dt); } finally { ARCH = null; }
+  };
+  battleLoop = function (now) {
+    var dt = Math.min(.1, Math.max(0, (now - (last || now)) / 1000)); last = now;
+    bl0(now); if (battle && !battle.ended) stepArrows(dt);
+  };
+})();
+drawTroops = function () {
+  if (!tctx) return;
+  var X = tctx, d = tcv._d || 1;
+  X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, tcv.width, tcv.height);
+  if (!battle || battle.ended) return;
+  var c = cameras.battle, sc = c.scale, ox = tvw / 2 + c.x - MAP_W / 2 * sc, oy = tvh / 2 + c.y - MAP_H / 2 * sc, now = performance.now();
+  X.setTransform(d * sc, 0, 0, d * sc, d * ox, d * oy);
+  var list = battle.troops.filter(function (t) { return t.hp > 0 || (t.deadAt && now - t.deadAt < 300); }).sort(function (a, b) { return a.y - b.y; });
+  var x0 = -ox / sc - 40, x1 = (tvw - ox) / sc + 40, y0 = -oy / sc - 60, y1 = (tvh - oy) / sc + 40;
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    if (t.x < x0 || t.x > x1 || t.y < y0 || t.y > y1) continue;
+    var alive = t.hp > 0, bob = (alive && !t.isAtk) ? -1.25 - 1.25 * Math.sin(now / 83 + (t.ph || 0)) : 0;
+    X.globalAlpha = alive ? 1 : Math.max(0, 1 - (now - t.deadAt) / 300);
+    var fr = t.type === 'archer' ? archFr[alive ? archFrame(t) : 0] : janFr[alive ? janFrame(t) : 0];
+    if (t.facing < 0) { X.save(); X.translate(t.x, 0); X.scale(-1, 1); X.drawImage(fr, -24, t.y - 24 + bob, 48, 48); X.restore(); }
+    else X.drawImage(fr, t.x - 24, t.y - 24 + bob, 48, 48);
+    if (alive && t.hp < t.maxHp) {
+      var p = t.hp / t.maxHp;
+      X.fillStyle = 'rgba(0,0,0,.85)'; X.fillRect(t.x - 17, t.y - 30, 34, 4.5);
+      X.fillStyle = p > .5 ? '#66bb6a' : p > .25 ? '#ffca28' : '#ef5350'; X.fillRect(t.x - 16, t.y - 29.2, 32 * p, 2.9);
+    }
+  }
+  X.globalAlpha = 1;
+  (battle.arrows || []).forEach(function (a) {
+    var p = a.p, ax = a.sx + (a.tx - a.sx) * p, ay = a.sy + (a.ty - a.sy) * p - Math.sin(p * Math.PI) * a.arc;
+    X.save(); X.translate(ax, ay); X.rotate(Math.atan2((a.ty - a.sy) - Math.cos(p * Math.PI) * a.arc * Math.PI, a.tx - a.sx));
+    X.strokeStyle = '#e7e5e4'; X.lineWidth = 1.6; X.beginPath(); X.moveTo(-12, 0); X.lineTo(0, 0); X.stroke();
+    X.fillStyle = '#9ca3af'; X.beginPath(); X.moveTo(2.5, 0); X.lineTo(-1.5, -2); X.lineTo(-1.5, 2); X.fill();
+    X.strokeStyle = '#dc2626'; X.lineWidth = 1.2; X.beginPath(); X.moveTo(-12, 0); X.lineTo(-14, -2); X.moveTo(-12, 0); X.lineTo(-14, 2); X.stroke();
+    X.restore();
+  });
+};
+
+/* 7) ORDU, asker seçimi ve savaş sonu */
+(function () {
+  var b = document.querySelector('.home-row .btn-secondary[onclick="openBarracks()"]'); if (b) b.textContent = '🛡️ ORDU';
+  document.getElementById('modal-barracks').querySelector('.mtitle').textContent = 'ORDU';
+  var ob = openBarracks;
+  openBarracks = function () {
+    ob();
+    document.querySelectorAll('#train-list .train-row').forEach(function (r) {
+      var t = r.getAttribute('data-troop-type'), ic = r.querySelector('.tr-icon');
+      if (ic && TROOP_STATS[t]) ic.innerHTML = '<img src="' + trIcon(t) + '" style="width:42px;height:42px;display:block">';
+    });
+  };
+  document.getElementById('troop-picker').innerHTML = ['janissary', 'archer'].map(function (t) {
+    return '<button class="troop-btn" data-type="' + t + '" onclick="selectTroop(this,\'' + t + '\')"><span class="ic"><img src="' + trIcon(t) + '"></span><span class="nm">' +
+      TROOP_STATS[t].name.toUpperCase() + '</span><span class="cnt" id="cnt-' + t + '">x0</span></button>';
+  }).join('');
+})();
+renderTroopPicker = function () {
+  if (!battle) return;
+  if (!battle._st) battle._st = Object.assign({}, battle.remainingArmy);
+  ['janissary', 'archer'].forEach(function (t) {
+    var rem = battle.remainingArmy[t] || 0, c = document.getElementById('cnt-' + t), b = document.querySelector('#troop-picker .troop-btn[data-type="' + t + '"]');
+    if (c) c.textContent = 'x' + rem;
+    if (b) { b.style.display = (battle._st[t] || 0) > 0 ? '' : 'none'; b.classList.toggle('empty', rem <= 0); b.classList.toggle('selected', troopSelectedForBattle && selectedTroopType === t && rem > 0); }
+  });
+  var ab = document.getElementById('btn-auto'); if (ab) ab.disabled = battle.ended || getTotalArmySize(battle.remainingArmy) <= 0;
+};
+selectTroop = function (btn, type) {
+  if (!battle || battle.ended) return;
+  if (troopSelectedForBattle && selectedTroopType === type) { troopSelectedForBattle = false; stopHoldDeploy(); renderTroopPicker(); showToast(TROOP_STATS[type].name + ' kapatıldı. Tekrar yollamak için butona bas.', 'success'); return; }
+  if ((battle.remainingArmy[type] || 0) <= 0) { showToast('Bu birlikten kalmadı!', 'error'); return; }
+  selectedTroopType = type; troopSelectedForBattle = true; renderTroopPicker();
+  showToast('⚔️ ' + TROOP_STATS[type].name + ' seçildi! Haritada tek bas veya basılı tutarak yolla.', 'success');
+};
+autoDeploy = function () {
+  if (!battle || battle.ended) return;
+  var types = Object.keys(TROOP_STATS).filter(function (t) { return (battle.remainingArmy[t] || 0) > 0; });
+  if (!types.length) { showToast('Bırakılacak asker kalmadı!', 'error'); return; }
+  var cand = [], gx, gy, wp;
+  for (gy = GRID_MIN + 1; gy <= GRID_MAX - 1; gy += 2) for (gx = GRID_MIN + 1; gx <= GRID_MAX - 1; gx += 2) { wp = anchorToWorld(gx, gy, 'wall'); if (isWorldPointOnGrass(wp.x, wp.y) && !isPointDeployBlocked(wp.x, wp.y)) cand.push(wp); }
+  if (!cand.length) { showToast('Uygun çimen konuşlanma noktası bulunamadı!', 'error'); return; }
+  var n = 0, keep = selectedTroopType; troopSelectedForBattle = true;
+  types.forEach(function (t) { selectedTroopType = t; var rem = battle.remainingArmy[t]; for (var i = 0; i < rem; i++) { var s = cand[(n++) % cand.length]; deployTroopAt(t, s.x + (Math.random() - .5) * 10, s.y + (Math.random() - .5) * 8, true); } });
+  selectedTroopType = keep; renderTroopPicker(); showToast(n + ' asker çimen alanlarına gönderildi!', 'success');
+};
+(function () {
+  var f = finishBattle;
+  finishBattle = function () {
+    var B = battle;
+    if (!B || B.ended) return f.apply(this, arguments);
+    var surv = {}, tot = 0;
+    Object.keys(TROOP_STATS).forEach(function (k) { surv[k] = B.remainingArmy[k] || 0; tot += (currentVillage.army && currentVillage.army[k]) || 0; });
+    B.troops.forEach(function (t) { if (t.hp > 0) surv[t.type] = (surv[t.type] || 0) + 1; });
+    if (!currentVillage.army) currentVillage.army = {};
+    currentVillage.army.janissary = tot;
+    var r = f.apply(this, arguments), left = 0;
+    currentVillage.army = {};
+    Object.keys(surv).forEach(function (k) { left += surv[k]; if (surv[k] > 0) currentVillage.army[k] = surv[k]; });
+    var el = document.getElementById('stat-troops'), dead = B.deadTroopsCount || 0;
+    if (el) el.textContent = left + (dead > 0 ? ' (-' + dead + ')' : '');
+    saveVillageNow();
+    return r;
+  };
+})();
+
+['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
+renderHomeVillage();
+/* ===== V7 SONU ===== */
+       </script>
 </body>
 </html>
