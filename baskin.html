@@ -8186,6 +8186,250 @@ if (LITE) document.body.classList.add('lite');
 ['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
 renderHomeVillage();
 /* ===== V5 SONU ===== */
-  </script>
+/* ===== V6: AYARLAR + TAM EKRAN + AKICILIK ===== */
+var QCAP = { dengeli: 1.5, hd: 2, hdr: 2.5, ultra: 3 }, CANNON_MS = 140, HZ = 60;
+try { ['nhy_nofs', 'nhy_fs_try', 'nhy_lite'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+LITE = true; /* eski otomatik sade modu devre dışı */
+document.body.classList.remove('lite');
+var FPS = (function () { var v = +localStorage.getItem('nhy_fps'); return [15, 30, 60, 90, 120].indexOf(v) >= 0 ? v : 60; })();
+var QUAL = (function () { var v = localStorage.getItem('nhy_q'); return QCAP[v] ? v : ((navigator.deviceMemory && navigator.deviceMemory <= 3) ? 'dengeli' : 'hd'); })();
+
+/* 1) Stiller */
+(function () {
+  var s = document.createElement('style');
+  s.textContent =
+    'body{display:block!important}#fs-chk{display:none!important}#snd-btn,#snd-pan{display:none!important}' +
+    '#set-btn{position:fixed;right:10px;top:104px;z-index:8000;width:40px;height:40px;border-radius:12px;border:2px solid rgba(255,204,0,.55);background:rgba(20,12,4,.94);color:#ffcc00;font-size:19px}' +
+    '.set-h{font-size:13px;font-weight:900;color:#ffcc00;margin:12px 0 2px;text-align:left}.set-d{font-size:11px;color:#aaa;text-align:left;margin:2px 0 4px}' +
+    '.opt-row{display:flex;gap:6px;margin:6px 0;flex-wrap:wrap}.opt{flex:1 1 17%;min-width:52px;padding:10px 4px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#ddd;font-weight:900;font-size:12.5px;font-family:inherit}' +
+    '.opt.q{flex:1 1 44%}.opt.on{border-color:#00e676;background:rgba(0,230,118,.2);color:#fff}' +
+    '.srow{display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:900;font-size:13px}.srow span{width:56px;text-align:left}.srow b{flex:1;text-align:center;color:#ffcc00}' +
+    '.srow button{width:40px;height:34px;border-radius:9px;border:1.5px solid #ffcc00;background:#2a1a0a;color:#ffcc00;font-weight:900;font-size:17px}' +
+    'body.q-dengeli .map>canvas:not(.deploy-no-zone-layer){display:none}' +
+    'body.q-dengeli .building::before,body.q-dengeli .building.wall-passable::before{background:#2c6212!important;box-shadow:none!important}' +
+    'body.q-dengeli .range-ring{background:none!important}body.q-dengeli .map-viewport::after{display:none}' +
+    '#fx-hdr,#fx-ultra{position:fixed;inset:0;z-index:101;pointer-events:none;display:none}' +
+    'body.q-hdr #fx-hdr,body.q-ultra #fx-hdr{display:block;-webkit-backdrop-filter:saturate(1.18) contrast(1.07);backdrop-filter:saturate(1.18) contrast(1.07);' +
+      'background:radial-gradient(ellipse at 50% 35%,rgba(255,236,190,.1),transparent 60%),radial-gradient(ellipse at 50% 50%,transparent 62%,rgba(0,10,25,.3))}' +
+    'body.q-ultra #fx-ultra{display:block;mix-blend-mode:soft-light;background:radial-gradient(ellipse at 30% 18%,rgba(255,225,160,.5),transparent 55%),radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,10,30,.45))}' +
+    'body.q-ultra .building:not(.wall-passable) .b-svg{filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}' +
+    '.building{contain:layout style}';
+  document.head.appendChild(s);
+  ['fx-hdr', 'fx-ultra'].forEach(function (id) { var d = document.createElement('div'); d.id = id; document.body.appendChild(d); });
+})();
+
+/* 2) Dikey kilit geri, yatay tasarım kaldırıldı */
+var origLock = null;
+(function () {
+  try { var f = document.createElement('iframe'); f.style.display = 'none'; document.body.appendChild(f); var P = f.contentWindow.ScreenOrientation && f.contentWindow.ScreenOrientation.prototype; if (P && P.lock) origLock = P.lock; } catch (e) {}
+  Array.prototype.forEach.call(document.head.querySelectorAll('style'), function (s) { if (s.textContent.indexOf('@media (orientation:landscape){.home-bottom') >= 0) s.remove(); });
+  var g = document.createElement('div'); g.id = 'rot2';
+  g.style.cssText = 'position:fixed;inset:0;z-index:9600;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#12699a,#073452);font-weight:900;font-size:22px;text-align:center;padding:24px';
+  g.innerHTML = '<div style="font-size:56px">📱</div><div>Cihazı dikey çevir</div><div style="font-size:12px;opacity:.7;font-weight:700">Oyun sadece dikey oynanır</div>';
+  document.body.appendChild(g);
+  function chk() { g.style.display = (matchMedia('(pointer:coarse)').matches && innerWidth > innerHeight * 1.2) ? 'flex' : 'none'; }
+  addEventListener('resize', chk); addEventListener('orientationchange', function () { setTimeout(chk, 250); }); chk();
+})();
+function lockPortrait() { try { var p = origLock && origLock.call(screen.orientation, 'portrait'); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+function enterFS() {
+  var el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq) return;
+  try { var p = rq.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lockPortrait).catch(function () {}); else lockPortrait(); } catch (e) {}
+}
+
+/* 3) Tam ekran açılış ekranı (basit ve koşulsuz) */
+(function () {
+  Array.prototype.forEach.call(document.body.children, function (n) { if (n.id !== 'fs-start' && n.textContent && n.textContent.indexOf('Ekran görünüyor mu?') >= 0) n.id = 'fs-chk'; });
+  var old = document.getElementById('fs-start'); if (old) old.remove();
+  var fs = document.createElement('div'); fs.id = 'fs-start';
+  fs.style.cssText = 'position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,#12699a,#073452);font-weight:900;font-size:22px;text-align:center;padding:24px';
+  var bs = 'width:270px;padding:14px;border-radius:12px;border:2px solid #ffcc80;background:linear-gradient(180deg,#ff9800,#e65100);color:#fff;font-weight:900;font-size:15px;font-family:inherit';
+  var el = document.documentElement, canFS = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  fs.innerHTML = '<div style="font-size:56px">🏝️</div><div>NAHYEC</div><button id="go-fs" style="' + bs + '">⛶ TAM EKRAN OYNA</button>' +
+    '<button id="go-play" style="' + bs.replace('#ff9800', '#78909c').replace('#e65100', '#455a64') + '">▶ Normal oyna</button>' +
+    (ios && !canFS ? '<div style="font-size:12px;opacity:.8;font-weight:700;max-width:290px">iPhone: tam ekran için Paylaş ⬆️ → Ana Ekrana Ekle, oradan aç</div>' : '');
+  document.body.appendChild(fs);
+  function go(full) { Snd.unlock(); fs.style.display = 'none'; if (full) enterFS(); setTimeout(refreshView, 300); }
+  document.getElementById('go-fs').onclick = function () { go(true); };
+  document.getElementById('go-play').onclick = function () { go(false); };
+  document.addEventListener('fullscreenchange', function () {
+    if (document.fullscreenElement) { var b = document.getElementById('fs-ok'); if (b) b.click(); setTimeout(lockPortrait, 60); }
+    setTimeout(refreshView, 200); setTimeout(refreshView, 900);
+  });
+})();
+
+/* 4) Kare hızı sınırı (gerçek) */
+(function () {
+  var raf0 = window.requestAnimationFrame.bind(window), q = [], live = {}, uid = 0, running = false, lastN = 0, acc = 0, ema = 16.7;
+  function pump(t) {
+    running = false;
+    var dl = lastN ? t - lastN : 16.7; lastN = t;
+    if (dl < 40) ema = ema * .92 + dl * .08;
+    HZ = Math.round(1000 / ema);
+    acc += Math.min(dl, 100);
+    var iv = 1000 / FPS;
+    if (acc >= iv - 1.2) {
+      acc -= iv; if (acc > iv || acc < 0) acc = 0;
+      var cur = q; q = [];
+      for (var i = 0; i < cur.length; i++) {
+        var o = cur[i]; if (o.c) continue; delete live[o.id];
+        try { o.f(t); } catch (e) { (function (er) { setTimeout(function () { throw er; }); })(e); }
+      }
+    }
+    if (q.length && !running) { running = true; raf0(pump); }
+  }
+  window.requestAnimationFrame = function (f) {
+    if (f && f.name === 'cannonIdle') return setTimeout(function () { f(performance.now()); }, CANNON_MS);
+    var o = { f: f, id: ++uid, c: 0 }; live[o.id] = o; q.push(o);
+    if (!running) { running = true; raf0(pump); }
+    return o.id;
+  };
+  window.cancelAnimationFrame = function (id) { var o = live[id]; if (o) { o.c = 1; delete live[id]; } };
+})();
+
+/* Düşük FPS'te savaş yavaşlamasın: hesap parçalara bölünür */
+(function () {
+  var bl = battleLoop;
+  battleLoop = function (now) {
+    if (!battle || battle.ended) return bl(now);
+    var gap = now - lastFrameTime;
+    if (gap > 52 && gap < 700) {
+      var n = Math.min(8, Math.ceil(gap / 48)), start = lastFrameTime, raf = window.requestAnimationFrame, dtr = drawTroops;
+      window.requestAnimationFrame = function () { return 0; }; drawTroops = function () {};
+      try { for (var k = 1; k < n && battle && !battle.ended; k++) bl(start + gap * k / n); }
+      finally { window.requestAnimationFrame = raf; drawTroops = dtr; }
+    }
+    return bl(now);
+  };
+})();
+
+/* 5) Savaş performansı */
+(function () {
+  var f0 = findNearestBuilding;
+  findNearestBuilding = function (x, y, bl, aw) {
+    var B = battle; if (!B || bl !== B.buildings) return f0(x, y, bl, aw);
+    var c = B._nbc; if (!c || c.v !== B.navVer) c = B._nbc = { v: B.navVer, m: new Map() };
+    var key = (((x / 20) | 0) * 1000 + ((y / 20) | 0)) * 2 + (aw ? 1 : 0), r = c.m.get(key);
+    if (r && !r.destroyed) return r;
+    r = f0(x, y, bl, aw); c.m.set(key, r); return r;
+  };
+})();
+findBlockingWallOnSegment = function (nav, bl, x1, y1, x2, y2) {
+  var dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
+  if (dist < 2) return null;
+  var steps = Math.max(2, Math.ceil(dist / 9)), cols = nav.cols, rows = nav.rows, iso = nav.isoH, wa = nav.wallAt, cx0 = MAP_W / 2, cy0 = MAP_H / 2;
+  for (var s = 1; s < steps; s++) {
+    var t = s / steps, c = Math.floor((x1 + dx * t - cx0) / TILE_SIZE) - GRID_MIN, r = Math.floor((y1 + dy * t - cy0) / iso) - GRID_MIN;
+    c = c < 0 ? 0 : c >= cols ? cols - 1 : c; r = r < 0 ? 0 : r >= rows ? rows - 1 : r;
+    var w = wa[r * cols + c];
+    if (w >= 0 && bl[w] && !bl[w].destroyed) return bl[w];
+  }
+  return null;
+};
+renderDeployRestrictionOverlay = function (mapEl, buildings) {
+  var cv = mapEl.querySelector('canvas.deploy-no-zone-layer');
+  if (!cv) {
+    var o = mapEl.querySelector('.deploy-no-zone-layer'); if (o) o.remove();
+    cv = document.createElement('canvas'); cv.className = 'deploy-no-zone-layer'; cv.width = MAP_W; cv.height = MAP_H;
+    cv.style.cssText = 'position:absolute;left:0;top:0;width:' + MAP_W + 'px;height:' + MAP_H + 'px;transform:none;pointer-events:none;z-index:10';
+    mapEl.appendChild(cv);
+  }
+  var x = cv.getContext('2d'), iso = getIsoTileH(), set = getDeploymentRestrictedKeys(buildings);
+  x.clearRect(0, 0, MAP_W, MAP_H); x.fillStyle = 'rgba(244,67,54,.26)'; x.strokeStyle = 'rgba(255,92,92,.34)'; x.lineWidth = 1;
+  set.forEach(function (k) {
+    var p = k.split(','), px = MAP_W / 2 + (+p[0]) * TILE_SIZE, py = MAP_H / 2 + (+p[1]) * iso;
+    x.fillRect(px, py, TILE_SIZE, iso); x.strokeRect(px + .5, py + .5, TILE_SIZE - 1, iso - 1);
+  });
+  return cv;
+};
+var lastCrisp = {};
+applyCamera = function (mode) {
+  var c = cameras[mode]; if (!c) return;
+  c.scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, c.scale));
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var px = Math.max(120, Math.abs(MAP_W * c.scale - vw) * .5 + 120), py = Math.max(120, Math.abs(MAP_H * c.scale - vh) * .5 + 120);
+  c.x = Math.max(-px, Math.min(px, c.x)); c.y = Math.max(-py, Math.min(py, c.y));
+  if (camPend[mode]) return;
+  camPend[mode] = requestAnimationFrame(function () {
+    camPend[mode] = 0;
+    var m = document.getElementById(mode + '-map'); if (!m) return;
+    m.style.transform = 'translate3d(-50%,-50%,0) translate3d(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px,0) scale(' + c.scale.toFixed(3) + ')';
+    var l = document.getElementById(mode + '-zoom-lbl'); if (l) l.textContent = Math.round(c.scale * 100) + '%';
+    if (mode === 'battle') drawTroops();
+    clearTimeout(crispTm[mode]);
+    crispTm[mode] = setTimeout(function () {
+      if (Math.abs((lastCrisp[mode] || 0) - c.scale) < .03) return;
+      lastCrisp[mode] = c.scale; m.style.willChange = 'auto';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { m.style.willChange = 'transform'; }); });
+    }, 320);
+  });
+};
+
+/* 6) Yeniçeri: 256px sprite + kaliteye göre çözünürlük */
+[-30, -52, -72, -80, -40, 5, 38, 34].forEach(function (a, i) {
+  var c = document.createElement('canvas'); c.width = c.height = 256;
+  var x = c.getContext('2d'); x.scale(5.12, 5.12); janDraw(x, a); janFr[i] = c;
+});
+sizeTcv = function () {
+  var vp = document.getElementById('battle-viewport'), d = Math.min(window.devicePixelRatio || 1, QCAP[QUAL] || 2);
+  tvw = (vp && vp.clientWidth) || innerWidth; tvh = (vp && vp.clientHeight) || innerHeight;
+  tcv.width = Math.round(tvw * d); tcv.height = Math.round(tvh * d); tcv._d = d;
+  tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high';
+};
+
+/* 7) Ayarlar paneli */
+var QN = { dengeli: 'Dengeli', hd: 'HD', hdr: 'HDR', ultra: 'Ultra HDR' };
+var QD = {
+  dengeli: 'En akıcı: gölgeler ve zemin dokusu kapalı.',
+  hd: 'Gölgeler, zemin dokusu ve keskin yeniçeriler açık.',
+  hdr: 'HD + zengin renk ve kontrast. Gerçek HDR ekran çıkışı değildir.',
+  ultra: 'HDR + ışık efekti, bina gölgesi, en yüksek çözünürlük. En çok pil ve GPU harcar.'
+};
+function applyQuality() {
+  ['dengeli', 'hd', 'hdr', 'ultra'].forEach(function (q) { document.body.classList.toggle('q-' + q, q === QUAL); });
+  CANNON_MS = QUAL === 'dengeli' ? 300 : 140;
+  sizeTcv(); drawTroops();
+}
+function setFps(n) { FPS = n; try { localStorage.setItem('nhy_fps', n); } catch (e) {} renderSettings(); showToast('Kare hızı: ' + n + ' FPS', 'success'); }
+function setQuality(q) { QUAL = q; try { localStorage.setItem('nhy_q', q); } catch (e) {} applyQuality(); renderSettings(); showToast('Kalite: ' + QN[q], 'success'); }
+function sRow(l, k) { return '<div class="srow"><span>' + l + '</span><button onclick="Snd.adj(\'' + k + '\',-1)">−</button><b>' + Math.round(Snd.get(k) * 100) + '%</b><button onclick="Snd.adj(\'' + k + '\',1)">+</button></div>'; }
+function renderSettings() {
+  var m = document.getElementById('modal-settings');
+  if (!m) { m = document.createElement('div'); m.id = 'modal-settings'; m.className = 'modal-overlay'; m.innerHTML = '<div class="modal-box"></div>'; document.body.appendChild(m); }
+  var h = '<div class="micon">⚙️</div><div class="mtitle">AYARLAR</div>' +
+    '<div class="set-h">🎞️ Kare hızı (FPS)</div><div class="opt-row">' + [15, 30, 60, 90, 120].map(function (n) { return '<button class="opt' + (FPS === n ? ' on' : '') + '" onclick="setFps(' + n + ')">' + n + '</button>'; }).join('') + '</div>' +
+    '<div class="set-d">Ekranın yenileme hızı: ~' + HZ + ' Hz. Bunun üstündeki değerler çalışmaz.</div>' +
+    '<div class="set-h">🖼️ Görüntü kalitesi</div><div class="opt-row">' + ['dengeli', 'hd', 'hdr', 'ultra'].map(function (q) { return '<button class="opt q' + (QUAL === q ? ' on' : '') + '" onclick="setQuality(\'' + q + '\')">' + QN[q] + '</button>'; }).join('') + '</div>' +
+    '<div class="set-d">' + QD[QUAL] + '</div>' +
+    '<div class="set-h">🔊 Ses</div>' + sRow('Müzik', 'm') + sRow('Efekt', 's') +
+    '<button class="m-btn secondary" onclick="enterFS()">⛶ Tam ekran</button><button class="m-btn" onclick="closeModal(\'modal-settings\')">Kapat</button>';
+  m.firstChild.innerHTML = h;
+}
+function openSettings() { renderSettings(); document.getElementById('modal-settings').classList.add('active'); }
+(function () {
+  var b = document.createElement('button'); b.id = 'set-btn'; b.textContent = '⚙️'; b.onclick = openSettings; document.body.appendChild(b);
+  var so = Snd.onchange;
+  Snd.onchange = function () { if (so) so(); var m = document.getElementById('modal-settings'); if (m && m.classList.contains('active')) renderSettings(); };
+})();
+
+/* 8) Yavaşlık uyarısı (sadece bilgi) */
+(function () {
+  var n = 0, t0 = performance.now(), low = 0, shown = 0;
+  (function f(t) {
+    requestAnimationFrame(f); n++;
+    if (t - t0 < 1000) return;
+    var fps = n * 1000 / (t - t0); n = 0; t0 = t;
+    if (shown || document.hidden || t < 20000) return;
+    low = fps < Math.min(FPS, HZ) * .6 ? low + 1 : 0;
+    if (low >= 8 && QUAL !== 'dengeli') { shown = 1; showToast('Oyun yavaş çalışıyor. ⚙️ Ayarlar → Dengeli kaliteyi dene', ''); }
+  })(performance.now());
+})();
+
+applyQuality();
+['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
+renderHomeVillage();
+/* ===== V6 SONU ===== */
+</script>
 </body>
 </html>
