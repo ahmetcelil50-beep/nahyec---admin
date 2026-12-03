@@ -7914,6 +7914,278 @@ switchLogTab = function (tab) {
   }).catch(function () { msg(inn ? 'Savunma kayıtları alınamadı' : 'Kayıtlar alınamadı'); });
 };
 /* ===== SES V4 + TAM EKRAN + GEMİ + SIRALAMA + GEÇMİŞ + KALKAN SONU ===== */
-</script>
+/* ===== V5: ASKER GÖRÜNÜRLÜK + YATAY + KENAR + CAN ===== */
+var LITE = (function () { try { if (/[?&]lite=0/.test(location.search)) localStorage.removeItem('nhy_lite'); if (/[?&]lite=1/.test(location.search)) localStorage.setItem('nhy_lite', '1'); return !!localStorage.getItem('nhy_lite'); } catch (e) { return false; } })();
+
+/* 1) Seçme/kopyalama/menü engeli + iPhone ayarları */
+(function () {
+  var s = document.createElement('style');
+  s.textContent = '*{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}img,canvas,svg{-webkit-user-drag:none}input{font-size:16px!important}' +
+    '.top-hud,#screen-search .search-hud,#screen-battle .hud-top{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}' +
+    '.home-bottom,.search-bottom,.battle-bottom{padding-bottom:max(12px,env(safe-area-inset-bottom))}' +
+    '.deploy-no-tile{border:1px solid rgba(255,82,82,.28)}#battle-map .deploy-no-zone-layer{opacity:1!important;transition:none}';
+  document.head.appendChild(s);
+  function inp(e) { return e.target && e.target.closest && e.target.closest('input,textarea'); }
+  ['contextmenu', 'selectstart', 'dragstart'].forEach(function (n) { document.addEventListener(n, function (e) { if (!inp(e)) e.preventDefault(); }, true); });
+  ['gesturestart', 'gesturechange'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
+  var m = document.querySelector('meta[name=viewport]');
+  if (m && m.content.indexOf('viewport-fit') < 0) m.content += ',viewport-fit=cover';
+  [['apple-mobile-web-app-capable', 'yes'], ['mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-status-bar-style', 'black-translucent']].forEach(function (a) { var t = document.createElement('meta'); t.name = a[0]; t.content = a[1]; document.head.appendChild(t); });
+  try { navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    var n = 8000, b = new ArrayBuffer(44 + n), v = new DataView(b), i;
+    var w = function (o, t) { for (var k = 0; k < t.length; k++) v.setUint8(o + k, t.charCodeAt(k)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    var au = document.createElement('audio'); au.loop = true; au.setAttribute('playsinline', ''); au.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+    document.addEventListener('pointerdown', function f() { au.play().catch(function () {}); document.removeEventListener('pointerdown', f, true); }, true);
+  } catch (e) {}
+})();
+
+/* 2) Yön kilidi yok, yatay uyarısı yok, yatay tasarım */
+(function () {
+  var nop = function () { return Promise.resolve(); };
+  try { ScreenOrientation.prototype.lock = nop; } catch (e) {}
+  try { screen.orientation.lock = nop; } catch (e) {}
+  Array.prototype.slice.call(document.body.children).forEach(function (el) { if (/Telefonu dikey çevir/.test(el.textContent || '')) el.remove(); });
+  var s = document.createElement('style');
+  s.textContent = '@media (orientation:landscape){' +
+    '.home-bottom{left:auto;right:0;top:0;bottom:0;width:min(290px,36vw);justify-content:center;overflow-y:auto;gap:6px;padding:8px 10px}' +
+    '.home-bottom .home-row{flex-wrap:wrap}.home-bottom .btn-secondary{flex:1 1 44%}' +
+    '.top-hud,#screen-search .search-hud{right:min(290px,36vw)}' +
+    '.zoom-controls,.zoom-controls.in-editor,.zoom-controls.in-battle{right:auto;left:10px;bottom:10px;flex-direction:row}' +
+    '.search-bottom{left:auto;right:0;top:auto;width:min(290px,36vw);flex-direction:column;padding:10px}' +
+    '.battle-bottom{left:auto;right:0;top:0;bottom:0;width:140px;justify-content:center;padding:8px}' +
+    '.troop-picker,.battle-action-row{flex-direction:column}#screen-battle .hud-top{right:140px}' +
+    '.modal-box{max-height:92vh;max-width:520px}#snd-btn{right:auto;left:10px;top:130px}#snd-pan{right:auto;left:56px;top:130px}}' +
+    '@media (orientation:landscape) and (max-height:480px){.btn-attack{padding:9px;font-size:13px}.village-banner{padding:6px 10px}.btn-secondary{padding:7px 3px;font-size:9.5px}.res-pill{padding:3px 8px;font-size:11px}.toast{top:8px}.modal-box{padding:12px}}';
+  document.head.appendChild(s);
+})();
+
+/* 3) Yeniçeri: doğrudan canvas çizimi (SVG resim yok) */
+function janDraw(x, ang) {
+  x.lineJoin = x.lineCap = 'round'; x.translate(-2.5, 0);
+  var P = function (d, f, s, w) { var p = new Path2D(d); if (f) { x.fillStyle = f; x.fill(p); } if (s) { x.strokeStyle = s; x.lineWidth = w || 1; x.stroke(p); } };
+  var C = function (cx, cy, r, f, s, w) { x.beginPath(); x.arc(cx, cy, r, 0, 7); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = w || 1; x.stroke(); } };
+  var R = function (a, b, w, h, f, s, lw) { x.fillStyle = f; x.fillRect(a, b, w, h); if (s) { x.strokeStyle = s; x.lineWidth = lw || 1; x.strokeRect(a, b, w, h); } };
+  x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(25, 44, 13, 4.3, 0, 0, 7); x.fill();
+  P('M16.5,38 L23,38 L23.6,42.6 Q20,44.4 15.6,42.8 Z', '#d49a12', '#4a3004', 1);
+  P('M27,38 L33.5,38 L34.4,42.8 Q30,44.4 26.4,42.6 Z', '#d49a12', '#4a3004', 1);
+  P('M15.5,30 L34.5,30 L35.5,39 L25.8,39 L25,34 L24.2,39 L14.5,39 Z', '#b91c1c', '#5f0d0d', 1.2);
+  P('M17,26 Q12.5,30 14.2,34.2', null, '#1e40af', 4.4); C(14.4, 34.8, 2.1, '#f1c9a0', '#7c2d12', .8);
+  P('M15.8,24 L34.2,24 L36,37 L14,37 Z', '#1e40af', '#0f1f5c', 1.4);
+  P('M23,24 L27,24 L27.6,37 L22.4,37 Z', '#dc2626', '#7f1d1d', .7);
+  C(25, 27.5, .9, '#fde047'); C(25, 30.5, .9, '#fde047');
+  R(14.6, 32.2, 21, 3.6, '#f59e0b', '#78350f', .9); P('M14.6,34 L35.6,34', null, '#b91c1c', 1);
+  R(22.6, 22, 4.8, 3, '#e8b88a');
+  C(25, 18.4, 6.6, '#f1c9a0', '#7c2d12', 1.2);
+  P('M18.4,11 Q11.5,14 12.8,25.5 Q17,23.6 19.2,16 Z', '#f4efe0', '#9a917a', 1);
+  P('M18,14.6 Q16.6,4.6 22.6,2.4 Q29.6,1.8 32,7.2 L32.2,14.6 Q25,12.6 18,14.6 Z', '#fbf7ec', '#9a917a', 1.1);
+  P('M17.9,14.6 Q25,12.2 32.2,14.6 L32,16.6 Q25,14.4 18,16.6 Z', '#d97706', '#78350f', .8);
+  R(28.6, 9.8, 3.6, 5.6, '#fbbf24', '#78350f', .8); C(30.4, 9, 1.5, '#d6a05a', '#5a3b05', .6);
+  P('M30,7.5 Q34,2 38.5,3.6 Q35,6 32,9.4 Z', '#f8fafc', '#94a3b8', .7); P('M31.5,7.5 Q35,4.6 37.6,4.4', null, '#dc2626', 1);
+  C(28, 18.6, 1, '#1a1109'); C(23.2, 18.6, 1, '#1a1109'); P('M26.4,16.6 L29.6,17.2 M21.6,17.2 L24.4,16.6', null, '#3b1d0a', 1);
+  P('M21.2,21.4 Q25,19.4 28.8,21.4 Q31,22.2 32.2,21 Q30.6,24.2 27,22.6 Q25,22 23,22.6 Q19.4,24.2 18.6,21 Q19.8,22.2 21.2,21.4 Z', '#2a1507');
+  x.save(); x.translate(31, 27); x.rotate(ang * Math.PI / 180); x.translate(-31, -27);
+  P('M31,26.5 L36.6,26.8', null, '#1e40af', 4.6); C(37.4, 26.8, 2.3, '#f1c9a0', '#7c2d12', .8);
+  R(36, 25.6, 5.4, 2.4, '#6b3f12', '#1c0f05', .7); R(40.6, 22.8, 1.9, 8, '#fbbf24', '#78350f', .7);
+  P('M42.4,25.2 C46,23.2 50,23.6 52.6,28.2 C49.6,27.2 46.2,27.4 42.4,28 Z', '#e5e7eb', '#1e293b', 1);
+  P('M43.4,26 C46.4,24.8 49.4,25 51.2,27', null, '#fff', .9);
+  x.restore();
+}
+(function () {
+  [-30, -52, -72, -80, -40, 5, 38, 34].forEach(function (a, i) {
+    var c = document.createElement('canvas'); c.width = c.height = 192;
+    var x = c.getContext('2d'); x.scale(3.84, 3.84); janDraw(x, a); janFr[i] = c;
+  });
+  janReady = true;
+})();
+
+/* 4) Asker çizimi: oyun alanının gerçek ölçüsüne göre */
+var tvw = innerWidth, tvh = innerHeight;
+sizeTcv = function () {
+  var vp = document.getElementById('battle-viewport'), d = LITE ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  tvw = (vp && vp.clientWidth) || innerWidth; tvh = (vp && vp.clientHeight) || innerHeight;
+  tcv.width = Math.round(tvw * d); tcv.height = Math.round(tvh * d); tcv._d = d;
+};
+drawTroops = function () {
+  if (!tctx) return;
+  var X = tctx, d = tcv._d || 1;
+  X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, tcv.width, tcv.height);
+  if (!battle || battle.ended) return;
+  var c = cameras.battle, sc = c.scale, ox = tvw / 2 + c.x - MAP_W / 2 * sc, oy = tvh / 2 + c.y - MAP_H / 2 * sc, now = performance.now();
+  X.setTransform(d * sc, 0, 0, d * sc, d * ox, d * oy);
+  var list = battle.troops.filter(function (t) { return t.hp > 0 || (t.deadAt && now - t.deadAt < 300); }).sort(function (a, b) { return a.y - b.y; });
+  var x0 = -ox / sc - 40, x1 = (tvw - ox) / sc + 40, y0 = -oy / sc - 60, y1 = (tvh - oy) / sc + 40;
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    if (t.x < x0 || t.x > x1 || t.y < y0 || t.y > y1) continue;
+    var alive = t.hp > 0, bob = (alive && !t.isAtk) ? -1.25 - 1.25 * Math.sin(now / 83 + (t.ph || 0)) : 0;
+    X.globalAlpha = alive ? 1 : Math.max(0, 1 - (now - t.deadAt) / 300);
+    var fr = janFr[alive ? janFrame(t) : 0];
+    if (t.facing < 0) { X.save(); X.translate(t.x, 0); X.scale(-1, 1); X.drawImage(fr, -24, t.y - 24 + bob, 48, 48); X.restore(); }
+    else X.drawImage(fr, t.x - 24, t.y - 24 + bob, 48, 48);
+    if (alive && t.hp < t.maxHp) {
+      var p = t.hp / t.maxHp;
+      X.fillStyle = 'rgba(0,0,0,.85)'; X.fillRect(t.x - 17, t.y - 30, 34, 4.5);
+      X.fillStyle = p > .5 ? '#66bb6a' : p > .25 ? '#ffca28' : '#ef5350'; X.fillRect(t.x - 16, t.y - 29.2, 32 * p, 2.9);
+    }
+  }
+  X.globalAlpha = 1;
+};
+sizeTcv();
+(function () {
+  var port = innerHeight >= innerWidth, tm;
+  function chg() {
+    clearTimeout(tm);
+    tm = setTimeout(function () {
+      var np = innerHeight >= innerWidth; sizeTcv();
+      if (np !== port) { port = np; ['home', 'search', 'battle'].forEach(function (m) { resetCamera(m); }); }
+      drawTroops(); refreshView();
+    }, 250);
+  }
+  addEventListener('resize', chg); addEventListener('orientationchange', chg);
+  if (window.ResizeObserver) new ResizeObserver(function () { sizeTcv(); drawTroops(); }).observe(document.getElementById('battle-viewport'));
+})();
+
+/* 5) Can: NC Kasası x10, top x3, duvar x5 */
+BUILDING_DATA.ncvault.baseHp = 7500; BUILDING_DATA.shahi.baseHp = 2250; BUILDING_DATA.wall.baseHp = 2300;
+
+/* 6) Izgara kenarları: yarım kareler de kullanılabilir */
+GRID_MIN = -31; GRID_MAX = 30;
+isTileOnGrass = function (gx, gy) {
+  var iso = getIsoTileH(), x0 = MAP_W / 2 + gx * TILE_SIZE, y0 = MAP_H / 2 + gy * iso, n = 0;
+  [[.5, .5], [.15, .15], [.85, .15], [.15, .85], [.85, .85]].forEach(function (p) { if (isWorldPointOnGrass(x0 + p[0] * TILE_SIZE, y0 + p[1] * iso)) n++; });
+  return n >= 2;
+};
+normalizeVillage = function (raw) {
+  var base = createDefaultVillage();
+  if (!raw || typeof raw !== 'object') return base;
+  var out = [], src = Array.isArray(raw.buildings) ? raw.buildings : [], i;
+  for (i = 0; i < src.length; i++) {
+    var b = src[i];
+    if (!b || !BUILDING_DATA[b.type]) continue;
+    var x = Number(b.x), y = Number(b.y);
+    if (!isFinite(x) || !isFinite(y) || x < 40 || x > MAP_W - 40 || y < 40 || y > MAP_H - 40) { var d0 = base.buildings[i] || base.buildings[0]; x = d0.x; y = d0.y; }
+    var sn = snapToGrid(x, y, b.type), cand = { type: b.type, level: Math.max(1, Math.min(10, parseInt(b.level, 10) || 1)), x: sn.x, y: sn.y };
+    if (!isPlacementValid(out, { type: b.type, gx: sn.gx, gy: sn.gy }, -1)) { var f = findFreeTileNear(out, sn.gx, sn.gy, b.type); cand.x = f.x; cand.y = f.y; }
+    out.push(cand);
+  }
+  if (!out.some(function (o) { return o.type === 'ncvault'; })) {
+    var dv = base.buildings[0], vs = snapToGrid(dv.x, dv.y, 'ncvault');
+    if (!isPlacementValid(out, { type: 'ncvault', gx: vs.gx, gy: vs.gy }, -1)) vs = findFreeTileNear(out, vs.gx, vs.gy, 'ncvault');
+    out.unshift({ type: 'ncvault', level: 1, x: vs.x, y: vs.y });
+  }
+  var army = {};
+  if (raw.army && typeof raw.army === 'object') for (var k in TROOP_STATS) if (raw.army[k]) army[k] = Math.max(0, parseInt(raw.army[k], 10) || 0);
+  var rt = Array.isArray(raw.removedTrees) ? raw.removedTrees.filter(function (id) { return typeof id === 'string'; }) : [], st = [];
+  if (Array.isArray(raw.stash)) raw.stash.forEach(function (it) { if (it && isStorableType(it.type)) st.push({ type: it.type, level: Math.max(1, Math.min(10, parseInt(it.level, 10) || 1)) }); });
+  return { buildings: out, army: army, removedTrees: rt, stash: st };
+};
+deployTroopAt = function (type, x, y, silent) {
+  if (!battle || battle.ended) return false;
+  if (!troopSelectedForBattle || type !== selectedTroopType) { showBattlePrompt('Önce alttan YENİÇERİ butonuna basıp seç, sonra haritada basılı tutarak yolla!'); return false; }
+  if ((battle.remainingArmy[type] || 0) <= 0) { showToast('Bu birlikten kalmadı!', 'error'); return false; }
+  var cx = Math.max(20, Math.min(MAP_W - 20, x)), cy = Math.max(20, Math.min(MAP_H - 20, y));
+  if (!isWorldPointOnGrass(cx, cy) || isPointDeployBlocked(cx, cy)) {
+    if (!silent) { flashDeployRestrictionZone(cx, cy); showToast('Kırmızı alana ve surların içine asker bırakılamaz!', 'error'); }
+    return false;
+  }
+  battle.remainingArmy[type]--; battle.deployedAny = true; renderTroopPicker();
+  var st = TROOP_STATS[type] || TROOP_STATS.janissary;
+  battle.troops.push({ type: type, x: cx, y: cy, hp: st.hp, maxHp: st.hp, speed: st.speed, dmg: st.dmg, range: st.range, cooldown: st.cooldown,
+    attackTimer: 0, facing: 1, path: null, pathTargetId: null, pathTimer: 0, el: TSTUB, hpBarEl: null, aimGroupEl: null, ph: Math.random() * 6.28 });
+  try { Snd.play('deploy', sOpt(cx, cy)); } catch (e) {}
+  return true;
+};
+function buildEdgeTiles() {
+  var iso = getIsoTileH(), h = '', gx, gy;
+  for (gx = GRID_MIN; gx <= GRID_MAX; gx++) for (gy = GRID_MIN; gy <= GRID_MAX; gy++) {
+    if (!isTileOnGrass(gx, gy)) continue;
+    var x0 = MAP_W / 2 + gx * TILE_SIZE, y0 = MAP_H / 2 + gy * iso;
+    var full = [[0, 0], [1, 0], [0, 1], [1, 1], [.5, .5]].every(function (p) { return isWorldPointOnGrass(x0 + p[0] * TILE_SIZE, y0 + p[1] * iso); });
+    if (!full) h += '<div style="position:absolute;left:' + x0.toFixed(1) + 'px;top:' + y0.toFixed(2) + 'px;width:' + TILE_SIZE + 'px;height:' + iso.toFixed(2) + 'px;box-sizing:border-box;border:1px solid rgba(205,248,120,.5);background:rgba(160,220,80,.14)"></div>';
+  }
+  return h;
+}
+var edgeHTML = buildEdgeTiles();
+(function () {
+  var g0 = getIslandBackdropSVG;
+  getIslandBackdropSVG = function (id) {
+    var s = g0(id);
+    return (!s || !edgeHTML) ? s : s + '<div class="island-backdrop-layer" style="z-index:5">' + edgeHTML + '</div>';
+  };
+})();
+
+/* 7) Kırmızı yasak alan yıkımda güncellenir; aynı binaya ikinci dokunuş bilgiyi kapatır */
+(function () {
+  var u = updateBattleHUD;
+  updateBattleHUD = function (f) {
+    u(f);
+    if (battle && battle.navVer !== battle._zv) {
+      battle._zv = battle.navVer;
+      var m = document.getElementById('battle-map');
+      if (m) renderDeployRestrictionOverlay(m, battle.buildings);
+    }
+  };
+  var sm = document.getElementById('search-map'), cur = null;
+  sm.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('.building'), idx = el ? el.dataset.idx : null, tip = sm.querySelector('.insp-tip');
+    if (el && tip && cur === idx) {
+      tip.remove(); sm.querySelectorAll('.range-ring.tmp').forEach(function (r) { r.remove(); }); cur = null;
+      e.stopImmediatePropagation(); e.stopPropagation(); return;
+    }
+    cur = idx;
+  }, true);
+})();
+
+/* 8) Grafik: zemin plakası, taş duvar, parlak kasa */
+(function () {
+  var t = document.createElement('canvas'); t.width = t.height = 48;
+  var g = t.getContext('2d'), r = rng(9), i, pal = ['#9fdc52', '#6fb82c', '#4a8f1c', '#1d4d0b', '#c4f06b'];
+  g.fillStyle = '#2f6d14'; g.fillRect(0, 0, 48, 48);
+  for (i = 0; i < 40; i++) { g.fillStyle = r() < .5 ? 'rgba(95,160,40,.3)' : 'rgba(14,52,8,.32)'; g.beginPath(); g.arc(r() * 48, r() * 48, 2 + r() * 5, 0, 7); g.fill(); }
+  for (i = 0; i < 120; i++) {
+    var a = r() * 48, b = 6 + r() * 42, h = 3 + r() * 5;
+    g.strokeStyle = pal[(r() * 5) | 0]; g.globalAlpha = .55 + r() * .4; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + (r() - .5) * 3, b - h * .6, a + (r() - .5) * 4, b - h); g.stroke();
+  }
+  var s = document.createElement('style');
+  s.textContent = '.building::before,.building.wall-passable::before{background:url(' + t.toDataURL() + ') 0 0/24px 24px,#2f6d14!important;border:1px solid #1a3d0a!important;box-shadow:inset 0 0 6px rgba(6,26,3,.55),inset 0 1px 0 rgba(200,245,120,.35)!important}' +
+    'body.lite .map>canvas{display:none}body.lite .building::before,body.lite .building.wall-passable::before{background:#2c6212!important;box-shadow:none!important}body.lite .range-ring{background:none!important}';
+  document.head.appendChild(s);
+  var g0 = getBuildingSVG;
+  getBuildingSVG = function (type, lv, nb) {
+    var v = g0(type, lv, nb);
+    if (type === 'wall') return v.replace(/<\/svg>$/, '<rect x="4.8" y="3.5" width="14.4" height="5.5" rx="2" fill="#fff" opacity=".14"/><path d="M5.6,8.4H18.4M5.6,13.6H18.4M9.5,3.8V8.4M14.6,8.4V13.6M9.5,13.6V18.4" stroke="#000" stroke-opacity=".22" stroke-width=".7" fill="none"/><rect x="4.8" y="15.6" width="14.4" height="3.1" rx="1.2" fill="#000" opacity=".12"/></svg>');
+    if (type === 'ncvault') return v.replace(/<\/svg>$/, '<rect x="16" y="14" width="40" height="5" rx="2.5" fill="#fff" opacity=".12"/></svg>');
+    return v;
+  };
+})();
+
+/* 9) Sade grafik modu (FPS düşerse otomatik) */
+function setLite(on) { LITE = on; document.body.classList.toggle('lite', on); sizeTcv(); drawTroops(); }
+if (LITE) document.body.classList.add('lite');
+(function () {
+  var n = 0, t0 = performance.now(), low = 0, born = t0;
+  (function f(t) {
+    requestAnimationFrame(f); n++;
+    if (t - t0 < 1000) return;
+    var fps = n * 1000 / (t - t0); n = 0; t0 = t;
+    if (LITE || document.hidden || t - born < 15000) return;
+    low = fps < 34 ? low + 1 : 0;
+    if (low >= 5) {
+      try { localStorage.setItem('nhy_lite', '1'); } catch (e) {}
+      setLite(true); showToast('Akıcılık için sade grafik moduna geçildi (?lite=0 ile kapat)', 'success');
+    }
+  })(performance.now());
+})();
+
+/* Yeniden çiz */
+['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
+renderHomeVillage();
+/* ===== V5 SONU ===== */
+  </script>
 </body>
 </html>
