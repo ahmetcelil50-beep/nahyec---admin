@@ -1225,5 +1225,352 @@ kullaniciAra = function() {
     kullanicilariEkranaYaz(tumKullanicilar.filter(function(u) { return (u.email || '').toLowerCase().includes(q); }));
 };
     </script>
+<!-- ===== NAHYEC ADMIN YAMASI v3 ===== -->
+<style>
+:root { --topbar-h: 72px; }
+body { height: 100vh; height: 100dvh; }
+#admin-panel { display: none; height: 100vh; height: 100dvh; }
+.top-bar { height: var(--topbar-h); padding-top: 0; padding-bottom: 0; }
+.bulk-action-bar { top: calc(var(--topbar-h) + 10px); z-index: 4; flex-wrap: wrap; gap: 10px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.menu-toggle { display: none; width: 42px; height: 42px; flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; color: var(--text-main); font-size: 20px; cursor: pointer; }
+.sidebar-backdrop { display: none; }
+.badge { display: none; margin-left: auto; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 10px; }
+
+.proof-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.proof-tools input { flex: 1 1 220px; padding: 12px 14px; background: #0F172A; border: 1px solid var(--border); border-radius: 12px; color: #fff; font-size: 14px; }
+.proof-tools input:focus { outline: none; border-color: var(--primary); }
+.chip { background: #0F172A; color: var(--text-muted); border: 1px solid var(--border); padding: 10px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.chip.active { background: rgba(245,158,11,.15); color: var(--primary); border-color: var(--primary); }
+.proof-info { color: var(--text-muted); font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.proof-card { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.proof-card.mesgul { opacity: .45; pointer-events: none; }
+.gizli { display: none !important; }
+.proof-img-box { min-height: 180px; border-radius: 12px; overflow: hidden; background: linear-gradient(90deg, #162033, #24324a, #162033); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.proof-img-box.loaded { min-height: 0; background: none; animation: none; }
+.proof-card .proof-img { display: block; width: 100%; max-width: none; max-height: 420px; margin: 0; object-fit: contain; background: #000; }
+.proof-head { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.proof-card .action-area { margin-top: 14px; }
+.proof-card .action-area button { padding: 14px 10px; font-size: 15px; }
+#proof-more { display: none; margin-top: 8px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 92vw; background: var(--success); color: #07130e; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 800; z-index: 9000; box-shadow: 0 8px 24px rgba(0,0,0,.4); animation: toastIn .2s ease; }
+.toast.err { background: var(--danger); color: #fff; }
+.zoom { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.92); cursor: zoom-out; }
+.zoom img { max-width: 96%; max-height: 96%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .proof-img-box, .toast { animation: none; } .sidebar { transition: none !important; } }
+
+@media (max-width: 900px) {
+    :root { --topbar-h: 60px; }
+    .menu-toggle { display: block; }
+    .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 270px; max-width: 82vw; transform: translateX(-100%); transition: transform .25s ease; z-index: 300; }
+    body.menu-open .sidebar { transform: none; }
+    body.menu-open .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 250; }
+    .top-bar { padding-left: 14px; padding-right: 14px; gap: 12px; justify-content: flex-start; }
+    .page-title { flex: 1; font-size: 18px; }
+    .user-profile { display: none; }
+    .content-area { padding: 14px; }
+    .content-box { padding: 16px; border-radius: 16px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat-card { padding: 16px; }
+    .stat-value { font-size: 22px; }
+    .bulk-action-bar { padding: 10px 12px; gap: 8px; }
+    .bulk-buttons button { padding: 10px 12px; font-size: 13px; }
+    .list-item { padding: 14px; }
+    .proof-card { grid-template-columns: 1fr; }
+    .proof-card .proof-img { max-height: 60vh; }
+    .action-area { flex-wrap: wrap; }
+    input, textarea, select { font-size: 16px !important; }
+    .modal-overlay > .content-box { max-height: 92vh; overflow-y: auto; }
+}
+</style>
+<script>
+/* ===== v3: hız + telefon uyumu + kullanışlılık ===== */
+var _kn = { docs: {}, last: null, bitti: false, busy: false, tur: 0, zaman: 0, restYok: false, SAYFA: 8 };
+var _kFiltre = '';
+var _kObs = null;
+
+function toast(m, hata) {
+    document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
+    var t = document.createElement('div');
+    t.className = 'toast' + (hata ? ' err' : '');
+    t.textContent = m;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3200);
+}
+
+function sayiYaz(n) {
+    document.getElementById('stat-pending-proofs').innerText = n;
+    var b = document.getElementById('badge-proofs');
+    if (b) { b.innerText = n; b.style.display = parseInt(n) > 0 ? 'inline-block' : 'none'; }
+}
+
+// Bekleyen sayısı: kanıt resimlerini indirmeden sadece sayıyı getirir
+function bekleyenSay() {
+    if (!auth.currentUser) return;
+    auth.currentUser.getIdToken().then(function (tok) {
+        return fetch('https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents:runAggregationQuery', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ structuredAggregationQuery: {
+                structuredQuery: { from: [{ collectionId: 'proofs' }], where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'pending' } } } },
+                aggregations: [{ alias: 'n', count: {} }]
+            } })
+        });
+    }).then(function (r) { return r.json(); })
+    .then(function (j) { _kn.restYok = false; sayiYaz(parseInt(j[0].result.aggregateFields.n.integerValue, 10) || 0); })
+    .catch(function () { _kn.restYok = true; kanitBilgi(); });
+}
+
+istatistikleriYukle = function () {
+    db.collection('users').get().then(function (s) {
+        document.getElementById('stat-total-users').innerText = s.size;
+        var t = 0; s.forEach(function (d) { if (d.data().balance) t += d.data().balance; });
+        document.getElementById('stat-distributed-nc').innerText = t + ' NC';
+    });
+    db.collection('tasks').get().then(function (s) {
+        document.getElementById('stat-total-tasks').innerText = s.size;
+        var t = 0; s.forEach(function (d) { var r = d.data().reward; if (r) t += parseInt(r); });
+        document.getElementById('stat-total-task-nc').innerText = t + ' NC';
+    });
+    bekleyenSay();
+};
+
+function kanitKartHtml(id, p) {
+    var cek = !!p.giveawayId;
+    var renk = cek ? 'var(--purple)' : 'var(--primary)';
+    var odul = cek ? 'Katılım bedeli: ' + esc(p.cost) + ' NC'
+        : (p.paid ? 'NC peşin verildi: ' + esc(p.reward) + ' NC' : 'Kazanç: ' + esc(p.reward) + ' NC (eski sistem)');
+    var q = ((p.userEmail || '') + ' ' + (p.taskTitle || '')).toLowerCase();
+    return '<div class="list-item proof-card" id="pc-' + id + '" data-t="' + (cek ? 'cek' : 'gorev') + '" data-q="' + esc(q) + '" style="border-left-color:' + renk + ';">' +
+        '<div class="proof-img-box"><img class="proof-img" data-id="' + id + '" alt="" decoding="async"></div>' +
+        '<div class="proof-body">' +
+            '<label class="proof-head"><input type="checkbox" class="proof-checkbox" value="' + id + '">' +
+                '<div class="item-info"><h4 style="color:' + renk + '">' + (cek ? '🎁 Çekiliş katılımı' : '📝 Görev kanıtı') + '</h4>' +
+                '<p style="color:var(--text-main)">' + esc(p.taskTitle) + '</p>' +
+                '<p>👤 ' + esc(p.userEmail) + '</p><p>' + odul + '</p></div></label>' +
+            '<div class="action-area">' +
+                '<button class="btn-approve" data-act="ok" data-id="' + id + '">✅ Onayla</button>' +
+                '<button class="btn-reject" data-act="red" data-id="' + id + '">❌ Reddet</button>' +
+            '</div>' +
+        '</div></div>';
+}
+
+function kanitSecimGuncelle() {
+    var n = document.querySelectorAll('.proof-card:not(.gizli) .proof-checkbox:checked').length;
+    document.getElementById('btn-bulk-approve').innerText = '✅ Onayla' + (n ? ' (' + n + ')' : '');
+    document.getElementById('btn-bulk-reject').innerText = '❌ Reddet' + (n ? ' (' + n + ')' : '');
+}
+
+function kanitBilgi() {
+    var n = document.querySelectorAll('.proof-card').length;
+    document.getElementById('proof-info').innerText = n ? (n + ' kanıt yüklendi' + (_kn.bitti ? '' : ' · devamı var')) : (_kn.bitti ? '🎉 Bekleyen kanıt yok.' : '');
+    document.getElementById('proof-more').style.display = _kn.bitti ? 'none' : 'block';
+    if (_kn.restYok) sayiYaz(Object.keys(_kn.docs).length + (_kn.bitti ? '' : '+'));
+    kanitSecimGuncelle();
+}
+
+function kanitFiltrele() {
+    var q = (document.getElementById('proof-search').value || '').toLowerCase().trim();
+    document.querySelectorAll('.proof-card').forEach(function (c) {
+        var ok = (!_kFiltre || c.getAttribute('data-t') === _kFiltre) && (!q || c.getAttribute('data-q').indexOf(q) > -1);
+        c.classList.toggle('gizli', !ok);
+        if (!ok) c.querySelector('.proof-checkbox').checked = false;
+    });
+    kanitSecimGuncelle();
+}
+
+function kanitChip(b) {
+    _kFiltre = b.getAttribute('data-f');
+    document.querySelectorAll('#proofs .chip[data-f]').forEach(function (c) { c.classList.toggle('active', c === b); });
+    kanitFiltrele();
+}
+
+// Görsel sadece ekrana yaklaşınca açılır (hepsini birden çözmeye çalışmaz)
+function gorselAc(img) {
+    var p = _kn.docs[img.getAttribute('data-id')];
+    var u = (p && /^(data:image\/|https:\/\/)/.test(p.imageUrl || '')) ? p.imageUrl : '';
+    var kutu = img.parentNode;
+    img.onload = function () { kutu.classList.add('loaded'); };
+    img.onerror = function () {
+        kutu.classList.add('loaded');
+        kutu.innerHTML = '<p style="padding:14px;color:var(--text-muted);font-size:13px;">Görsel açılamadı</p>';
+    };
+    if (u) img.src = u; else img.onerror();
+}
+
+function kanitGorselleriBagla() {
+    var yeni = document.querySelectorAll('.proof-img:not([data-b])');
+    if (!('IntersectionObserver' in window)) {
+        yeni.forEach(function (i) { i.setAttribute('data-b', 1); gorselAc(i); });
+        return;
+    }
+    if (!_kObs) _kObs = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { _kObs.unobserve(e.target); gorselAc(e.target); } });
+    }, { rootMargin: '600px' });
+    yeni.forEach(function (i) { i.setAttribute('data-b', 1); _kObs.observe(i); });
+}
+
+function kartDurum(id, mesgul) {
+    var c = document.getElementById('pc-' + id);
+    if (c) c.classList.toggle('mesgul', mesgul);
+}
+
+function kartiKaldir(id) {
+    var c = document.getElementById('pc-' + id);
+    if (c) c.remove();
+    delete _kn.docs[id];
+    kanitBilgi();
+    if (!_kn.bitti && document.querySelectorAll('.proof-card').length < 4) kanitDahaFazla();
+}
+
+function kanitDahaFazla() {
+    if (_kn.busy || _kn.bitti) return;
+    _kn.busy = true;
+    var tur = _kn.tur;
+    var q = db.collection('proofs').where('status', '==', 'pending').limit(_kn.SAYFA);
+    if (_kn.last) q = q.startAfter(_kn.last);
+    q.get().then(function (qs) {
+        if (tur !== _kn.tur) return;
+        var html = '';
+        qs.forEach(function (d) { _kn.docs[d.id] = d.data(); html += kanitKartHtml(d.id, d.data()); });
+        if (qs.size) _kn.last = qs.docs[qs.docs.length - 1];
+        if (qs.size < _kn.SAYFA) _kn.bitti = true;
+        document.getElementById('proof-list').insertAdjacentHTML('beforeend', html);
+        kanitGorselleriBagla();
+        kanitFiltrele();
+        kanitBilgi();
+    }).catch(function (e) {
+        if (tur !== _kn.tur) return;
+        _kn.zaman = 0;
+        toast('Kanıtlar yüklenemedi: ' + e.message, true);
+        kanitBilgi();
+    }).then(function () { if (tur === _kn.tur) _kn.busy = false; });
+}
+
+kanitlariYukle = function (zorla) {
+    if (zorla !== true && _kn.zaman && Date.now() - _kn.zaman < 60000) return;
+    _kn.docs = {}; _kn.last = null; _kn.bitti = false; _kn.busy = false; _kn.tur++; _kn.zaman = Date.now();
+    document.getElementById('proof-list').innerHTML = '';
+    document.getElementById('proof-info').innerText = 'Yükleniyor...';
+    document.getElementById('proof-more').style.display = 'none';
+    var sa = document.getElementById('select-all-proofs'); if (sa) sa.checked = false;
+    kanitDahaFazla();
+    if (zorla === true) bekleyenSay();
+};
+
+kanitOnayla = function (id) {
+    kartDurum(id, true);
+    tekliOnayMantigi(id).then(function () { kartiKaldir(id); toast('✅ Onaylandı'); bekleyenSay(); })
+        .catch(function (e) { kartDurum(id, false); toast('Hata: ' + e.message, true); });
+};
+
+kanitReddet = function (id) {
+    if (!confirm('Reddedilirse peşin verilen NC kullanıcıdan geri alınır. Emin misiniz?')) return;
+    kartDurum(id, true);
+    redMantigi(id).then(function () { kartiKaldir(id); toast('❌ Reddedildi'); bekleyenSay(); })
+        .catch(function (e) { kartDurum(id, false); toast('Hata: ' + e.message, true); });
+};
+
+topluKanitIslem = function (soru, fn) {
+    var ids = [];
+    document.querySelectorAll('.proof-card:not(.gizli) .proof-checkbox:checked').forEach(function (c) { ids.push(c.value); });
+    if (!ids.length) { toast('Önce kanıt seç', true); return; }
+    if (!confirm(ids.length + ' kanıt ' + soru)) return;
+    var b1 = document.getElementById('btn-bulk-approve'), b2 = document.getElementById('btn-bulk-reject');
+    b1.disabled = b2.disabled = true;
+    ids.forEach(function (id) { kartDurum(id, true); });
+    var ok = 0, hata = [];
+    ids.reduce(function (z, id) {
+        return z.then(function () { return fn(id); })
+            .then(function () { kartiKaldir(id); ok++; }, function (e) { kartDurum(id, false); hata.push(e.message); });
+    }, Promise.resolve()).then(function () {
+        b1.disabled = b2.disabled = false;
+        kanitSecimGuncelle();
+        toast(ok + ' kanıt işlendi' + (hata.length ? ', ' + hata.length + ' hata: ' + hata[0] : ''), hata.length > 0);
+        bekleyenSay();
+    });
+};
+topluOnayla = function () { topluKanitIslem('ONAYLANACAK. Emin misiniz?', tekliOnayMantigi); };
+topluReddet = function () { topluKanitIslem("REDDEDİLİP peşin verilen NC'ler geri alınacak. Emin misiniz?", redMantigi); };
+
+tumunuSec = function (src) {
+    document.querySelectorAll('.proof-card:not(.gizli) .proof-checkbox').forEach(function (c) { c.checked = src.checked; });
+    kanitSecimGuncelle();
+};
+
+resmiBuyut = function (img) {
+    if (!img.getAttribute('src')) return;
+    var o = document.createElement('div');
+    o.className = 'zoom';
+    var i = document.createElement('img'); i.src = img.src;
+    o.appendChild(i);
+    o.onclick = function () { o.remove(); };
+    document.body.appendChild(o);
+};
+
+var _sekmeEski = sekmeDegistir;
+sekmeDegistir = function (id, btn) {
+    _sekmeEski(id, btn);
+    document.body.classList.remove('menu-open');
+    var mc = document.querySelector('.main-content'); if (mc) mc.scrollTop = 0;
+};
+
+document.addEventListener('change', function (e) {
+    if (e.target.classList && e.target.classList.contains('proof-checkbox')) kanitSecimGuncelle();
+});
+
+// Ekrana yeni parçaları ekle (hamburger menü, arama/filtre, rozet, "daha fazla" butonu)
+try {
+    var tb = document.querySelector('.top-bar');
+    var mt = document.createElement('button');
+    mt.className = 'menu-toggle'; mt.setAttribute('aria-label', 'Menü'); mt.textContent = '☰';
+    mt.onclick = function () { document.body.classList.toggle('menu-open'); };
+    tb.insertBefore(mt, tb.firstChild);
+
+    var bd = document.createElement('div');
+    bd.className = 'sidebar-backdrop';
+    bd.onclick = function () { document.body.classList.remove('menu-open'); };
+    document.body.appendChild(bd);
+
+    document.querySelectorAll('.menu-item').forEach(function (b) {
+        if ((b.getAttribute('onclick') || '').indexOf("'proofs'") > -1) {
+            var sp = document.createElement('span'); sp.id = 'badge-proofs'; sp.className = 'badge';
+            b.appendChild(sp);
+        }
+    });
+
+    var pl = document.getElementById('proof-list');
+    var kutu = pl.parentNode;
+    var tools = document.createElement('div');
+    tools.innerHTML =
+        '<div class="proof-tools">' +
+            '<input type="text" id="proof-search" placeholder="🔍 E-posta veya görev ara..." oninput="kanitFiltrele()">' +
+            '<button class="chip active" data-f="" onclick="kanitChip(this)">Tümü</button>' +
+            '<button class="chip" data-f="gorev" onclick="kanitChip(this)">📝 Görev</button>' +
+            '<button class="chip" data-f="cek" onclick="kanitChip(this)">🎁 Çekiliş</button>' +
+            '<button class="chip" onclick="kanitlariYukle(true)">🔄 Yenile</button>' +
+        '</div><div id="proof-info" class="proof-info"></div>';
+    kutu.insertBefore(tools, kutu.querySelector('.bulk-action-bar') || pl);
+
+    var more = document.createElement('button');
+    more.id = 'proof-more'; more.className = 'btn-primary'; more.textContent = '⬇️ Daha fazla yükle';
+    more.onclick = kanitDahaFazla;
+    kutu.insertBefore(more, pl.nextSibling);
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (es) { if (es[0].isIntersecting) kanitDahaFazla(); }, { rootMargin: '300px' }).observe(more);
+    }
+
+    pl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-act]');
+        if (b) { var id = b.getAttribute('data-id'); if (b.getAttribute('data-act') === 'ok') kanitOnayla(id); else kanitReddet(id); return; }
+        if (e.target.classList.contains('proof-img')) resmiBuyut(e.target);
+    });
+
+    // Giriş yapılır yapılmaz ilk sayfayı arka planda hazırla; sekme açılınca anında görünsün
+    auth.onAuthStateChanged(function (u) { if (u && u.email === ADMIN_EMAIL) kanitlariYukle(); });
+} catch (err) { console.error('Yama v3 kurulum hatası:', err); }
+</script>
 </body>
 </html>
