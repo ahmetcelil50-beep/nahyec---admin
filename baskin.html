@@ -8731,6 +8731,156 @@ autoDeploy = function () {
 ['home', 'search', 'battle'].forEach(function (m) { var e = document.getElementById(m + '-map'); if (e) { e._sk = null; e._ds = null; } });
 renderHomeVillage();
 /* ===== V7 SONU ===== */
-       </script>
+/* ===== NC KAZAN ===== */
+(function () {
+  var s = document.createElement('style');
+  s.textContent =
+    '.earn-card{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);border-left:4px solid #ffcc00;border-radius:12px;padding:12px;margin-bottom:10px;text-align:left}' +
+    '.ec-t{font-weight:900;font-size:14px;margin-bottom:6px}' +
+    '.ec-r{display:inline-block;background:rgba(76,175,80,.18);color:#69f0ae;padding:4px 10px;border-radius:10px;font-weight:900;font-size:12px}' +
+    '.earn-how{background:rgba(0,0,0,.4);border-left:4px solid #ffcc00;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;text-align:left;margin:8px 0;white-space:pre-wrap;color:#ddd}' +
+    '.earn-warn{background:rgba(255,59,48,.12);border:2px solid #ff3b30;color:#ff8a80;padding:10px;border-radius:12px;font-weight:900;font-size:12.5px;line-height:1.5;margin:8px 0;text-align:left}' +
+    '.earn-up{display:block;padding:26px 10px;border:2px dashed rgba(255,255,255,.3);border-radius:12px;margin:10px 0;font-weight:900;font-size:13px;color:#bbb;cursor:pointer}' +
+    '#earn-prev{width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin-bottom:6px}';
+  document.head.appendChild(s);
+
+  var m = document.createElement('div');
+  m.id = 'modal-earn'; m.className = 'modal-overlay';
+  m.innerHTML = '<div class="modal-box" id="earn-box"></div>';
+  document.body.appendChild(m);
+
+  var rs = document.querySelector('#screen-home .res-stack');
+  if (rs) {
+    var b = document.createElement('button');
+    b.className = 'top100-btn';
+    b.style.cssText = 'background:linear-gradient(180deg,#69f0ae,#00c853);color:#052e16;border-color:#e8f5e9;align-self:flex-start';
+    b.textContent = '💰 NC KAZAN';
+    b.onclick = function () { openEarn(); };
+    rs.appendChild(b);
+  }
+})();
+
+var earn = { tasks: [], done: {}, at: 0, sel: null, img: '', busy: false };
+function earnEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function closeEarn() { closeModal('modal-earn'); }
+
+function openEarn() {
+  if (!currentUser || currentUser.uid === 'guest_demo') { showToast('Giriş gerekli', 'error'); return; }
+  document.getElementById('modal-earn').classList.add('active');
+  try { Snd.play('open'); } catch (e) {}
+  earnList();
+}
+
+function earnLoad() {
+  if (earn.at && Date.now() - earn.at < 120000) return Promise.resolve();
+  var uref = db.collection('users').doc(currentUser.uid);
+  return Promise.all([db.collection('tasks').get(), uref.get()]).then(function (r) {
+    var d = r[1].exists ? r[1].data() : {}, done = {}, tasks = [];
+    (Array.isArray(d.doneTasks) ? d.doneTasks : []).forEach(function (t) { done[t] = 1; });
+    r[0].forEach(function (x) { var t = x.data(); if (t && t.title) tasks.push(t); });
+    var mig = d.doneMig ? Promise.resolve() : db.collection('proofs').where('userEmail', '==', currentUser.email).get().then(function (ps) {
+      ps.forEach(function (p) { var v = p.data(); if (!v.giveawayId && v.taskTitle) done[v.taskTitle] = 1; });
+      return uref.set({ doneTasks: Object.keys(done), doneMig: true }, { merge: true });
+    }).catch(function () {});
+    return mig.then(function () {
+      earn.tasks = tasks.sort(function () { return Math.random() - .5; });
+      earn.done = done; earn.at = Date.now();
+    });
+  });
+}
+
+function earnList() {
+  var box = document.getElementById('earn-box');
+  box.innerHTML = '<div class="micon">💰</div><div class="mtitle">NC KAZAN</div><div style="color:#aaa;padding:16px">Yükleniyor...</div>';
+  earnLoad().then(function () {
+    var h = '<div class="micon">💰</div><div class="mtitle">NC KAZAN</div><div class="msub">Görevi yap, kanıt resmini yükle, NC anında hesabına yatsın.</div>', n = 0;
+    earn.tasks.forEach(function (t, i) {
+      if (earn.done[t.title]) return;
+      n++;
+      h += '<div class="earn-card"><div class="ec-t">' + earnEsc(t.title) + '</div><div class="ec-r">🪙 +' + earnEsc(t.reward) + ' NC</div>' +
+        '<button class="m-btn" onclick="earnOpen(' + i + ')">GÖREVE GİT →</button></div>';
+    });
+    if (!n) h += '<div style="color:#aaa;padding:16px">Şu an yapılacak yeni görev yok. Sonra tekrar bak!</div>';
+    box.innerHTML = h + '<button class="m-btn secondary" onclick="closeEarn()">Kapat</button>';
+  }).catch(function (e) {
+    box.innerHTML = '<div class="mtitle">NC KAZAN</div><div style="color:#ff8a80;padding:16px">Görevler yüklenemedi: ' + earnEsc(e && (e.code || e.message)) + '</div><button class="m-btn secondary" onclick="closeEarn()">Kapat</button>';
+  });
+}
+
+function earnOpen(i) {
+  var t = earn.tasks[i]; if (!t) return;
+  earn.sel = t; earn.img = ''; earn.busy = false;
+  document.getElementById('earn-box').innerHTML =
+    '<div class="mtitle" style="font-size:17px">' + earnEsc(t.title) + '</div>' +
+    '<div class="mrow"><span class="lbl">Ödül</span><span class="val gold">🪙 +' + earnEsc(t.reward) + ' NC</span></div>' +
+    '<div class="earn-how"><b>📋 Nasıl yapılır?</b><br>' + earnEsc(t.instruction || 'Talimat yok.') + '</div>' +
+    '<div class="earn-warn">⚠️ DİKKAT: Görev yanlış veya eksik yapılırsa kazandığınız NC hesabınızdan geri alınır!</div>' +
+    '<button class="m-btn buy-shield" onclick="earnGo()">🔗 GÖREVE GİT</button>' +
+    '<label for="earn-file" class="earn-up" id="earn-lbl">📸 Kanıt resmi seç</label>' +
+    '<input type="file" id="earn-file" accept="image/*" style="display:none" onchange="earnPick(this)"><img id="earn-prev" style="display:none">' +
+    '<button class="m-btn" id="earn-send" onclick="earnSend()">KANITI GÖNDER</button>' +
+    '<button class="m-btn secondary" onclick="earnList()">← Geri</button>';
+}
+
+function earnGo() {
+  var u = String((earn.sel && earn.sel.url) || '');
+  if (/^https?:\/\//i.test(u)) window.open(u, '_blank', 'noopener'); else showToast('Görev linki geçersiz', 'error');
+}
+
+function earnPick(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function (e) {
+    var im = new Image();
+    im.onload = function () {
+      var sc = Math.min(1, 800 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      earn.img = c.toDataURL('image/jpeg', .7);
+      var p = document.getElementById('earn-prev'); p.src = earn.img; p.style.display = 'block';
+      var l = document.getElementById('earn-lbl'); l.textContent = '✅ Resim seçildi (değiştirmek için dokun)'; l.style.color = '#69f0ae'; l.style.borderColor = '#69f0ae';
+    };
+    im.onerror = function () { showToast('Resim açılamadı', 'error'); };
+    im.src = e.target.result;
+  };
+  rd.readAsDataURL(f);
+}
+
+function earnSend() {
+  var t = earn.sel; if (!t || earn.busy) return;
+  if (!earn.img) { showToast('Önce bir resim seç!', 'error'); return; }
+  var tutar = parseInt(t.reward) || 0;
+  if (tutar <= 0) { showToast('Bu görevin ödülü geçersiz', 'error'); return; }
+  var btn = document.getElementById('earn-send'), FVx = firebase.firestore.FieldValue, newBal = 0;
+  earn.busy = true; btn.disabled = true; btn.textContent = 'Gönderiliyor...';
+  var uref = db.collection('users').doc(currentUser.uid);
+  var pref = db.collection('proofs').doc(currentUser.uid + '_' + encodeURIComponent(t.title));
+  db.runTransaction(function (tx) {
+    return tx.get(pref).then(function (snap) {
+      return tx.get(uref).then(function (us) {
+        if (snap.exists) throw new Error('Bu görevi zaten yaptın!');
+        if (!us.exists) throw new Error('Hesap bulunamadı, oyunu yenile.');
+        var u = us.data();
+        if (u.isBanned) throw new Error('Hesabın banlı.');
+        newBal = getUserNC(u) + tutar;
+        tx.set(pref, { taskTitle: t.title, userEmail: currentUser.email, uid: currentUser.uid, imageUrl: earn.img, status: 'pending', createdAt: new Date(), reward: tutar, paid: true });
+        var up = { taskCount: FVx.increment(1), doneTasks: FVx.arrayUnion(t.title) };
+        up.balance = (typeof u.balance === 'number') ? FVx.increment(tutar) : newBal;
+        tx.update(uref, up);
+      });
+    });
+  }).then(function () {
+    currentNC = newBal; savedVillageLockUntil = Date.now() + 2500;
+    earn.done[t.title] = 1; updateHomeHUD(); scheduleVillageSave();
+    showToast('🎉 +' + tutar + ' NC hesabına yattı!', 'success');
+    try { Snd.play('coin'); } catch (e) {}
+    earn.busy = false; earnList();
+  }).catch(function (e) {
+    earn.busy = false; btn.disabled = false; btn.textContent = 'KANITI GÖNDER';
+    showToast((e && e.message) || 'Gönderilemedi', 'error');
+  });
+}
+/* ===== NC KAZAN SONU ===== */
+</script>
 </body>
 </html>
