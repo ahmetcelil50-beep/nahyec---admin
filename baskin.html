@@ -10080,73 +10080,7 @@ body.q-dengeli .map-viewport::before{display:none}
       var i = document.createElement('span'); i.className = 'bi'; i.textContent = m[1];
       var l = document.createElement('span'); l.className = 'bl'; l.textContent = m[2].replace(/ENVANTER\s*&\s*DÜZEN/, 'DÜZEN');
       b.insertBefore(i, n); b.insertBefore(l, n); b.removeChild(n);
-    });
-    var ord = document.querySelector('.home-row .btn-secondary[onclick="openBarracks()"]');
-    if (ord && !document.getElementById('army-badge')) {
-      var s = document.createElement('span');
-      s.id = 'army-badge'; s.className = 'btn-badge'; s.style.display = 'none';
-      ord.appendChild(s);
-    }
-    var u = updateHomeHUD;
-    updateHomeHUD = function () {
-      u.apply(this, arguments);
-      var b = document.getElementById('army-badge');
-      if (b) {
-        var n = getTotalArmySize(currentVillage.army || {});
-        b.textContent = n;
-        b.style.display = n > 0 ? 'inline-block' : 'none';
-      }
-    };
-    updateHomeHUD();
-  });
 
-  /* 4) Can çubuğu rengi gerçek cana göre: yeşil -> sarı -> kırmızı */
-  guard('can', function () {
-    setEntityHpBar = function (el, hp, mx) {
-      if (!el) return;
-      var m = Math.max(1, +mx || 1), p = Math.max(0, Math.min(m, +hp || 0)) / m * 100;
-      var f = el.querySelector('.b-hp-fill,.t-hp-fill');
-      if (!f) return;
-      f.style.width = p.toFixed(1) + '%';
-      f.style.background = p > 50 ? 'linear-gradient(180deg,#9bf58b,#2fb844)' : p > 25 ? 'linear-gradient(180deg,#ffe07a,#f2a100)' : 'linear-gradient(180deg,#ff8a80,#e5322d)';
-    };
-  });
-
-  /* 5) Asker çıkarmadan Çekil: kupa cezası ve kayıt yok, aramaya geri dön */
-  guard('cekil', function () {
-    var eb = endBattleEarly;
-    endBattleEarly = function () {
-      var B = battle;
-      if (B && !B.ended && !B.deployedAny) {
-        B.ended = true;
-        stopHoldDeploy();
-        if (rafId) cancelAnimationFrame(rafId);
-        battle = null;
-        try { drawTroops(); } catch (e) {}
-        releaseRaidLock();
-        showScreen('screen-search');
-        showToast('Asker çıkarmadan çekildin, ceza yok.', 'success');
-        return;
-      }
-      return eb.apply(this, arguments);
-    };
-  });
-
-  /* 6) Sonuç kapanınca savaş verisi bellekten atılır */
-  guard('sonuc', function () {
-    var c = closeResult;
-    closeResult = function () { var r = c.apply(this, arguments); battle = null; return r; };
-  });
-
-  /* 7) Açılış ekranına alt başlık */
-  guard('acilis', function () {
-    var t = document.querySelector('#fs-start > div:nth-child(2)');
-    if (t && !document.getElementById('fs-sub')) {
-      t.insertAdjacentHTML('afterend', '<div id="fs-sub" style="font-size:13px!important;letter-spacing:3px;opacity:.85;margin-top:-8px">ADA İMPARATORLUĞU</div>');
-    }
-  });
-})();
-/* ===== V12 SONU ===== */
 </script>
 </body>
 </html>
