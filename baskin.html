@@ -9677,6 +9677,74 @@ setInterval(function () {
 
 setTimeout(function () { try { if (localStorage.getItem('nhy_w1')) return; localStorage.setItem('nhy_w1', '1'); showToast('❄️ KIŞ GÜNCELLEMESİ geldi! Ada karla kaplandı.', 'success'); } catch (e) {} }, 4500);
 /* ===== V10 SONU ===== */
-        </script>
+/* ===== V11: DÜZELTME PAKETİ =====
+   NASIL: Oyun dosyanın en sonunda, script kapanış etiketinden HEMEN ÖNCE (son satırdan sonra) bu bloğun tamamını yapıştır.
+   Dosyanın geri kalanına dokunma. Her parça ayrı korunuyor: biri hata verirse diğerleri çalışmaya devam eder. */
+(function () {
+  function guard(name, fn) { try { fn(); } catch (e) { console.error('V11 ' + name + ':', e); } }
+
+  /* 1) Ipuçları: V8, kalkan fiyatını yanlışlıkla ✏️ düğmesine yazmıştı */
+  guard('ipucu', function () {
+    var plus = document.querySelector('.v-status button[onclick="openBuyShieldModal()"]');
+    if (plus) plus.title = '24 Saatlik Kalkan Satın Al (' + SHIELD_24H_COST + ' NC)';
+    var ren = document.querySelector('.v-status button.shield-plus-btn:not([onclick])');
+    if (ren) { ren.title = 'İsim değiştir'; ren.setAttribute('aria-label', 'İsim değiştir'); }
+  });
+
+  /* 2) Baskın kilidi 45 sn idi ama savaş 3 dk sürüyor: aynı ada aynı anda ikinci kişiye açılıyordu */
+  RAID_LOCK_MS = 200000;
+
+  /* 3) Uygulama arka plana atılınca / kapanınca bekleyen kayıt hemen yazılsın (sadece değişiklik varsa) */
+  guard('kayit', function () {
+    var dirty = false, sv = scheduleVillageSave, sn = saveVillageNow;
+    scheduleVillageSave = function () { dirty = true; return sv.apply(this, arguments); };
+    saveVillageNow = function () { dirty = false; return sn.apply(this, arguments); };
+    function flush() { if (dirty && userDataLoaded) saveVillageNow(); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+    addEventListener('pagehide', flush);
+  });
+
+  /* 4) Rakip havuzu az çıkarsa (çoğu oyuncu kalkanlıyken) bir kez daha farklı noktadan dene */
+  guard('havuz', function () {
+    var lp = loadEnemyPool;
+    loadEnemyPool = function () {
+      var acc = {}, tries = 0;
+      function step() {
+        return lp().then(function (out) {
+          out.forEach(function (c) { acc[c.uid] = c; });
+          var all = Object.keys(acc).map(function (k) { return acc[k]; });
+          if (all.length >= 5 || ++tries >= 2) { enemyPool = all; enemyPoolAt = Date.now(); return all; }
+          return step();
+        });
+      }
+      return step();
+    };
+  });
+
+  /* 5) Test için kalan FPS yazısı oyunculara görünmesin (görmek için adrese ?debug=1 ekle) */
+  guard('fps', function () {
+    if (/[?&]debug=1/.test(location.search)) return;
+    Array.prototype.forEach.call(document.body.children, function (el) {
+      if (el.style && el.style.left === '50%' && /monospace/.test(el.style.fontFamily || '')) el.style.display = 'none';
+    });
+  });
+
+  /* 6) Banlı hesap oyunu oynayamasın (NC kazan / harca tarafı zaten isBanned kontrol ediyor) */
+  guard('ban', function () {
+    var ar = applyRemoteUserSnapshot, shown = false;
+    applyRemoteUserSnapshot = function (d) {
+      if (d && d.isBanned === true && !shown) {
+        shown = true;
+        var o = document.createElement('div');
+        o.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(6,16,28,.97);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-weight:900;font-size:20px';
+        o.innerHTML = '<div style="font-size:56px">⛔</div><div>Hesabın askıya alındı</div><div style="font-size:13px;opacity:.75;font-weight:700">Detay için yönetici ile iletişime geç.</div>';
+        document.body.appendChild(o);
+      }
+      return ar.apply(this, arguments);
+    };
+  });
+})();
+/* ===== V11 SONU ===== */
+</script>
 </body>
 </html>
